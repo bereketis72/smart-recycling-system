@@ -1,5 +1,7 @@
 # GitHub'a aktarım hazırlığı
 
+**24 Ekim2026 güncel durum:** Kullanıcı artıkprivate depo açılmasını istedi. `https://github.com/bereketis72/btu-projesi` oluşturuldu; yerelmain dalındaki285dosyalık ilkcommit `dcfea6c` başarıyla gönderildi. Aşağıdaki16Ekim “henüzdepo/yüklemeyok” kayıtları tarihsel kaldı. Kaynaklar ve tarihliteknikraporlar sürümde; data/,tmp/,output/,references/,yerelayarlar ve eğitimaraçıktıları hariç. [İlk aktarım ve denetim](GITHUB_BASLANGIC_2026_10_24.md). DepoPrivate;Publicgeçiş yapılmadı.
+
 Son kontrol: 16 Ekim 2026. Kullanıcının hedefi proje tamamlandığında GitHub'a aktarmak. Henüz uzak depo oluşturulmadı veya dosya yüklenmedi. Çalışma klasörü kontrol sırasında Git deposu değildi; `.gitignore` olması tek başına sürüm geçmişi veya yedek oluşturmaz.
 
 ## Sürümde korunacak içerik

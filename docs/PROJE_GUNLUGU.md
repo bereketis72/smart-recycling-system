@@ -4,6 +4,8 @@
 
 ## Şimdi kaldığımız yer
 
+- **24 Ekim ilkprivate sürüm GitHub'da:**285denetlenmiş dosya `dcfea6c` ilkcommit'iyle `bereketis72/btu-projesi` main dalına gönderildi. Yerelözelveri/anahtar/araçıktı hariç, aktifINT8model ve lisanslar dahil. RepoPrivate; commit e-postası noreply, globalayarlar değişmedi. Eskiçalışmalara geriye dönük sahteGitgeçmişi üretilmedi. [Gönderim ve kapsam](GITHUB_BASLANGIC_2026_10_24.md).
+
 - **24 Ekim privateGitHub yetkisi ve depo açılışı:** Kullanıcı artık değişiklikleri GitHub'da saklamayı istedi. `bereketis72/btu-projesi` private oluşturuldu; parola alınmadı. YerelGit/main başlatıldı, ilk dosya ve gizli bilgi denetimi sürüyor. İlkcommit/push henüz doğrulanmadı. Gelecektepublicniyeti bugünpublicyapma yetkisi sayılmadı. [Başlangıç kaydı](GITHUB_BASLANGIC_2026_10_24.md).
 
 - **23 Ekim kamera hata ve bağlantı çalışması tamamlandı donanımsız kapsamda:**12eski hata karesi incelendi; bazıcametiketli çekimlerde hedef yerine el/çevre var. Modelv4/etiket kapsamı ve flaşbilgisi eksikleri ayrıldı, etiket/model/eşik değiştirilmedi. Portkilidi/aygıtyok/USBkopması/uyumsuzprotokol için ayrık hata kodu ve metin, boundedyanıtbekleme, ilkhatanın korunması, gerçekJPEGdoğrulama ve fileHTMLyönlendirmesi eklendi.29test+JSsözdizimi geçti. USB/kart/hizmetyenidenbaşlatma yok; canlıfiziksel kabul dönüşte yapılacak. [İnceleme ve doğrulama](KAMERA_BAGLANTI_INCELEME_2026_10_23.md).
