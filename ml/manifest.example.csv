@@ -1,0 +1,4 @@
+image_path,object_id,category,split,camera,lighting,notes
+images/plastic_001_front.jpg,plastic_001,plastic,train,pending,fixed,placeholder-not-a-real-image
+images/glass_001_front.jpg,glass_001,glass,validation,pending,fixed,placeholder-not-a-real-image
+images/paper_001_front.jpg,paper_001,paper,test,pending,fixed,placeholder-not-a-real-image

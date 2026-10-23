@@ -1,0 +1,52 @@
+# GitHub'a aktarım hazırlığı
+
+Son kontrol: 16 Ekim 2026. Kullanıcının hedefi proje tamamlandığında GitHub'a aktarmak. Henüz uzak depo oluşturulmadı veya dosya yüklenmedi. Çalışma klasörü kontrol sırasında Git deposu değildi; `.gitignore` olması tek başına sürüm geçmişi veya yedek oluşturmaz.
+
+## Sürümde korunacak içerik
+
+- Kontrol/kamera/sensör/servo kaynakları, PlatformIO tanımı, model hazırlama kodu ve örnek `secrets.example.h`.
+- Python backend, simülatör, betikler, web arayüzleri, Flutter kaynakları ve veritabanı şeması.
+- Bağımlılık tanımları ve tekrar kurulum komutları. Mevcut makineye özgü başlatıcılarda Python yolu bulunduğu ayrıca belirtilmeli; başka bilgisayara taşınabilir kurulum tamamlanmış sayılmamalı.
+- Test kaynakları; çalıştırıldığı tarih, ortam ve gerçek sonucu gösteren raporlar.
+- Aktif modelin sürümü, boyutu/checksum'ları, sınıf sırası, veri kaynağı/lisansları, değerlendirme raporu ve sınırlamaları. Aktif INT8 dosyası mevcut; eğitim verisi ve eğitim ağırlıkları için dağıtım seçimi ayrıca yapılacak.
+- Nihai pin/bağlantı ve güç tablosu, fiziksel sensör etiketi–kutu eşlemesi, doğrulanmış kalibrasyon tablosu, mekanik yerleşim ve kişisel bilgi içermeyen montaj görselleri.
+- `docs/PROJE_GUNLUGU.md`, tarihli test notları ve açık işler. Geçmişte başarısız olan denemeler de korunmalı.
+
+## Yerelde kalacak içerik
+
+-19 Ekim renk çalışmasının gerçek nötr referansları, aktif/deneysel kamera profilleri ve ekran görüntüleri`data/camera_calibration/`/`data/color_research/` altında kalır. `ml/spatial_color.py`, ilgili testler ve anonim sonuç raporu kaynak kapsamında korunur. Kırpılmış/çevrimdışı renk başarısı tam sistem kabulü gibi sunulmayacak.
+
+- `data/`: ham kamera fotoğrafları, seri port günlükleri, yerel veritabanları, telefon erişim anahtarı, gerçek MSSQL ayarları, sürücü/paket kurulumları.
+- Gerçek Wi-Fi/parola/erişim anahtarları; `.env` ve gerçek `secrets.h` dosyaları. Örnek ayarlar gerçek değer içermemeli.
+- `.pio`, Flutter/Python önbellekleri, yerel derleme klasörleri, süreç kimlikleri ve geçici dosyalar.
+- Eğitim ağırlıkları (`.keras`, `.h5`) ve yeniden üretilebilen büyük model C başlıkları varsayılan olarak hariç. Bunlar silinmez; gerekirse daha sonra ayrı model dağıtımı ve lisans incelemesiyle paylaşılır.
+- Kullanıcının yüklediği özel fotoğraflar, kart/kişisel bilgi içerebilen kareler ve üçüncü taraf varlıklar otomatik olarak depoya alınmaz. Paylaşılacak teknik fotoğraflar seçilip kişisel kısımlar çıkarılmalı.
+
+`data/` hariç tutulduğu için ham deney kanıtları GitHub'da kendiliğinden bulunmayacak. Tarihli raporlar sürüme alınır; gerekli ham kanıtlar paylaşım öncesinde seçilip anonimleştirilerek ayrı bir kanıt klasörüne kopyalanır. Yerel kayıtların yedeği ayrıca korunmalıdır.
+
+## Şimdiden yapılan kontroller
+
+- Kaynak ve tarihli raporlar dosyalarda mevcut; merkezi devam kaydı oluşturuldu.
+- Ana README'nin eski model metni tarihsel olarak etiketlendi; güncel v4 model ve fiziksel durum bağlantıları eklendi.
+- `.gitignore` güncellendi. Henüz dosyalar Git'e eklenmediği için kapsamın `git status`/`git check-ignore` ile son doğrulaması yapılmış değildir.
+- Kök `.gitignore` kuralları ayrı geçici bir Git deposunda 15 dosya yolu senaryosuyla doğrulandı: yerel anahtar/ayar, günlük, önbellek ve ağırlıklar hariç; örnek ayar, aktif INT8 model ve kaynak/not dosyaları dahil. Bu, çalışma klasöründe Git deposu oluşturmadı ve iç içe klasör kurallarının nihai staging denetiminin yerini tutmaz. Güncellenen Markdown belgelerinde 23 yerel bağlantı kontrol edildi; bozuk bağlantı yok.
+- Kaynak ağacında `data`, geçici dosyalar ve bilinen araç/derleme önbellekleri hariç yapılan dosya boyutu taramasında 40 MiB üzeri dosya görülmedi. Bu tarama depo içeriğinin tamamının yayıma hazır olduğu veya lisans/anahtar denetiminin tamamlandığı anlamına gelmez.
+
+## Aktarım günündeki sıra
+
+1. Güncel README'yi final davranışa göre düzenle; simülasyon, PC çıkarımı ve gerçek cihaz işlevlerini açıkça belirt. Tarihsel ilk hazırlık metnini gerekirse arşive taşı.
+2. Nihai bağlantı çizimi, güç dağıtımı, kullanıcı etiketlerine göre sensör/kutu tablosu, ölçülmüş eşikler ve servo açılarını tamamla. `CALIBRATION_CONFIRMED` durumunu gerçek son doğrulamayla eşleştir.
+3. Başka bilgisayarda kurulum için bağımlılık ve model hazırlama adımlarını doğrula. Makineye özgü Python/COM/IP varsayımlarını belgeleyip gerektiğinde yapılandırılabilir yap.
+4. Uygun testleri ve fiziksel uçtan uca kabulü çalıştır; tarihli sonuçları yaz. Ölçülmemiş başarı oranlarını veya planlanmış işleri tamamlandı sunma.
+5. Veri/model/varlık lisanslarını ve projenin kendi lisansını kesinleştir. Kullanıcı adına yeni bir lisans tercihi varsayma.
+6. Yerel Git deposunu oluştur; eklenecek dosyaları ve `.gitignore` kapsamını gözden geçir. Özellikle `git status --short --untracked-files=all`, `git diff --cached --stat` ve gizli bilgi/büyük dosya incelemesiyle ilk sürümü doğrula.
+7. Kullanıcının belirlediği hesap, depo adı ve görünürlükle GitHub deposunu oluştur/bağla; onaylanmış kapsamı gönder. Bu aşamadaki yayımlama isteğini gelecekteki iş planından ayrı değerlendir.
+
+## Açık işler
+
+- Kalan sensörlerin montajı ve gerçek kalibrasyonu.
+- Servo mekanizması, ortak kablolama ve yük altında çalışma.
+- Kamera renk/tanıma güvenilirliği ve cihaz içinde model doğrulaması.
+- Gerçek nesneyle tam ayırma çevrimi ve telemetri.
+- Taşınabilir kurulum, dağıtılacak model dosyaları ve lisans kararı.
+- Git başlangıcı, seçilmiş dosyaların kontrolü ve uzak depoya aktarım.

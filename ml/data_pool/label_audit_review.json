@@ -1,0 +1,17 @@
+{
+  "review_date": "2026-10-05",
+  "sample_count": 42,
+  "method": "Fixed-seed contact sheet, visual inspection before training. No exhaustive annotation review.",
+  "observations": [
+    "Material labels mostly plausible in sample.",
+    "Other contains organic items, sticks and mixed litter; it is not a reliable unknown-object detector.",
+    "RealWaste other sample contains a crushed printed item whose material is ambiguous. Source label retained; no holdout relabeling based on evaluation.",
+    "Warp paper includes coated beverage cartons. These remain paper per publisher labels; mechanical sorting policy needs later confirmation.",
+    "Warp crops show clutter and small objects; camera-domain evaluation remains necessary."
+  ],
+  "actions": [
+    "Excluded batteries, clothing, shoes and restricted garbage_12 from the training pool.",
+    "Source/class training cap of 500, plus inverse class-frequency weights.",
+    "Frozen source-stratified visual/scene group holdouts before training."
+  ]
+}

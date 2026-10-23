@@ -1,0 +1,9 @@
+# Cam nesnenin metal sınıflandırılması — 19 Ekim 2026
+
+Kullanıcı ekran görüntüsündeki nesnenin **cam** olduğunu bildirdi; panel metal%97,7 gösteriyordu. Kayıt8890 tarihçesiyle eşleştirildi: `c214e4a0-69b2-4db7-946a-3eb2afbde3df`, gerçekUSB çekimi,19 Ekim18:24:09+03:00, `expected=glass` zaten kullanıcı tarafından seçilmiş, model`metal`,0,9765625. Ham320 ×240 görüntü açılıp ekran görüntüsüyle nesne/kadraj eşleşmesi doğrulandı. Sonuç yanlış sınıflandırmadır; yüksek skor bunu doğru yapmaz. Gerçek etiketin model girişinden ayrı saklanması korunur, geçmiş tahmin değiştirilmedi.
+
+Önceki üç gerçek cam etiketli kayıt da metal adayıydı: `ee541036...`%47,65625, `a8973852...`%50,390625 ve `0bc12d9c...`%35,15625. Bunlar aynı fiziksel nesnenin tekrarları olabilir; dört bağımsız nesne testi/genel doğruluk oranı sayılmayacak. Kullanıcıdan yeniden aynı açı denemesi istenmedi.
+
+Bu açıdan görülen parlak/yuvarlak yansımalı yüzey metal örneklerine benzemiş olabilir; modelin iç karar gerekçesi doğrulanmadı. Renk sapması ve açı/veri dağılımı olası etkendir, yalnız renk filtresinin bu hatayı düzelteceği söylenemez. Gerçek kamera cam/metal ayrımı doğrulanmış değil; modelin yeni gerçek nesne örnekleriyle değerlendirilip gerekirse yeniden eğitilmesi gerekir. Kullanıcı fotoğrafı otomatik eğitim verisine eklenmedi veya modele etiket ezberletilmedi.
+
+Arayüzde yanıltıcı “Kabul eşiği geçildi” ifadesi değiştirildi. Başlık “Model tahmini” diye açıklar. Kullanıcı gerçek malzemeyi seçmişse ve tahmin farklıysa “Yanlış tahmin: …” gösterir; seçilmemişse yüksek skor gerçek malzemenin doğrulandığı gibi sunulmaz. Eşleşen tek kayıt genel başarı diye sunulmaz. İstek gönderilirken gerçek etiket yerel değişkene alınır; çekim sırasında seçim değişmesi sonuç değerlendirmesini değiştirmez. Model/skor/eşik/firmware değişmedi; bu arayüz düzeltmesi tanıma hatasının giderildiği anlamına gelmez. Yeni fiziksel çekim/motor komutu yok.

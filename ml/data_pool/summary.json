@@ -1,0 +1,54 @@
+{
+  "collected_classification_images": 45427,
+  "baseline_images": 2527,
+  "new_candidate_images": 20658,
+  "new_candidates_by_class": {
+    "paper": 3562,
+    "other": 2442,
+    "glass": 2296,
+    "metal": 1978,
+    "plastic": 10380
+  },
+  "reserved_source_test_images": 1551,
+  "new_candidates_by_source": {
+    "realwaste": 4431,
+    "warp": 10318,
+    "garbage_dataset": 5909
+  },
+  "status_counts": {
+    "existing_split": 2527,
+    "new_candidate": 20658,
+    "duplicate_or_similar": 6631,
+    "scope_review": 7600,
+    "out_of_scope": 937,
+    "baseline_overlap": 4609,
+    "label_conflict_review": 22,
+    "research_rights_review": 2443
+  },
+  "visual_group_count": 34152,
+  "split_group_count": 26799,
+  "sources": {
+    "realwaste": {
+      "archive_files": 4752,
+      "selected_images": 4752
+    },
+    "warp": {
+      "archive_files": 13910,
+      "selected_images": 10374,
+      "skipped_variant_or_nonclassification": 3536
+    },
+    "garbage_dataset": {
+      "archive_files": 36777,
+      "selected_images": 12259,
+      "skipped_variant_or_nonclassification": 24518
+    },
+    "garbage_12": {
+      "archive_files": 15515,
+      "selected_images": 15515
+    }
+  },
+  "skipped_sources": {},
+  "invalid_images": 0,
+  "method": "Decoded RGB duplicate + 64bit pHash Hamming <=3 (transitive); source scene groups kept together.",
+  "limits": "Similarity grouping can miss repeats or merge different examples; labels need manual sampling. New splits unassigned. Existing manifest and model are unchanged."
+}

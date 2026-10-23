@@ -1,0 +1,63 @@
+{
+  "garbage_12": {
+    "page": "https://www.kaggle.com/datasets/mostafaabla/garbage-classification",
+    "metadata": "https://www.kaggle.com/api/v1/datasets/view/mostafaabla/garbage-classification",
+    "download": "https://www.kaggle.com/api/v1/datasets/download/mostafaabla/garbage-classification?datasetVersionNumber=1",
+    "version": 1,
+    "license": "Open Database; image contents copyright original authors",
+    "usage": "academic-research-only-review-before-sharing",
+    "citation": "Mostafa Mohamed. Garbage Classification (12 classes), Kaggle version 1.",
+    "note": "Publisher says web-scraped images retained by original owners and used for non-profit research. Do not treat images as CC0.",
+    "name": "garbage_12",
+    "downloaded_utc": "2026-10-04T12:17:39Z",
+    "archive_bytes": 250641573,
+    "archive_sha256": "bf0255312ae3c7db71f38af7faf51b720a9279391c69c2d185b442012b93544d",
+    "archive_image_files": 15515,
+    "elapsed_seconds": 93.9
+  },
+  "garbage_dataset": {
+    "page": "https://www.kaggle.com/datasets/sumn2u/garbage-classification-v2",
+    "metadata": "https://www.kaggle.com/api/v1/datasets/view/sumn2u/garbage-classification-v2",
+    "download": "https://www.kaggle.com/api/v1/datasets/download/sumn2u/garbage-classification-v2?datasetVersionNumber=12",
+    "version": 12,
+    "license": "MIT (publisher metadata)",
+    "usage": "research-and-training",
+    "citation": "Suman Kunwar. Garbage Dataset, Kaggle version 12 (2026-02-23).",
+    "name": "garbage_dataset",
+    "downloaded_utc": "2026-10-04T12:19:46Z",
+    "archive_bytes": 1147864104,
+    "archive_sha256": "af6999d71c5bdf64e19030fe4d8a40086d36b2c3abda5d0fc93fc5069967efaf",
+    "archive_image_files": 36777,
+    "elapsed_seconds": 221.6
+  },
+  "realwaste": {
+    "page": "https://archive.ics.uci.edu/dataset/908/realwaste",
+    "metadata": "https://archive.ics.uci.edu/api/dataset?id=908",
+    "download": "https://archive.ics.uci.edu/static/public/908/realwaste.zip",
+    "license": "CC BY 4.0",
+    "usage": "research-and-training",
+    "citation": "Single, S., Iranmanesh, S., & Raad, R. (2023). RealWaste. DOI:10.24432/C5SS4G",
+    "name": "realwaste",
+    "downloaded_utc": "2026-10-04T12:42:27Z",
+    "archive_bytes": 688545323,
+    "archive_sha256": "1ede08b32358ee62065bcc1c8cb47a2ece04e8dff5b1fb53342bb8750895b2f3",
+    "archive_image_files": 4752,
+    "elapsed_seconds": 1582.4
+  },
+  "warp": {
+    "page": "https://www.kaggle.com/datasets/parohod/warp-waste-recycling-plant-dataset",
+    "metadata": "https://www.kaggle.com/api/v1/datasets/view/parohod/warp-waste-recycling-plant-dataset",
+    "download": "https://www.kaggle.com/api/v1/datasets/download/parohod/warp-waste-recycling-plant-dataset?datasetVersionNumber=3",
+    "version": 3,
+    "license": "CC0: Public Domain (publisher metadata)",
+    "usage": "research-and-training",
+    "citation": "Yudin et al. (2024). Hierarchical waste detection with weakly supervised segmentation in images from recycling plants. EAAI 128, 107542.",
+    "note": "Use Warp-C classification crops; preserve original train/test and group crop siblings by scene. Warp-D multi-object images are not single-object classification examples.",
+    "name": "warp",
+    "downloaded_utc": "2026-10-04T12:21:02Z",
+    "archive_bytes": 844977310,
+    "archive_sha256": "e06cf314e592334afb3478f61cace5f1a4cae7711f32048244ff3a9f52815682",
+    "archive_image_files": 13910,
+    "elapsed_seconds": 163.4
+  }
+}

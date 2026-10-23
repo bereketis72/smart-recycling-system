@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BTU · Canlı mesafe</title>
+<style>
+:root{font-family:Segoe UI,system-ui,sans-serif;color:#182c31;background:#f3f2ec}*{box-sizing:border-box}body{margin:0}main{max-width:1000px;margin:auto;padding:32px 24px}header{display:flex;justify-content:space-between;align-items:center;gap:20px}.brand{font-weight:800;letter-spacing:.14em;color:#176f64}.badge{font-size:14px;background:#e3e9e3;padding:9px 14px;border-radius:30px}h1{font-size:clamp(28px,5vw,42px);margin:24px 0 8px}p{line-height:1.6}.intro{color:#536467;margin:0 0 24px}.layout{display:grid;grid-template-columns:1.4fr 1fr;gap:20px}.card{background:#fff;border:1px solid #dde3df;border-radius:24px;padding:28px}.reading{background:#123f3c;color:#fff;min-height:300px;display:flex;flex-direction:column;justify-content:center}.label{font-size:14px;letter-spacing:.04em;color:#bcd5ca}.number{font-size:clamp(52px,9vw,96px);font-weight:700;letter-spacing:-.04em;line-height:1.25;margin:15px 0}.unit{font-size:30px;font-weight:400;color:#bcd5ca}.message{color:#d9e8e1;min-height:48px}.reading.warn{background:#70491d}label{display:block;font-weight:600;line-height:1.5;margin-bottom:14px}.input{display:flex;align-items:center;gap:12px}input{width:100%;padding:13px 16px;font:inherit;font-size:24px;border:1px solid #b2c3bb;border-radius:12px}button{margin-top:18px;width:100%;padding:15px;border:0;border-radius:12px;background:#19786a;color:white;font:inherit;font-weight:650;cursor:pointer}button:disabled{opacity:.6}.hint{font-size:14px;color:#596a69;margin-bottom:0}.error{color:#a13724;font-size:14px;min-height:20px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}.stat{padding:20px;background:#fff;border:1px solid #dde3df;border-radius:18px}.stat span{display:block;font-size:13px;color:#596a69}.stat strong{display:block;font-size:25px;margin-top:8px}.chart{padding:20px 24px}.charthead{display:flex;justify-content:space-between;gap:16px;font-size:14px;color:#596a69}svg{width:100%;height:150px;display:block;margin-top:14px}.guide{font-size:14px;color:#596a69;margin-top:20px}.foot{font-size:13px;color:#687873} @media(max-width:650px){main{padding:20px 16px}.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.card{padding:22px}.reading{min-height:240px}}
+</style>
+<main>
+<header><div class="brand">BTU / SENSÖR TESTİ</div><div id="connection" class="badge">Bağlantı kontrol ediliyor</div></header>
+<h1>Canlı mesafe</h1><p class="intro">Hedefi cetvelle ayarla. Sensörün ne okuduğunu burada takip et.</p>
+<div class="layout">
+<section class="card" id="multi" hidden style="grid-column:1/-1"><h2>Beş sensör · ortak devre</h2><div id="binCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px"></div><p class="hint">24 cm boş · 4 cm veya altında art arda 3 geçerli ölçümle uyarı. Telefon bildirimi henüz bağlı değil.</p></section>
+<section class="card reading" id="reading" aria-live="polite"><div class="label">SENSÖRÜN ÖLÇÜMÜ</div><div class="number"><span id="distance">—</span> <span class="unit" id="unit">cm</span></div><div class="message" id="message">Yeni ölçüm bekleniyor.</div></section>
+<section class="card"><form id="trial"><label for="target">Cetvelle ölçtüğün mesafe</label><div class="input"><input id="target" type="number" min="2" max="400" step="0.1" value="10" required><span>cm</span></div><button id="start" type="submit">Bu denemeyi başlat</button></form><p class="hint">Bu değer sensörün okumasını değiştirmez. Yeni denemede önceki sayımlar temizlenir.</p><div id="error" class="error" role="alert"></div><p class="hint" id="comparison">Karşılaştırma için yeni ölçüm bekleniyor.</p></section>
+</div>
+<section class="card" aria-live="polite" style="margin-top:20px">
+<strong id="levelTitle">Doluluk ölçümü bekleniyor</strong>
+<p id="levelMessage">Boş referans: 24 cm · Uyarı: 4 cm veya altı · Art arda 3 geçerli ölçüm.</p>
+<p class="hint">Bu ekrandaki uyarı bağlı tek sensör içindir. Telefon bildirimi ve beş kutunun birlikte takibi henüz bağlı değil.</p>
+</section>
+<div class="stats"><div class="stat"><span>Ortanca · son 20 geçerli</span><strong id="median">—</strong></div><div class="stat"><span>En düşük / en yüksek · son 20</span><strong id="range">—</strong></div><div class="stat"><span>Bu denemede gelen yanıt</span><strong id="count">0</strong></div><div class="stat"><span>Yankı alınamayan yanıt</span><strong id="timeouts">0</strong></div></div>
+<section class="card chart"><div class="charthead"><span>Son 40 yanıt · geçerli mesafeler</span><span id="chartscale">—</span></div><svg viewBox="0 0 800 140" role="img" aria-label="Son mesafe okumalarının çizgisi"><path d="M0 120H800" stroke="#e0e8e2"/><path id="trace" fill="none" stroke="#19786a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="foot" id="freshness">Ölçüm bekleniyor.</div></section>
+<p class="guide">Düz ve sert bir kitap kapağını iki metal gözün karşısında, gözlerin yüzüne paralel tut. Mesafeyi metal gözlerin fileli ön yüzünden ölç. Havlu ve kumaş hedefi bu karşılaştırmada kullanma.</p><p class="foot">Okumalar otomatik kaydedilir. Hazır olduğunda sohbete “kontrol et” yaz.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),fmt=x=>x==null?'—':x.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});let editing=false;
+function show(s){
+ const multi=s.mode==='multi';$('multi').hidden=!multi;
+ document.querySelectorAll('.layout > section:not(#multi), .stats, .chart').forEach(el=>el.style.display=multi?'none':'');
+ $('levelTitle').parentElement.style.display=multi?'none':'';
+ if(multi){$('connection').textContent=s.connected?'ESP32 bağlı · '+s.port:'USB bağlantısı bekleniyor';$('binCards').replaceChildren(...s.bins.map(b=>{const card=document.createElement('div');card.style.cssText='padding:16px;border:1px solid #dde3df;border-radius:16px';const name=document.createElement('strong');name.textContent='Sensör '+b.bin;const reading=document.createElement('p');reading.textContent=b.cm==null?'Ölçüm yok':fmt(b.cm)+' cm · %'+fmt(b.fill_pct);const state=document.createElement('p');state.textContent=b.level_status==='warning'?'Kutu dolmak üzere':b.level_status==='confirming'?'Uyarı doğrulanıyor':b.level_status==='unknown'?'Doluluk bilinmiyor':'Uyarı yok';state.style.color=b.warning?'#a13724':'#182c31';card.append(name,reading,state);return card}));return;}
+ const levelTexts={warning:'Kutu dolmak üzere',confirming:'Uyarı mesafesi doğrulanıyor',normal:'Uyarı sınırının üzerinde',unknown:'Doluluk bilinmiyor — güncel geçerli ölçüm yok'};
+ $('levelTitle').textContent=(s.fill_pct==null?'':('%'+fmt(s.fill_pct)+' doluluk · '))+(levelTexts[s.level_status]||levelTexts.unknown);
+ $('levelTitle').style.color=s.level_status==='warning'?'#a13724':'#182c31';
+ $('levelMessage').textContent='Boş referans: 24 cm · Uyarı: 4 cm veya altı · '+(s.level_status==='confirming'?(s.near_count+'/3 yakın ölçüm'):'Art arda 3 geçerli ölçüm.');
+ $('connection').textContent=s.connected?'ESP32 bağlı · '+s.port:'USB bağlantısı bekleniyor';
+ $('reading').classList.toggle('warn',s.status!=='distance');
+ $('distance').textContent=s.status==='distance'?fmt(s.cm):'—';$('unit').hidden=s.status!=='distance';
+ const messages={distance:'Ölçüm geliyor. Hedefi sabit tut.',timeout:'Yankı yok. Bu yanıt için mesafe ölçülemedi.',invalid:'Ölçüm geçerli aralığın dışında.',waiting:'Yeni ölçüm bekleniyor; eski mesafe gösterilmiyor.',disconnected:s.error||'USB bağlantısı bekleniyor.'};
+ $('message').textContent=messages[s.status]||'Ölçüm bekleniyor.';
+ if(!editing)$('target').value=s.target_cm;
+ $('comparison').textContent=s.status==='distance'?'Cetvel: '+fmt(s.target_cm)+' cm · Fark: '+(s.cm-s.target_cm>=0?'+':'')+fmt(s.cm-s.target_cm)+' cm':'Yeni geçerli ölçüm gelince cetvelle fark burada görünecek.';
+ $('median').textContent=fmt(s.median_cm)+(s.median_cm==null?'':' cm');$('range').textContent=s.min_cm==null?'—':fmt(s.min_cm)+' / '+fmt(s.max_cm);$('count').textContent=s.count;$('timeouts').textContent=s.timeouts;
+ $('freshness').textContent=s.age_seconds==null?'Henüz ölçüm gelmedi.':'Son sensör yanıtı '+fmt(s.age_seconds)+' saniye önce · Geçerli son pencere: '+s.recent_valid_count+' okuma';
+ const a=s.samples,values=a.filter(x=>x.cm!==null).map(x=>x.cm);let path='';
+ if(values.length){let low=Math.min(...values)-1,high=Math.max(...values)+1,pen=false;a.forEach((p,i)=>{if(p.cm===null){pen=false;return}let x=a.length===1?400:i*800/(a.length-1),y=120-(p.cm-low)*100/(high-low);path+=(pen?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);pen=true});$('chartscale').textContent=fmt(low)+'–'+fmt(high)+' cm'}else $('chartscale').textContent='Geçerli mesafe yok';$('trace').setAttribute('d',path);
+}
+async function refresh(){try{const r=await fetch('/state',{cache:'no-store'});if(!r.ok)throw Error();show(await r.json())}catch(e){$('binCards').replaceChildren();$('connection').textContent='Ekran bağlantısı kesildi';$('distance').textContent='—';$('unit').hidden=true;$('reading').classList.add('warn');$('message').textContent='Sunucuya ulaşılamıyor. Sayfayı yeniden aç.';$('levelTitle').textContent='Doluluk bilinmiyor — ekran bağlantısı kesildi'}finally{setTimeout(refresh,500)}}
+$('target').addEventListener('input',()=>editing=true);
+$('trial').addEventListener('submit',async e=>{e.preventDefault();$('start').disabled=true;$('error').textContent='';try{const r=await fetch('/trial',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_cm:Number($('target').value)})});const s=await r.json();if(!r.ok)throw Error(s.error);editing=false;show(s)}catch(e){$('error').textContent=e.message||'Deneme başlatılamadı.'}finally{$('start').disabled=false}});refresh();
+</script>
+</html>

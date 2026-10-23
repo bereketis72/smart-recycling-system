@@ -1,0 +1,50 @@
+{
+  "dataset": "TrashNet",
+  "authors": [
+    "Gary Thung",
+    "Mindy Yang"
+  ],
+  "source": "https://github.com/garythung/trashnet",
+  "download_url": "https://huggingface.co/datasets/garythung/trashnet/resolve/94cd17ebfd6702bf62281d3c89f22ff649815b46/dataset-resized.zip",
+  "revision": "94cd17ebfd6702bf62281d3c89f22ff649815b46",
+  "downloaded_at": "2026-10-04T11:59:12.141607+00:00",
+  "license": "MIT",
+  "archive_sha256": "c060e8abfe5d6de0578ca15be1ed8ad0794a865d333c3473d53d1d9ad6e38b8c",
+  "images": 2527,
+  "mapping": {
+    "glass": "glass",
+    "metal": "metal",
+    "plastic": "plastic",
+    "paper": "paper",
+    "cardboard": "paper",
+    "trash": "other"
+  },
+  "split_counts": {
+    "train": {
+      "paper": 712,
+      "glass": 359,
+      "metal": 294,
+      "plastic": 331,
+      "other": 98
+    },
+    "validation": {
+      "paper": 143,
+      "glass": 71,
+      "metal": 58,
+      "plastic": 67,
+      "other": 20
+    },
+    "test": {
+      "paper": 142,
+      "glass": 71,
+      "metal": 58,
+      "plastic": 84,
+      "other": 19
+    }
+  },
+  "similarity_group_count": 2178,
+  "similarity_links": 349,
+  "split_method": "7-fold stratified group split, fold0=test, fold1=validation, others=train; seed42",
+  "group_method": "decoded RGB exact duplicate or dHash Hamming distance <=4; transitive groups",
+  "limitations": "No physical object IDs. Visual grouping cannot guarantee unseen-object separation. Public-data results only."
+}

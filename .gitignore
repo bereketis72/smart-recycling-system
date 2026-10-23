@@ -1,0 +1,47 @@
+__pycache__/
+*.pyc
+data/
+.env
+secrets.h
+.venv/
+firmware/.pio/
+firmware/include/btu_model.h
+firmware/secrets.h
+
+# Yerel ayarlar; örnek yapılandırmalar paylaşılabilir.
+.env.*
+!.env.example
+!.env.sample
+
+# Araç önbellekleri ve yerel çalışma çıktıları.
+.pio/
+.dart_tool/
+.pytest_cache/
+node_modules/
+build/
+tmp/
+*.log
+*.pid
+*.sqlite3
+*.sqlite3-*
+
+# Eğitim ağırlıkları ve tekrar üretilebilir model başlıkları.
+*.keras
+*.h5
+ml/artifacts*/btu_model.h
+
+# Yerel paketler, özel referanslar ve üretilmiş belge çıktıları.
+firmware/releases/
+references/
+output/
+
+# Büyük veri havuzları ve eğitim ara çıktıları kaynak geçmişine girmez.
+ml/data_pool/*.csv
+ml/data_pool/*.jpg
+ml/data_pool/*.png
+ml/retraining_label_audit_*.jpg
+ml/artifacts*/saved_model/
+ml/artifacts*/btu_float32.tflite
+ml/artifacts*/btu_int8.tflite
+!ml/artifacts/btu_int8.tflite
+ml/artifacts*/*.npz

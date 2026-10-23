@@ -1,0 +1,449 @@
+{
+  "model": {
+    "model_version": "btu-mixed-mnv1-128-retrained-v4",
+    "architecture": "v1",
+    "labels": [
+      "glass",
+      "metal",
+      "plastic",
+      "paper",
+      "other"
+    ],
+    "input_shape": [
+      1,
+      128,
+      128,
+      3
+    ],
+    "color": "RGB",
+    "resize": "full-frame bilinear stretch 128x128; EXIF corrected for uploaded photos",
+    "normalization": "pixel / 127.5 - 1.0",
+    "input_dtype": "int8",
+    "input_quantization": {
+      "scale": 0.007843137718737125,
+      "zero_point": -1
+    },
+    "output_dtype": "int8",
+    "output_quantization": {
+      "scale": 0.00390625,
+      "zero_point": -128
+    },
+    "operator_names": [
+      "CONV_2D",
+      "DEPTHWISE_CONV_2D",
+      "FULLY_CONNECTED",
+      "MEAN",
+      "SOFTMAX"
+    ],
+    "model_bytes": 985312,
+    "parameter_count": 832101,
+    "device_validated": false,
+    "tensor_arena_bytes": null,
+    "score_threshold": 0.8,
+    "threshold_status": "provisional; not calibrated to hardware or guaranteed accuracy",
+    "tensorflow_version": "2.20.0"
+  },
+  "validation_float": {
+    "accuracy": 0.8523794108125607,
+    "classification_report": {
+      "glass": {
+        "precision": 0.7644230769230769,
+        "recall": 0.8217054263565892,
+        "f1-score": 0.7920298879202988,
+        "support": 387.0
+      },
+      "metal": {
+        "precision": 0.7024128686327078,
+        "recall": 0.8012232415902141,
+        "f1-score": 0.7485714285714286,
+        "support": 327.0
+      },
+      "plastic": {
+        "precision": 0.9300314465408805,
+        "recall": 0.8578680203045685,
+        "f1-score": 0.8924933987174651,
+        "support": 1379.0
+      },
+      "paper": {
+        "precision": 0.8260233918128655,
+        "recall": 0.8996815286624203,
+        "f1-score": 0.8612804878048781,
+        "support": 628.0
+      },
+      "other": {
+        "precision": 0.8866279069767442,
+        "recall": 0.8288043478260869,
+        "f1-score": 0.8567415730337079,
+        "support": 368.0
+      },
+      "accuracy": 0.8523794108125607,
+      "macro avg": {
+        "precision": 0.8219037381772549,
+        "recall": 0.8418565129479758,
+        "f1-score": 0.8302233552095556,
+        "support": 3089.0
+      },
+      "weighted avg": {
+        "precision": 0.858872082686281,
+        "recall": 0.8523794108125607,
+        "f1-score": 0.854066644809733,
+        "support": 3089.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        318,
+        27,
+        32,
+        6,
+        4
+      ],
+      [
+        16,
+        262,
+        21,
+        21,
+        7
+      ],
+      [
+        66,
+        49,
+        1183,
+        66,
+        15
+      ],
+      [
+        9,
+        19,
+        22,
+        565,
+        13
+      ],
+      [
+        7,
+        16,
+        14,
+        26,
+        305
+      ]
+    ],
+    "threshold_0_8": {
+      "accepted_count": 2093,
+      "total_count": 3089,
+      "coverage": 0.6775655551958563,
+      "accepted_accuracy": 0.9589106545628284
+    }
+  },
+  "test_float": {
+    "accuracy": 0.8408505154639175,
+    "classification_report": {
+      "glass": {
+        "precision": 0.7384259259259259,
+        "recall": 0.8242894056847545,
+        "f1-score": 0.778998778998779,
+        "support": 387.0
+      },
+      "metal": {
+        "precision": 0.7318435754189944,
+        "recall": 0.803680981595092,
+        "f1-score": 0.7660818713450293,
+        "support": 326.0
+      },
+      "plastic": {
+        "precision": 0.920284135753749,
+        "recall": 0.8358422939068101,
+        "f1-score": 0.8760330578512396,
+        "support": 1395.0
+      },
+      "paper": {
+        "precision": 0.8081395348837209,
+        "recall": 0.8853503184713376,
+        "f1-score": 0.8449848024316109,
+        "support": 628.0
+      },
+      "other": {
+        "precision": 0.8551532033426184,
+        "recall": 0.8342391304347826,
+        "f1-score": 0.844566712517194,
+        "support": 368.0
+      },
+      "accuracy": 0.8408505154639175,
+      "macro avg": {
+        "precision": 0.8107692750650017,
+        "recall": 0.8366804260185553,
+        "f1-score": 0.8221330446287706,
+        "support": 3104.0
+      },
+      "weighted avg": {
+        "precision": 0.8474085744308846,
+        "recall": 0.8408505154639175,
+        "f1-score": 0.8423751093321087,
+        "support": 3104.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        319,
+        21,
+        31,
+        10,
+        6
+      ],
+      [
+        15,
+        262,
+        26,
+        20,
+        3
+      ],
+      [
+        82,
+        44,
+        1166,
+        80,
+        23
+      ],
+      [
+        9,
+        14,
+        29,
+        556,
+        20
+      ],
+      [
+        7,
+        17,
+        15,
+        22,
+        307
+      ]
+    ],
+    "threshold_0_8": {
+      "accepted_count": 2062,
+      "total_count": 3104,
+      "coverage": 0.6643041237113402,
+      "accepted_accuracy": 0.9515033947623667
+    }
+  },
+  "test_int8": {
+    "accuracy": 0.8054123711340206,
+    "classification_report": {
+      "glass": {
+        "precision": 0.7246376811594203,
+        "recall": 0.7751937984496124,
+        "f1-score": 0.7490636704119851,
+        "support": 387.0
+      },
+      "metal": {
+        "precision": 0.6374407582938388,
+        "recall": 0.8251533742331288,
+        "f1-score": 0.7192513368983957,
+        "support": 326.0
+      },
+      "plastic": {
+        "precision": 0.9342681858019282,
+        "recall": 0.76415770609319,
+        "f1-score": 0.8406940063091483,
+        "support": 1395.0
+      },
+      "paper": {
+        "precision": 0.7473262032085561,
+        "recall": 0.8901273885350318,
+        "f1-score": 0.8125,
+        "support": 628.0
+      },
+      "other": {
+        "precision": 0.8073878627968337,
+        "recall": 0.8315217391304348,
+        "f1-score": 0.8192771084337349,
+        "support": 368.0
+      },
+      "accuracy": 0.8054123711340206,
+      "macro avg": {
+        "precision": 0.7702121382521153,
+        "recall": 0.8172308012882796,
+        "f1-score": 0.7881572244106528,
+        "support": 3104.0
+      },
+      "weighted avg": {
+        "precision": 0.824092840892521,
+        "recall": 0.8054123711340206,
+        "f1-score": 0.8082718076621108,
+        "support": 3104.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        300,
+        32,
+        25,
+        19,
+        11
+      ],
+      [
+        12,
+        269,
+        19,
+        25,
+        1
+      ],
+      [
+        93,
+        76,
+        1066,
+        119,
+        41
+      ],
+      [
+        5,
+        23,
+        21,
+        559,
+        20
+      ],
+      [
+        4,
+        22,
+        10,
+        26,
+        306
+      ]
+    ],
+    "threshold_0_8": {
+      "accepted_count": 1843,
+      "total_count": 3104,
+      "coverage": 0.59375,
+      "accepted_accuracy": 0.9386869234943027
+    }
+  },
+  "float_int8_argmax_agreement": 0.9201030927835051,
+  "cpu_int8_ms": {
+    "median": 0.1841000048443675,
+    "p95": 0.23138001561164848,
+    "note": "This PC only; not ESP32 timing"
+  },
+  "training_seconds": 533.9738646000624,
+  "python_version": "3.12.7",
+  "history": {
+    "head": {
+      "accuracy": [
+        0.6347477436065674,
+        0.7128169536590576,
+        0.7170282602310181,
+        0.7245505452156067,
+        0.718916118144989,
+        0.7210362553596497,
+        0.7204554080963135,
+        0.7184804677963257,
+        0.7197583317756653
+      ],
+      "loss": [
+        0.9825538992881775,
+        0.7656232118606567,
+        0.7511295676231384,
+        0.7461007833480835,
+        0.7470784783363342,
+        0.7454655766487122,
+        0.7438604235649109,
+        0.743922233581543,
+        0.7447593212127686
+      ],
+      "val_accuracy": [
+        0.7283910512924194,
+        0.8115895390510559,
+        0.7986403107643127,
+        0.807704746723175,
+        0.7808352112770081,
+        0.8009064197540283,
+        0.7743606567382812,
+        0.7461961507797241,
+        0.7630301117897034
+      ],
+      "val_loss": [
+        0.7040125727653503,
+        0.5280617475509644,
+        0.5620840191841125,
+        0.5431237816810608,
+        0.5883037447929382,
+        0.5493276715278625,
+        0.6067168116569519,
+        0.6516214609146118,
+        0.6353131532669067
+      ]
+    },
+    "fine": {
+      "accuracy": [
+        0.7083732485771179,
+        0.7473207116127014,
+        0.7644854784011841,
+        0.7746797800064087,
+        0.7908861041069031,
+        0.7950683832168579,
+        0.8060469031333923,
+        0.8081380128860474,
+        0.8184194564819336,
+        0.8226017355918884
+      ],
+      "loss": [
+        0.7834562063217163,
+        0.6892092823982239,
+        0.6441022157669067,
+        0.6024741530418396,
+        0.5686512589454651,
+        0.5557615756988525,
+        0.5253074765205383,
+        0.5089660286903381,
+        0.4862930178642273,
+        0.4739937484264374
+      ],
+      "val_accuracy": [
+        0.7290385365486145,
+        0.8284234404563904,
+        0.7882810235023499,
+        0.7167367935180664,
+        0.8138555884361267,
+        0.8523793816566467,
+        0.8510844707489014,
+        0.8251861333847046,
+        0.8274522423744202,
+        0.7801877856254578
+      ],
+      "val_loss": [
+        0.6930645108222961,
+        0.4888571500778198,
+        0.5624870657920837,
+        0.7231215834617615,
+        0.4923471510410309,
+        0.40890783071517944,
+        0.4242666959762573,
+        0.4834013283252716,
+        0.466983437538147,
+        0.5675926208496094
+      ]
+    }
+  },
+  "manifest": "ml/retraining_manifest.csv",
+  "training_config": {
+    "fine_epochs": 20,
+    "architecture": "v1",
+    "output": "ml/artifacts_retrained_v4",
+    "manifest": "ml/retraining_manifest.csv",
+    "model_version": "btu-mixed-mnv1-128-retrained-v4",
+    "camera_augmentation": true,
+    "fine_layers": 60,
+    "fine_learning_rate": 5e-05,
+    "size": 128,
+    "alpha": 0.5
+  },
+  "split_counts": {
+    "train": 11477,
+    "validation": 3089,
+    "test": 3104
+  },
+  "limitations": [
+    "Public dataset only; no ESP32-CAM samples",
+    "Visual grouping cannot guarantee physical-object holdout",
+    "Other is a heterogeneous material class; unknown objects are not validated",
+    "Tensor arena and ESP32 operator compatibility not tested"
+  ]
+}

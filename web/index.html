@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BTU · Geri dönüşüm simülasyonu</title>
+<style>
+:root{font-family:Segoe UI,Arial,sans-serif;color:#e8f3f1;background:#101f23;color-scheme:dark}*{box-sizing:border-box}body{margin:0}main{max-width:1120px;margin:auto;padding:40px 24px}header{display:flex;align-items:center;justify-content:space-between;gap:20px}h1{font-size:32px;margin:8px 0}h2{font-size:20px;margin:0 0 20px}p{color:#adc4c3;line-height:1.6}.badge{border:1px solid #547875;border-radius:24px;padding:9px 15px;color:#9af0cc;white-space:nowrap}.bins{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:28px 0}.card,section{background:#192c31;border:1px solid #304b50;border-radius:16px;padding:22px}.card strong{display:block;margin:9px 0;font-size:30px}.bar{height:6px;background:#304b50;border-radius:8px;margin:14px 0}.bar i{display:block;height:100%;background:#69dbb0;border-radius:8px}.muted{font-size:13px;color:#a1bdbd}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}label{display:block;margin:15px 0 7px;color:#c9dbda}select,input{width:100%;padding:11px;border:1px solid #547075;background:#102126;border-radius:8px;font:inherit}input[type=checkbox]{width:auto;margin-right:8px}button{background:#80e8bc;color:#112824;border:0;border-radius:8px;padding:12px 18px;font-weight:600;cursor:pointer;margin:16px 8px 0 0}button.secondary{background:#34535a;color:white}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.6;background:#102126;padding:15px;border-radius:10px;min-height:64px}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:12px 8px;border-bottom:1px solid #304b50}th{color:#a8c3c3}#error{color:#ffbeab;min-height:25px}section.history{margin-top:18px;overflow:auto}@media(max-width:750px){.bins{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}main{padding:24px 16px}h1{font-size:27px}}
+</style>
+<main>
+<header><div><div class="muted">BTU / GELİŞTİRME ALANI</div><h1>Akıllı geri dönüşüm kutusu</h1></div><span class="badge">● Donanımsız simülasyon</span></header>
+<p>Parçalar gelmeden karar sırasını ve hata durumlarını deneyelim. Sınıfı ve skoru burada sen belirliyorsun; kamera veya eğitilmiş model bağlı değil.</p>
+<div class="bins" id="bins"></div>
+<div class="grid">
+<section><h2>Atık çevrimini dene</h2>
+<label for="category">Simüle edilen sınıf</label><select id="category"></select>
+<label for="score">Model skoru (0–1)</label><input id="score" type="number" min="0" max="1" step=".01" value="0.95">
+<label><input type="checkbox" id="camera" checked>Kamera yanıt veriyor</label>
+<button id="run">Çevrimi çalıştır</button><button class="secondary" id="clear">Giriş boş / yeni atık</button>
+<p class="muted" id="state"></p><pre id="result">İlk çevrimi başlatabilirsin.</pre>
+</section>
+<section><h2>Bölme koşulunu değiştir</h2>
+<label for="bin">Hedef bölme</label><select id="bin"></select>
+<label for="fill">Simüle doluluk (%)</label><input id="fill" type="number" min="0" max="100" value="95">
+<label><input type="checkbox" id="sensor" checked>Doluluk sensörü geçerli</label>
+<button id="save">Bölmeyi güncelle</button>
+<p class="muted">Başlangıç eşikleri: model skoru ≥ 0,80; doluluk ≥ %90 ise çevrim engellenir. Gerçek sensör ve modelle kalibre edilecek.</p>
+<p class="muted">Belirsiz sınıf, dolu bölme, sensör hatası veya kamera zaman aşımında kapak açılmaz. Çevrim sonrasında girişin boş olduğunu bildir.</p>
+</section></div>
+<p id="error" role="alert"></p>
+<section class="history"><h2>Simülasyon geçmişi</h2><table><thead><tr><th>Zaman</th><th>Sınıf</th><th>Skor</th><th>Sonuç</th></tr></thead><tbody id="events"></tbody></table></section>
+</main>
+<script>
+const labels={glass:'Cam',metal:'Metal',plastic:'Plastik',paper:'Kağıt',other:'Diğer'};
+const reasons={accepted:'Yönlendirme simüle edildi',low_score:'Skor düşük · kapak kapalı',bin_full:'Bölme dolu · kapak kapalı',sensor_invalid:'Sensör hatası · kapak kapalı',camera_timeout:'Kamera zaman aşımı · kapak kapalı',input_not_clear:'Giriş boşalmadı · kapak kapalı'};
+const names={IDLE:'Bekleme',OBJECT_DETECTED:'Nesne algılandı',CLASSIFY:'Sınıflandırma',POSITION_CHUTE:'Oluk konumlandı (simülasyon)',OPEN_GATE:'Kapak açıldı (simülasyon)',CLOSE_GATE:'Kapak kapandı (simülasyon)',RETURN_HOME:'Başlangıca dönüş (simülasyon)',HOLD_GATE_CLOSED:'Kapak kapalı tutuldu',WAIT_CLEAR:'Girişin boşalmasını bekle'};
+const el=id=>document.getElementById(id);
+for(const id of ['category','bin'])for(const [key,name]of Object.entries(labels)){const o=document.createElement('option');o.value=key;o.textContent=name;el(id).append(o)}
+async function api(path,data){const response=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw Error(result.error);return result}
+async function refresh(){const state=await api('/api/status');el('bins').replaceChildren();for(const bin of state.bins){const card=document.createElement('div');card.className='card';const title=document.createElement('div');title.textContent=bin.label;const value=document.createElement('strong');value.textContent=bin.sensor_ok?'%'+bin.fill_pct:'—';const bar=document.createElement('div');bar.className='bar';const line=document.createElement('i');line.style.width=(bin.sensor_ok?bin.fill_pct:0)+'%';bar.append(line);const hint=document.createElement('div');hint.className='muted';hint.textContent=!bin.sensor_ok?'Sensör hatası':bin.fill_pct>=state.full_threshold?'Bölme dolu':'Demo ölçümü';card.append(title,value,bar,hint);el('bins').append(card)}el('state').textContent=state.awaiting_clear?'Giriş boşluğu bekleniyor.':'Yeni atık için hazır.';const events=await api('/api/events');el('events').replaceChildren();for(const event of events){const row=document.createElement('tr');for(const text of [new Date(event.timestamp).toLocaleString('tr-TR'),labels[event.category]||event.category,event.score,reasons[event.reason]||event.reason]){const td=document.createElement('td');td.textContent=text;row.append(td)}el('events').append(row)}}
+async function action(button,fn){button.disabled=true;el('error').textContent='';try{await fn();await refresh()}catch(error){el('error').textContent=error.message}finally{button.disabled=false}}
+el('run').onclick=()=>action(el('run'),async()=>{const e=await api('/api/simulate',{category:el('category').value,score:Number(el('score').value),camera_ok:el('camera').checked});el('result').textContent=reasons[e.reason]+'\n\n'+e.trace.map(s=>names[s]||s).join('\n↓\n')});
+el('clear').onclick=()=>action(el('clear'),()=>api('/api/clear',{}));
+el('save').onclick=()=>action(el('save'),()=>api('/api/bins',{category:el('bin').value,fill_pct:Number(el('fill').value),sensor_ok:el('sensor').checked}));
+refresh().catch(e=>el('error').textContent=e.message);
+</script>
+</html>

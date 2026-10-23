@@ -1,0 +1,534 @@
+[
+  {
+    "image_path": "data/external/garbage_dataset/images/glass/b27a3d8443d573db.jpg",
+    "category": "glass",
+    "group_id": "split-022711",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/glass/313cbc5d06d69145.jpg",
+    "category": "glass",
+    "group_id": "split-022795",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/glass/bde0f4e53c296729.jpg",
+    "category": "glass",
+    "group_id": "split-024049",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/glass/42a63fbd8b5276b3.jpg",
+    "category": "glass",
+    "group_id": "split-022458",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/metal/2dcc492bc5c3ab16.jpg",
+    "category": "metal",
+    "group_id": "split-024379",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/metal/38b624c320f78c07.jpg",
+    "category": "metal",
+    "group_id": "split-024946",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/metal/d3312b204c8ec744.jpg",
+    "category": "metal",
+    "group_id": "split-025043",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/metal/9dc12bc6ca5a14bf.jpg",
+    "category": "metal",
+    "group_id": "split-025014",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/other/07ffacd791c6452a.jpg",
+    "category": "other",
+    "group_id": "split-018604",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/other/141440d9c68446ed.jpg",
+    "category": "other",
+    "group_id": "split-019058",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/other/2c81883442b4d2f9.jpg",
+    "category": "other",
+    "group_id": "split-029727",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/other/63fd5965245f78ea.jpg",
+    "category": "other",
+    "group_id": "split-019065",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/paper/97e49acdbabab873.jpg",
+    "category": "paper",
+    "group_id": "split-019474",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/paper/4c0ff703fb8d22f9.jpg",
+    "category": "paper",
+    "group_id": "split-025142",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/paper/eaa6589bc1f437ae.jpg",
+    "category": "paper",
+    "group_id": "split-025851",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/paper/59b5e2ebdf2a0043.jpg",
+    "category": "paper",
+    "group_id": "split-025434",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/plastic/a5818503e984c00b.jpg",
+    "category": "plastic",
+    "group_id": "split-026415",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/plastic/72f1a9d07952f1d7.jpg",
+    "category": "plastic",
+    "group_id": "split-027223",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/plastic/87cc5e0b86e3c8bf.jpg",
+    "category": "plastic",
+    "group_id": "split-027888",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/garbage_dataset/images/plastic/74cda85761cf8f8e.jpg",
+    "category": "plastic",
+    "group_id": "split-027279",
+    "split": "train",
+    "source": "garbage_dataset"
+  },
+  {
+    "image_path": "data/external/realwaste/images/glass/af0b7400be349f1a.jpg",
+    "category": "glass",
+    "group_id": "split-003689",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/glass/cab9c20857cfe322.jpg",
+    "category": "glass",
+    "group_id": "split-003811",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/glass/f7a01f3ccec484e0.jpg",
+    "category": "glass",
+    "group_id": "split-003581",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/glass/7e8585238028a57a.jpg",
+    "category": "glass",
+    "group_id": "split-003531",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/metal/1afb62357fada47b.jpg",
+    "category": "metal",
+    "group_id": "split-004259",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/metal/464789c65630f1bb.jpg",
+    "category": "metal",
+    "group_id": "split-004306",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/metal/f21f368a6bf7b4e0.jpg",
+    "category": "metal",
+    "group_id": "split-003970",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/metal/f3b2f466fc65fed6.jpg",
+    "category": "metal",
+    "group_id": "split-004064",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/other/18d8b129fc4340b7.jpg",
+    "category": "other",
+    "group_id": "split-006878",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/other/34ef4a1fc7fc8350.jpg",
+    "category": "other",
+    "group_id": "split-004857",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/other/fabcd4d2fda34527.jpg",
+    "category": "other",
+    "group_id": "split-004773",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/other/575a8fcbe5b715da.jpg",
+    "category": "other",
+    "group_id": "split-006912",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/paper/67b61ede02ace0df.jpg",
+    "category": "paper",
+    "group_id": "split-002776",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/paper/afa6663ae836e467.jpg",
+    "category": "paper",
+    "group_id": "split-002674",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/paper/dd35769fec27c097.jpg",
+    "category": "paper",
+    "group_id": "split-002560",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/paper/533363fad44a21d2.jpg",
+    "category": "paper",
+    "group_id": "split-005267",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/plastic/aa68aeefd1bb7cff.jpg",
+    "category": "plastic",
+    "group_id": "split-006136",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/plastic/a7feb8e2a98021ac.jpg",
+    "category": "plastic",
+    "group_id": "split-006018",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/plastic/cc8ebb22bcc07717.jpg",
+    "category": "plastic",
+    "group_id": "split-006139",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/external/realwaste/images/plastic/0926aeac22362b3a.jpg",
+    "category": "plastic",
+    "group_id": "split-005781",
+    "split": "train",
+    "source": "realwaste"
+  },
+  {
+    "image_path": "data/trashnet/raw/glass/glass350.jpg",
+    "category": "glass",
+    "group_id": "baseline:visual-0682",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/glass/glass196.jpg",
+    "category": "glass",
+    "group_id": "baseline:visual-0510",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/glass/glass355.jpg",
+    "category": "glass",
+    "group_id": "baseline:visual-0687",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/glass/glass467.jpg",
+    "category": "glass",
+    "group_id": "baseline:visual-0811",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/metal/metal78.jpg",
+    "category": "metal",
+    "group_id": "baseline:visual-1290",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/metal/metal123.jpg",
+    "category": "metal",
+    "group_id": "baseline:visual-0931",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/metal/metal79.jpg",
+    "category": "metal",
+    "group_id": "baseline:visual-1291",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/metal/metal365.jpg",
+    "category": "metal",
+    "group_id": "baseline:visual-1199",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/trash/trash128.jpg",
+    "category": "other",
+    "group_id": "baseline:visual-2422",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/trash/trash72.jpg",
+    "category": "other",
+    "group_id": "baseline:visual-2497",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/trash/trash131.jpg",
+    "category": "other",
+    "group_id": "baseline:visual-2426",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/trash/trash111.jpg",
+    "category": "other",
+    "group_id": "baseline:visual-2404",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/paper/paper455.jpg",
+    "category": "paper",
+    "group_id": "baseline:visual-1709",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/paper/paper171.jpg",
+    "category": "paper",
+    "group_id": "baseline:visual-1394",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/paper/paper130.jpg",
+    "category": "paper",
+    "group_id": "baseline:visual-1349",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/paper/paper516.jpg",
+    "category": "paper",
+    "group_id": "baseline:visual-1777",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/plastic/plastic6.jpg",
+    "category": "plastic",
+    "group_id": "baseline:visual-2346",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/plastic/plastic74.jpg",
+    "category": "plastic",
+    "group_id": "baseline:visual-2362",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/plastic/plastic377.jpg",
+    "category": "plastic",
+    "group_id": "baseline:visual-2216",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/trashnet/raw/plastic/plastic454.jpg",
+    "category": "plastic",
+    "group_id": "baseline:visual-2302",
+    "split": "train",
+    "source": "trashnet"
+  },
+  {
+    "image_path": "data/external/warp/images/glass/535c3d75bb82989a.jpg",
+    "category": "glass",
+    "group_id": "split-015065",
+    "split": "train",
+    "source": "warp"
+  },
+  {
+    "image_path": "data/external/warp/images/glass/b4b24eb1b737a08a.jpg",
+    "category": "glass",
+    "group_id": "split-014575",
+    "split": "train",
+    "source": "warp"
+  },
+  {
+    "image_path": "data/external/warp/images/glass/b56159d19558421d.jpg",
+    "category": "glass",
+    "group_id": "split-013176",
+    "split": "train",
+    "source": "warp"
+  },
+  {
+    "image_path": "data/external/warp/images/glass/b4a4ef22d7c2a7c7.jpg",
+    "category": "glass",
+    "group_id": "split-015240",
+    "split": "train",
+    "source": "warp"
+  },
+  {
+    "image_path": "data/external/warp/images/metal/0ab337f5ca17d9a9.jpg",
+    "category": "metal",
+    "group_id": "split-011745",
+    "split": "train",
+    "source": "warp"
+  },
+  {
+    "image_path": "data/external/warp/images/metal/fe9e22bfa1e948ee.jpg",
+    "category": "metal",
+    "group_id": "split-008925",
+    "split": "train",
+    "source": "warp"
+  },
+  {
+    "image_path": "data/external/warp/images/metal/36e0b8acb723b0bd.jpg",
+    "category": "metal",
+    "group_id": "split-012252",
+    "split": "train",
+    "source": "warp"
+  },
+  {
+    "image_path": "data/external/warp/images/metal/3622f20b42da4ba8.jpg",
+    "category": "metal",
+    "group_id": "split-009419",
+    "split": "train",
+    "source": "warp"
+  },
+  {
+    "image_path": "data/external/warp/images/paper/809e857b9980c17e.jpg",
+    "category": "paper",
+    "group_id": "split-008920",
+    "split": "train",
+    "source": "warp"
+  },
+  {
+    "image_path": "data/external/warp/images/paper/9cd34b0d72c1fba4.jpg",
+    "category": "paper",
+    "group_id": "split-008962",
+    "split": "train",
+    "source": "warp"
+  },
+  {
+    "image_path": "data/external/warp/images/paper/dd191f133c59dce6.jpg",
+    "category": "paper",
+    "group_id": "split-015944",
+    "split": "train",
+    "source": "warp"
+  },
+  {
+    "image_path": "data/external/warp/images/paper/5b54075bebc3813a.jpg",
+    "category": "paper",
+    "group_id": "split-009775",
+    "split": "train",
+    "source": "warp"
+  },
+  {
+    "image_path": "data/external/warp/images/plastic/394f88a1ab96ca13.jpg",
+    "category": "plastic",
+    "group_id": "split-008926",
+    "split": "train",
+    "source": "warp"
+  },
+  {
+    "image_path": "data/external/warp/images/plastic/1bbe4b4e2630be3d.jpg",
+    "category": "plastic",
+    "group_id": "split-010469",
+    "split": "train",
+    "source": "warp"
+  },
+  {
+    "image_path": "data/external/warp/images/plastic/a39305914ed3d613.jpg",
+    "category": "plastic",
+    "group_id": "split-009081",
+    "split": "train",
+    "source": "warp"
+  },
+  {
+    "image_path": "data/external/warp/images/plastic/4c465fa6bcd7a42f.jpg",
+    "category": "plastic",
+    "group_id": "split-010298",
+    "split": "train",
+    "source": "warp"
+  }
+]
