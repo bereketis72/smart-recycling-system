@@ -4,6 +4,8 @@
 
 ## Şimdi kaldığımız yer
 
+- **26 Ekim kalıcı public hazırlık isteği:** Kullanıcı public geçişinde gereksiz geliştirme kalıntılarının ayıklanmasını özellikle hatırlatmamızı istedi. Görünürlük değiştirilmeden önce dosya ağacı ve Git geçmişi incelenecek; gerekli kaynak/test/eğitim yeniden üretim bilgisi korunurken tekrarlı/geçici içerik sadeleştirilecek. Bugün silme, geçmiş yeniden yazma veya public geçişi yapılmadı. [Zorunlu public hazırlığı](GITHUB_HAZIRLIK.md#public-geçişinden-önce-zorunlu-sadeleştirme).
+
 - **24 Ekim ilkprivate sürüm GitHub'da:**285denetlenmiş dosya `dcfea6c` ilkcommit'iyle `bereketis72/btu-projesi` main dalına gönderildi. Yerelözelveri/anahtar/araçıktı hariç, aktifINT8model ve lisanslar dahil. RepoPrivate; commit e-postası noreply, globalayarlar değişmedi. Eskiçalışmalara geriye dönük sahteGitgeçmişi üretilmedi. [Gönderim ve kapsam](GITHUB_BASLANGIC_2026_10_24.md).
 
 - **24 Ekim privateGitHub yetkisi ve depo açılışı:** Kullanıcı artık değişiklikleri GitHub'da saklamayı istedi. `bereketis72/btu-projesi` private oluşturuldu; parola alınmadı. YerelGit/main başlatıldı, ilk dosya ve gizli bilgi denetimi sürüyor. İlkcommit/push henüz doğrulanmadı. Gelecektepublicniyeti bugünpublicyapma yetkisi sayılmadı. [Başlangıç kaydı](GITHUB_BASLANGIC_2026_10_24.md).

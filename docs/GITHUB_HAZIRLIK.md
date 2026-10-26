@@ -1,5 +1,15 @@
 # GitHub'a aktarım hazırlığı
 
+## Public geçişinden önce zorunlu sadeleştirme
+
+**26 Ekim 2026 kalıcı kullanıcı isteği:** Proje public yapılmadan önce gereksiz dosyalar ve geliştirme kalıntıları ayıklanacak. Private geliştirme deposunun mevcut içeriği doğrudan görünürlük değiştirilerek yayımlanmayacak. Bu istek bugün dosya silme veya public yapma talimatı değildir.
+
+- Tekrarlı veya geçersizleşmiş notlar, geçici deneme betikleri, eski model raporları ve makineye özgü ayrıntılar incelenip gerekli olanlar güncel belgelerde birleştirilecek. Kullanılmayan içerik özel arşivde korunabilir; başarısız deneyler geçmişe dönük başarılı gösterilmeyecek.
+- Çalışan kaynaklar, kurulum ve kullanım belgeleri, gerekli testler, yeniden üretim için gereken eğitim kodu/ayarları, model kaynağı/lisansları ve gerçek sınırlamalar korunacak. Test veya eğitim klasörleri sırf adları nedeniyle topluca silinmeyecek.
+- Yalnız son dosya ağacı değil Git geçmişi de kontrol edilecek. Yeni commit ile silinen dosyalar eski commitlerden erişilebilir kalır; sırf güncel dalın sadeleşmesi eski içeriği gizlemez.
+- İnceleme sonucuna göre özel geliştirme geçmişini koruyup ayrı temiz bir public dağıtım veya geçmiş düzenleme seçenekleri değerlendirilecek. Geçmişi yeniden yazma/force push işlemi kendiliğinden yapılmayacak.
+- Kullanıcıya yayımlanacak somut dosya kapsamı gösterilecek; sadeleştirme ve gizli bilgi/lisans kontrolü tamamlanınca public geçişi ele alınacak. Şimdiki görünürlük private kalır.
+
 **24 Ekim2026 güncel durum:** Kullanıcı artıkprivate depo açılmasını istedi. `https://github.com/bereketis72/btu-projesi` oluşturuldu; yerelmain dalındaki285dosyalık ilkcommit `dcfea6c` başarıyla gönderildi. Aşağıdaki16Ekim “henüzdepo/yüklemeyok” kayıtları tarihsel kaldı. Kaynaklar ve tarihliteknikraporlar sürümde; data/,tmp/,output/,references/,yerelayarlar ve eğitimaraçıktıları hariç. [İlk aktarım ve denetim](GITHUB_BASLANGIC_2026_10_24.md). DepoPrivate;Publicgeçiş yapılmadı.
 
 Son kontrol: 16 Ekim 2026. Kullanıcının hedefi proje tamamlandığında GitHub'a aktarmak. Henüz uzak depo oluşturulmadı veya dosya yüklenmedi. Çalışma klasörü kontrol sırasında Git deposu değildi; `.gitignore` olması tek başına sürüm geçmişi veya yedek oluşturmaz.
