@@ -18,7 +18,7 @@ Son kontrol: 16 Ekim 2026. Kullanıcının hedefi proje tamamlandığında GitHu
 
 - Kontrol/kamera/sensör/servo kaynakları, PlatformIO tanımı, model hazırlama kodu ve örnek `secrets.example.h`.
 - Python backend, simülatör, betikler, web arayüzleri, Flutter kaynakları ve veritabanı şeması.
-- Bağımlılık tanımları ve tekrar kurulum komutları. Mevcut makineye özgü başlatıcılarda Python yolu bulunduğu ayrıca belirtilmeli; başka bilgisayara taşınabilir kurulum tamamlanmış sayılmamalı.
+- Bağımlılık tanımları ve tekrar kurulum komutları.28 Ekim PC/sensör başlatıcılarında sabit kullanıcı/Python yolu kaldırıldı; [kurulum rehberi](KURULUM.md) eklendi. Başka bilgisayarda temiz kurulum henüz doğrulanmadı; tarihsel araç betiklerinin tamamı taşınabilir sayılmaz.
 - Test kaynakları; çalıştırıldığı tarih, ortam ve gerçek sonucu gösteren raporlar.
 - Aktif modelin sürümü, boyutu/checksum'ları, sınıf sırası, veri kaynağı/lisansları, değerlendirme raporu ve sınırlamaları. Aktif INT8 dosyası mevcut; eğitim verisi ve eğitim ağırlıkları için dağıtım seçimi ayrıca yapılacak.
 - Nihai pin/bağlantı ve güç tablosu, fiziksel sensör etiketi–kutu eşlemesi, doğrulanmış kalibrasyon tablosu, mekanik yerleşim ve kişisel bilgi içermeyen montaj görselleri.

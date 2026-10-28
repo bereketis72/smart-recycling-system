@@ -1,0 +1,6 @@
+# PC camera inference and local tracking. Training dependencies are separate.
+-r backend/requirements.txt
+pyserial==3.5
+tensorflow==2.20.0
+numpy==2.4.1
+Pillow==12.1.0

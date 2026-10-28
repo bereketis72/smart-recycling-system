@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit,parse_qs
 from scripts.camera_errors import CameraConnectionError,from_helper
+from scripts.service_identity import identity
 ROOT=Path(__file__).resolve().parents[1]
 LABELS={'glass':'Cam','metal':'Metal','plastic':'Plastik','paper':'Kağıt','other':'Diğer'}
 
@@ -176,7 +177,7 @@ class Handler(BaseHTTPRequestHandler):
         url=urlsplit(self.path)
         if url.path=='/':return self.respond(200,(ROOT/'web/camera.html').read_bytes(),'text/html; charset=utf-8')
         if url.path=='/history':return self.respond(200,self.server.trials.recent())
-        if url.path=='/health':return self.respond(200,{'service':'btu-camera','serial_port':self.server.serial_port,'test_mode':bool(self.server.test_image),'wb_mode':self.server.wb_mode,'lenc':self.server.lenc})
+        if url.path=='/health':return self.respond(200,{**identity('btu-camera'),'serial_port':self.server.serial_port,'test_mode':bool(self.server.test_image),'wb_mode':self.server.wb_mode,'lenc':self.server.lenc})
         if url.path=='/color-profile':return self.respond(200,self.server.profile_info())
         if url.path=='/image':
             try:

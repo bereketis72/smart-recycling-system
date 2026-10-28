@@ -14,6 +14,7 @@ import time
 import serial
 from serial.tools import list_ports
 from scripts.bin_level import BinLevel
+from scripts.service_identity import identity
 
 ROOT = Path(__file__).resolve().parents[1]
 DISTANCE = re.compile(r"SENSOR distance_cm=([0-9.]+) echo_us=([0-9]+) valid=([01])")
@@ -181,7 +182,7 @@ class Monitor:
             status = self.latest["status"] if live else ("waiting" if self.connected else "disconnected")
             values = list(self.values)
             return {
-                "service": "btu-sensor", "connected": self.connected, "port": self.port,
+                **identity('btu-sensor'), "connected": self.connected, "port": self.port,
                 "mode": "multi" if self.multi else "single", "bins": self.bin_snapshots(now),
                 "status": status, "cm": self.latest["cm"] if live else None,
                 "age_seconds": round(age, 2) if age is not None else None,

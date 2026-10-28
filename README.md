@@ -2,7 +2,7 @@
 
 Bu klasör projenin ana çalışma alanıdır. İlk hazırlık: 4 Ekim 2026.
 
-## Güncel durum — 24 Ekim 2026
+## Güncel durum — 28 Ekim 2026
 
 **Prototip geliştirme aşamasında.** Parça testleri yapıldı; gerçek nesneyi tanıyıp doğru kutuya gönderen tam fiziksel çevrim henüz doğrulanmadı.
 
@@ -12,6 +12,7 @@ Bu klasör projenin ana çalışma alanıdır. İlk hazırlık: 4 Ekim 2026.
 - Geliştirme deposu şu an private: `bereketis72/btu-projesi`. Herkese açılması daha sonra ayrıca yapılacak. Yerel ham görüntüler, veritabanları, anahtarlar, araç kurulumları ve eğitim ara çıktıları Git dışında tutulur.
 - Canlı mesafe ekranı: `SENSOR_EKRANI.cmd` → http://127.0.0.1:8891/ . [Kullanım ve doğrulama](docs/CANLI_SENSOR_EKRANI.md).
 - PC/kamera ekranlarını açma: `BTU_BASLAT.cmd`. [Son yazılım hazırlığı ve sınırlar](docs/YAZILIM_HAZIRLIK_2026_10_12.md).
+- Güncel [PC kurulum ve başlatma rehberi](docs/KURULUM.md): Python 3.12 seçimi, `-Check` ile USB olmadan ön kontrol, açık hizmet kimliği denetimi ve varsayılan SQLite/demo takibi. MSSQL ayrıca seçilir; başka bilgisayarda temiz kurulum henüz doğrulanmadı.
 - Aktif PC modeli: **btu-mixed-mnv1-128-retrained-v4**, 128×128 RGB INT8, 985.312 bayt. Ayrılmış veri testinde doğruluk %80,54; gerçek kamera nesnelerinde bu doğruluk doğrulanmadı. [Aktif model kartı](ml/artifacts/MODEL_KARTI.md).
 - Kamera sensörü fiziksel kontrolde **OV5640**, kontrol kartı NodeMCU ESP-32S olarak görüldü. [Donanım denemeleri](docs/KUTU_SENSOR_DENEMESI_2026_10_15.md).
 - Sonraki çalışmalar için kayıt kuralları: [AGENTS.md](AGENTS.md). Proje sonundaki aktarım: [GitHub hazırlığı](docs/GITHUB_HAZIRLIK.md).
