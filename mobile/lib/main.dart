@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'api.dart';
+import 'monitor_state.dart';
 
 void main() => runApp(const BtuApp());
 const labels = {
@@ -35,8 +36,9 @@ class BtuApp extends StatelessWidget {
 }
 
 class MonitorPage extends StatefulWidget {
-  const MonitorPage({super.key, this.apiFactory});
+  const MonitorPage({super.key, this.apiFactory, this.now});
   final BtuApiFactory? apiFactory;
+  final DateTime Function()? now;
   @override
   State<MonitorPage> createState() => _MonitorPageState();
 }
@@ -47,6 +49,10 @@ class _MonitorPageState extends State<MonitorPage> {
   final keyField = TextEditingController(text: 'local-demo-key');
   BtuApi? api;
   Timer? timer;
+  Timer? freshnessTimer;
+  DateTime? fetchedAt;
+  bool browsingHistory = false;
+  DateTime get now => widget.now?.call() ?? DateTime.now();
   Map<String, dynamic>? status;
   List<dynamic> history = [];
   String? error;
@@ -56,6 +62,7 @@ class _MonitorPageState extends State<MonitorPage> {
   void connect() {
     if (busy) return;
     timer?.cancel();
+    freshnessTimer?.cancel();
     api?.close();
     api = (widget.apiFactory ?? BtuApi.new)(
         url.text.trim(), device.text.trim(), keyField.text);
@@ -64,21 +71,34 @@ class _MonitorPageState extends State<MonitorPage> {
       history = [];
       error = null;
       nextOffset = null;
+      browsingHistory = false;
+      fetchedAt = null;
     });
     refresh();
     timer = Timer.periodic(const Duration(seconds: 5), (_) => refresh());
+    freshnessTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && status != null) setState(() {});
+    });
   }
 
   Future<void> refresh() async {
     if (busy || api == null) return;
     setState(() => busy = true);
     try {
-      final results = await Future.wait([api!.status(), api!.events()]);
+      final requestStartedAt = now;
+      final includeHistory = !browsingHistory;
+      final results = await Future.wait([
+        api!.status(),
+        if (includeHistory) api!.events(),
+      ], eagerError: true);
       if (!mounted) return;
       setState(() {
         status = results[0];
-        history = results[1]['items'] as List<dynamic>;
-        nextOffset = results[1]['next_offset'] as int?;
+        fetchedAt = requestStartedAt;
+        if (includeHistory) {
+          history = results[1]['items'] as List<dynamic>;
+          nextOffset = results[1]['next_offset'] as int?;
+        }
         error = null;
       });
     } catch (e) {
@@ -88,6 +108,8 @@ class _MonitorPageState extends State<MonitorPage> {
           status = null;
           history = [];
           nextOffset = null;
+          fetchedAt = null;
+          browsingHistory = false;
         });
       }
     } finally {
@@ -97,7 +119,6 @@ class _MonitorPageState extends State<MonitorPage> {
 
   Future<void> older() async {
     if (busy || nextOffset == null || api == null) return;
-    timer?.cancel();
     setState(() => busy = true);
     try {
       final page = await api!.events(offset: nextOffset!);
@@ -105,10 +126,20 @@ class _MonitorPageState extends State<MonitorPage> {
         setState(() {
           history.addAll(page['items'] as List<dynamic>);
           nextOffset = page['next_offset'] as int?;
+          browsingHistory = true;
         });
       }
     } catch (e) {
-      if (mounted) setState(() => error = e.toString());
+      if (mounted) {
+        setState(() {
+          error = e.toString();
+          status = null;
+          history = [];
+          nextOffset = null;
+          fetchedAt = null;
+          browsingHistory = false;
+        });
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -117,6 +148,7 @@ class _MonitorPageState extends State<MonitorPage> {
   @override
   void dispose() {
     timer?.cancel();
+    freshnessTimer?.cancel();
     api?.close();
     url.dispose();
     device.dispose();
@@ -126,7 +158,12 @@ class _MonitorPageState extends State<MonitorPage> {
 
   @override
   Widget build(BuildContext context) {
-    final bins = status?['bins'] as List<dynamic>? ?? [];
+    final shown = visibleStatus(
+        status,
+        fetchedAt == null
+            ? const Duration(seconds: 15)
+            : now.difference(fetchedAt!));
+    final bins = shown?['bins'] as List<dynamic>? ?? [];
     return Scaffold(
         appBar: AppBar(title: const Text('BTU · Cihaz takibi')),
         body: RefreshIndicator(
@@ -160,9 +197,9 @@ class _MonitorPageState extends State<MonitorPage> {
                         style: const TextStyle(color: Colors.orange))),
               Padding(
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Text(status == null
+                  child: Text(shown == null
                       ? 'Güncel veri yok'
-                      : '${status!['mode'] == 'demo' ? 'Simülasyon · ' : ''}${status!['online'] == true ? 'Veri geliyor' : 'Çevrimdışı'}')),
+                      : '${shown['mode'] == 'demo' ? 'Simülasyon · ' : ''}${shown['online'] == true ? 'Veri geliyor' : 'Çevrimdışı'}')),
               for (final bin in bins)
                 Card(
                     child: Padding(
@@ -177,7 +214,7 @@ class _MonitorPageState extends State<MonitorPage> {
                                       Theme.of(context).textTheme.titleLarge),
                               Text(
                                   bin['fill_pct'] == null
-                                      ? '—'
+                                      ? 'Ölçüm yok'
                                       : '${(bin['fill_pct'] as num).round()}%',
                                   style: Theme.of(context)
                                       .textTheme
@@ -188,14 +225,8 @@ class _MonitorPageState extends State<MonitorPage> {
                                       : (bin['fill_pct'] as num).toDouble() /
                                           100),
                               const SizedBox(height: 8),
-                              Text(bin['stale'] == true
-                                  ? 'Ölçüm eski / veri yok'
-                                  : bin['sensor_ok'] != true
-                                      ? 'Sensör geçersiz'
-                                      : (bin['fill_pct'] as num) >=
-                                              (status!['full_threshold'] as num)
-                                          ? 'Bölme dolu'
-                                          : 'Güncel ölçüm'),
+                              Text(measurementLabel(
+                                  bin as Map, shown!['full_threshold'] as num)),
                             ]))),
               const SizedBox(height: 20),
               Text('Ayırma geçmişi',
@@ -205,9 +236,9 @@ class _MonitorPageState extends State<MonitorPage> {
               for (final event in history)
                 ListTile(
                     title: Text(
-                        '${labels[event['category']] ?? '—'} · ${event['status'] == 'sorted' ? 'Ayrıldı' : 'Engellendi'}'),
+                        '${labels[event['category']] ?? '—'} · ${event['status'] == 'sorted' ? 'Ayrıldı' : event['status'] == 'error' ? 'Hata' : 'Engellendi'}'),
                     subtitle: Text(
-                        '${event['reason']} · ${event['source'] == 'simulation' ? 'Simülasyon' : 'Cihaz'}\n${event['received_at']}'),
+                        '${reasonLabels[event['reason']] ?? event['reason']} · ${event['source'] == 'simulation' ? 'Simülasyon' : 'Cihaz'}\n${event['received_at']}'),
                     trailing: Text(event['score'] == null
                         ? '—'
                         : (event['score'] as num).toStringAsFixed(3))),

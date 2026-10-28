@@ -1,5 +1,9 @@
 # Veri sözleşmesi — taslak v1
 
+## 28 Ekim takip durumu güncellemesi
+
+Üretim biçimli API uygulanmış durumda; aşağıdaki eski “henüz uygulanmadı” başlığı tarihsel taslağı anlatır. Güncel status yanıtında bölme başına measurement_state, valid_for_ms, sampled_at, distance_cm ve freshness_basis; cihaz için server_time ve valid_for_ms bulunur. Kendi timestamp'i olan eski örnek, yeni alınma zamanıyla güncel sayılmaz; timestamp yoksa receipt_only kullanılır, kuyruk yaşı biliniyor denmez. Geçersiz/eski verinin fill_pct/distance_cm alanları null kalır. İstemci kalan ömrü ağ beklemesini de sayarak tüketir. [Doğrulama ve uyumluluk](TAKIP_VERI_AKISI_2026_10_28.md).
+
 Kategori kodları: `glass`, `metal`, `plastic`, `paper`, `other`. Ekrandaki adlar: cam, metal, plastik, kağıt, diğer. **Belirsiz sonuç `other` değildir**; düşük skor çevrimi engeller. Skor bir model çıktısıdır, doğruluk yüzdesi değildir.
 
 ## Kamera ↔ kontrol kartı

@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException, Header, Query
 from fastapi.responses import FileResponse
 from .models import Event, Telemetry
 from .store import Store, Conflict
+from .status import bin_status,MAX_AGE_SECONDS
 
 ROOT=Path(__file__).resolve().parents[1]
 CATEGORIES=('glass','metal','plastic','paper','other')
@@ -42,6 +43,9 @@ def create_app(path=None,keys=None,connection_string=None,demo=True):
     @app.get('/health')
     def health(): return {'status':'ok','storage':'mssql' if store.mssql else 'sqlite','mode':'demo' if demo else 'device'}
 
+    @app.get('/monitor-state.js')
+    def monitor_state(): return FileResponse(ROOT/'web/monitor_state.js',media_type='text/javascript')
+
     @app.post('/api/v1/events')
     def event(record:Event,x_device_key:str|None=Header(default=None)):
         return save('events',record,x_device_key)
@@ -59,23 +63,18 @@ def create_app(path=None,keys=None,connection_string=None,demo=True):
     @app.get('/api/v1/devices/{device}/status')
     def status(device:str,x_device_key:str|None=Header(default=None)):
         authorize(device,x_device_key)
-        now=datetime.now(timezone.utc)
         latest={r['category']:r for r in store.latest_bins(device)}
-        bins=[]
-        for category in CATEGORIES:
-            r=latest.get(category)
-            age=(now-datetime.fromisoformat(r['received_at'])).total_seconds() if r else None
-            fresh=age is not None and age<=15
-            valid=bool(r and r['sensor_ok'] and fresh)
-            bins.append({'category':category,'sensor_ok':bool(r and r['sensor_ok']),'stale':not fresh,
-                         'fill_pct':r['fill_pct'] if valid else None,'received_at':r['received_at'] if r else None,
-                         'source':r['source'] if r else None})
         last_event=store.list('events',device,1)
+        now=datetime.now(timezone.utc)
+        bins=[bin_status(category,latest.get(category),now) for category in CATEGORIES]
         received=[r['received_at'] for r in latest.values()]+[r['received_at'] for r in last_event]
         last_seen=max(received) if received else None
-        online=bool(last_seen and (now-datetime.fromisoformat(last_seen)).total_seconds()<=15)
+        seen_age=(now-datetime.fromisoformat(last_seen)).total_seconds() if last_seen else None
+        online=seen_age is not None and 0<=seen_age<=MAX_AGE_SECONDS
         return {'device_id':device,'online':online,'last_seen':last_seen,'bins':bins,'last_event':last_event[0] if last_event else None,
-                'mode':'demo' if demo else 'device','full_threshold':90}
+                'mode':'demo' if demo else 'device','full_threshold':90,
+                'server_time':now.isoformat(),
+                'valid_for_ms':max(0,int((MAX_AGE_SECONDS-seen_age)*1000)) if online else 0}
     return app
 
 def configured_app():

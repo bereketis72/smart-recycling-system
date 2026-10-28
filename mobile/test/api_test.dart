@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -18,6 +19,24 @@ void main() {
     final api = BtuApi('http://localhost:8767', 'device', 'bad',
         client: MockClient((_) async => http.Response('{}', 401)));
     await expectLater(api.status(), throwsException);
+    api.close();
+  });
+  test('Malformed percentages are rejected before rendering', () async {
+    final api = BtuApi('http://localhost:8767', 'device', 'key',
+        client: MockClient((_) async => http.Response(
+            jsonEncode({
+              'online': true,
+              'bins': [
+                {
+                  'category': 'glass',
+                  'sensor_ok': true,
+                  'stale': false,
+                  'fill_pct': '80'
+                }
+              ]
+            }),
+            200)));
+    await expectLater(api.status(), throwsFormatException);
     api.close();
   });
 }
