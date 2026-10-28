@@ -2,6 +2,10 @@
 
 ## 28 Ekim 2026 çalışma sırası güncellemesi
 
+**Son kullanıcı düzeltmesi esas:** Kullanıcı150 ×120cm tabanı ve görseldeki beş kutunun ortak merkez çevresinde kavisli yerleşimini tekrar doğruladı; kanalın bu kutulara ulaşacak şekilde planlandığını hatırlattı. Asistanın30cm bölüm önerisi bu düzenin gerekçeli tasarımı değildi; geri çekildi. Aşağıdaki30 ×12/30 ×5cm çizim önerisi tarihsel hatalı yönlendirmedir, uygulanmayacak. Kesildi/çizildi doğrulaması yok; kullanıcıya bu parçalar için kesim yapılmaması açıkça söylenecek. Kanalı bu kısa bölümlere ayırma kararı kullanıcıdan gelmedi.
+
+Önceki kavisli geometriye dönüldü: dönüş ekseninden kutu hedeflerine yaklaşık65cm yatay yarıçap. Ön taslaktaki30cm düşümle eğimli taban boyu sqrt(65²+30²)=71,59cm, yaklaşık72cm olur.65cm yatay erişim ile72cm eğimli kanal boyu farklıdır. Bunlar çizim varsayımlarıdır; tabanın150 ×120olması tek başına kesin kanal boyunu belirlemez. Gerçek dönüş ekseni, kutu ağzı, giriş/çıkış yüksekliği ve destek ölçüleriyle nihai kesim daha sonra doğrulanır. Tek dönüş ekseni merkezli kutu hedefleri sayesinde uç kutuların daha uzak olması gerekmiyor. Ayrı yatak/pivot yük taşıyacak,MG995 yönlendirecek. Bu düzeltmede yeni üretim veya hareket yok.
+
 ### Malzeme kaydı düzeltmesi
 
 ### Tahta gelmeden ilk kanal bölümü hazırlığı
