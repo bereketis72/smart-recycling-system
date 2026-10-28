@@ -2,6 +2,12 @@
 
 ## 28 Ekim 2026 çalışma sırası güncellemesi
 
+### Malzeme kaydı düzeltmesi
+
+Kullanıcı siparişleri birlikte seçtiğimizi ve gelen parçaları gösterdiğini hatırlattı; mevcut kayıtlara bakmadan bütün envanteri yeniden sormak uygun değildi. `FOTOBLOK_KESIM_HESABI.md` kanal denemesi, küçük kapak ve üst bölüm için kutu kesimlerinden kalan fotoblok parçalarının ayrıldığını belirtiyor. Önceki kullanıcı da elinde kalan parça ve10 ×10cm parça bulunduğunu bildirmişti. Dolayısıyla kanal/kapak prototipi için kayıtlı malzeme fotobloktur; hazır kanal siparişi bu kayıtlarda bulunmuyor. Nominal büyük artık rezervleri önceki kesim planıdır; bugün kalan gerçek parçaların tek tek ölçüldüğü veya uzun nihai kanala yeterli olduğu söylenemez.
+
+MG995/SG90 ve kendi kolları daha önce fotoğraflı/gözlemsel olarak doğrulandı. Resimdeki siyah döner yatak, ayrı mil/rulman ve taşıyıcı iskele için satın alma/teslim doğrulaması yok. Menteşe/tel kaydı bunların yerine geçmez. Sonraki ilk fiziksel hazırlık mevcut uzun fotoblok artıklarını ayırmak; kesin kesim veya servoya kanal yapıştırma talimatı henüz verilmedi. Kullanıcıdan sipariş listesinin tamamını tekrar çıkarması istenmeyecek.
+
 Kullanıcı önce kanal ve servo mekanizmasını birleştirip daha sonra ana tabana monte etmeyi önerdi; referans olarak önceki taslağın kırpımını gösterdi. Ayrı mekanizma hazırlığına öncelik verilecek. SG90 üstteki bırakma kapağını, MG995 alttaki yönlendirme kanalını hareket ettirir; iki servo birbirine doğrudan bağlanmaz. Referanstaki siyah döner parçanın elde olduğu veya hazır satın alınmış olduğu varsayılmayacak. Uzun kanalın yükünü servo miline tek başına verme talimatı yok; ayrı pivot/yatak desteği hâlâ açık.
 
 İlk gerekli bilgi kanal malzemesinin ve döner destek/mil/yatak parçalarının mevcut olup olmadığıdır. Önceki65cm erişim/71,6cm kanal hesabı kesin üretim ölçüsü değildir; gerçek yerleşime göre kanal boyu daha sonra belirlenecek. Hazırlık modüler yapılabilir, ancak nihai boy/bağlantı taban ve kutularla kontrol edilmeden kalıcılaştırılmayacak. Yeni güç, servo hareketi, kesim, yapıştırma veya montaj doğrulanmadı; kullanıcı donanıma eriştiğini henüz açıkça belirtmedi.

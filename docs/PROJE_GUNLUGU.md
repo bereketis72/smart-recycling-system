@@ -4,6 +4,8 @@
 
 ## Şimdi kaldığımız yer
 
+- **28 Ekim kanal malzemesi kaydı düzeltildi:** Kullanıcı envanterin önceki sipariş/gelen parça kayıtlarından bilinmesini istedi. Kayıtlı kanal/kapak prototipi malzemesi kutulardan kalan fotoblok; hazır kanal siparişi kayıtta yok. MG995/SG90 ve kolları doğrulanmıştı. Ayrı döner yatak/mil/rulman/iskele satın alınmış varsayılmayacak; tam sipariş envanteri yeniden kullanıcıya sorulmayacak. Sonraki hazırlık uzun fotoblok artıklarını ayırmak; nihai boy/yeterlilik ve yeni montaj henüz yok. [Malzeme düzeltmesi](MOTOR_MEKANIZMA_DEVAM_2026_10_17.md).
+
 - **28 Ekim kanal ve servo mekanizmasına öncelik:** Kullanıcı kanalı ve servoları ayrı mekanizma olarak hazırlayıp sonra ana tabana monte etmek istiyor. SG90 bırakma kapağı/MG995 yönlendirme görevleri korunuyor; ayrı döner destek hâlâ gerekli ve elde olduğu doğrulanmadı. Sırada kanal malzemesi ile mil/yatak/döner destek envanterini netleştirmek var. Kesin kanal boyu, yeni montaj veya motor hareketi henüz yok. [Motor devam notu](MOTOR_MEKANIZMA_DEVAM_2026_10_17.md).
 
 - **26 Ekim kalıcı public hazırlık isteği:** Kullanıcı public geçişinde gereksiz geliştirme kalıntılarının ayıklanmasını özellikle hatırlatmamızı istedi. Görünürlük değiştirilmeden önce dosya ağacı ve Git geçmişi incelenecek; gerekli kaynak/test/eğitim yeniden üretim bilgisi korunurken tekrarlı/geçici içerik sadeleştirilecek. Bugün silme, geçmiş yeniden yazma veya public geçişi yapılmadı. [Zorunlu public hazırlığı](GITHUB_HAZIRLIK.md#public-geçişinden-önce-zorunlu-sadeleştirme).
