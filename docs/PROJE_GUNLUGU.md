@@ -4,6 +4,8 @@
 
 ## Şimdi kaldığımız yer
 
+- **28 Ekim kanal ve servo mekanizmasına öncelik:** Kullanıcı kanalı ve servoları ayrı mekanizma olarak hazırlayıp sonra ana tabana monte etmek istiyor. SG90 bırakma kapağı/MG995 yönlendirme görevleri korunuyor; ayrı döner destek hâlâ gerekli ve elde olduğu doğrulanmadı. Sırada kanal malzemesi ile mil/yatak/döner destek envanterini netleştirmek var. Kesin kanal boyu, yeni montaj veya motor hareketi henüz yok. [Motor devam notu](MOTOR_MEKANIZMA_DEVAM_2026_10_17.md).
+
 - **26 Ekim kalıcı public hazırlık isteği:** Kullanıcı public geçişinde gereksiz geliştirme kalıntılarının ayıklanmasını özellikle hatırlatmamızı istedi. Görünürlük değiştirilmeden önce dosya ağacı ve Git geçmişi incelenecek; gerekli kaynak/test/eğitim yeniden üretim bilgisi korunurken tekrarlı/geçici içerik sadeleştirilecek. Bugün silme, geçmiş yeniden yazma veya public geçişi yapılmadı. [Zorunlu public hazırlığı](GITHUB_HAZIRLIK.md#public-geçişinden-önce-zorunlu-sadeleştirme).
 
 - **24 Ekim ilkprivate sürüm GitHub'da:**285denetlenmiş dosya `dcfea6c` ilkcommit'iyle `bereketis72/btu-projesi` main dalına gönderildi. Yerelözelveri/anahtar/araçıktı hariç, aktifINT8model ve lisanslar dahil. RepoPrivate; commit e-postası noreply, globalayarlar değişmedi. Eskiçalışmalara geriye dönük sahteGitgeçmişi üretilmedi. [Gönderim ve kapsam](GITHUB_BASLANGIC_2026_10_24.md).

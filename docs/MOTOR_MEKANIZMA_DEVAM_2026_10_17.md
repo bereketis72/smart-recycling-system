@@ -1,5 +1,11 @@
 # Motor ve mekanizma — 17 Ekim 2026
 
+## 28 Ekim 2026 çalışma sırası güncellemesi
+
+Kullanıcı önce kanal ve servo mekanizmasını birleştirip daha sonra ana tabana monte etmeyi önerdi; referans olarak önceki taslağın kırpımını gösterdi. Ayrı mekanizma hazırlığına öncelik verilecek. SG90 üstteki bırakma kapağını, MG995 alttaki yönlendirme kanalını hareket ettirir; iki servo birbirine doğrudan bağlanmaz. Referanstaki siyah döner parçanın elde olduğu veya hazır satın alınmış olduğu varsayılmayacak. Uzun kanalın yükünü servo miline tek başına verme talimatı yok; ayrı pivot/yatak desteği hâlâ açık.
+
+İlk gerekli bilgi kanal malzemesinin ve döner destek/mil/yatak parçalarının mevcut olup olmadığıdır. Önceki65cm erişim/71,6cm kanal hesabı kesin üretim ölçüsü değildir; gerçek yerleşime göre kanal boyu daha sonra belirlenecek. Hazırlık modüler yapılabilir, ancak nihai boy/bağlantı taban ve kutularla kontrol edilmeden kalıcılaştırılmayacak. Yeni güç, servo hareketi, kesim, yapıştırma veya montaj doğrulanmadı; kullanıcı donanıma eriştiğini henüz açıkça belirtmedi.
+
 **Güncel ölçülü ön öneri:** [Kavisli plan](KAVISLI_MEKANIK_ON_PLAN_2026_10_17.md),65 cm yatay erişim ve50 en ×35 derinlik ×90 yükseklik(cm) taşıyıcı dış zarfı gösterir. Kanal giriş/çıkış yüksekliği yaklaşık65/35 cm. Bunlar gerçek yük/geometri testinden geçmedi; profil kesiti, pivot, kuplaj, çapraz/ankraj ve kamera optik mesafesi seçilmeden kesim/sipariş listesi verilmeyecek. Görseldeki geometrik yönler servo komutu değildir. Yeni fiziksel motor testi yapılmadı.
 
 **Son kullanıcı tercihi:** Hafif oval/kavisli kutu sırasına izin verildi. Döner sabit kanal için dönüş ekseni merkezli daire yayı ve eşit yarıçaplı hedef noktaları planlanacak. Önceki düz sıra zorunluluğu güncel değil; yarıçap/kanal boyu/servo açıları henüz hesaplanmadı. Önce kuru yerleşim ve tabana sığma/erişim kontrolü, sonra yapıştırma. Fiziksel değişiklik veya hareket komutu yok. [Yerleşim detayı](TABAN_VE_ISKELE_PLANI_2026_10_17.md).
