@@ -4,6 +4,12 @@
 
 ### Malzeme kaydı düzeltmesi
 
+### Tahta gelmeden ilk kanal bölümü hazırlığı
+
+Kullanıcı kutu/taban ön ölçülerinin belli olduğunu, tahta beklenmeden somut üretim adımı istediğini belirtti. Kullanıcıyı tekrar tam envanter/ölçü sorusuna döndürmek yerine ilk düz kanal bölümü önerilecek:30 ×12cm taban ve iki30 ×5cm yan duvar,0,5cm fotoblok varsayımıyla. Bu üç parça30 ×22cm alana sığar; önceki31 ×50cm rezerv şeritle nominal olarak uyumludur. Bugünkü rezerv parçanın hâlâ tam olduğu veya kesimin yapıldığı henüz bildirilmedi. Çizgiler sığmıyorsa başka parçaya kör kesim yapılmayacak.
+
+Bu30cm ölçü nihai bütün kanal uzunluğu değildir; önceden hesaplanan65cm yatay erişimin yerine geçmez ve tek başına beş kutuya ulaşacağı iddia edilmez. İlk bölüm modüler hazırlıktır; eklerin rijitliği, destek noktaları, eğim ve nihai kanal boyu erişim düzeninde doğrulanacak. Yan duvarlar taban üst kenarlarına konursa iç açıklık yaklaşık11cm olur; hedef atık boyutlarıyla akış kabulü henüz yok. İlk verilen işlem yalnız çizme/kesme; servo ve üst hazneye kalıcı bağlantı yapılmayacak. Ayrı yük taşıyan döner destek ihtiyacı devam ediyor. Yeni hareket, güç veya montaj testi yok.
+
 Kullanıcı siparişleri birlikte seçtiğimizi ve gelen parçaları gösterdiğini hatırlattı; mevcut kayıtlara bakmadan bütün envanteri yeniden sormak uygun değildi. `FOTOBLOK_KESIM_HESABI.md` kanal denemesi, küçük kapak ve üst bölüm için kutu kesimlerinden kalan fotoblok parçalarının ayrıldığını belirtiyor. Önceki kullanıcı da elinde kalan parça ve10 ×10cm parça bulunduğunu bildirmişti. Dolayısıyla kanal/kapak prototipi için kayıtlı malzeme fotobloktur; hazır kanal siparişi bu kayıtlarda bulunmuyor. Nominal büyük artık rezervleri önceki kesim planıdır; bugün kalan gerçek parçaların tek tek ölçüldüğü veya uzun nihai kanala yeterli olduğu söylenemez.
 
 MG995/SG90 ve kendi kolları daha önce fotoğraflı/gözlemsel olarak doğrulandı. Resimdeki siyah döner yatak, ayrı mil/rulman ve taşıyıcı iskele için satın alma/teslim doğrulaması yok. Menteşe/tel kaydı bunların yerine geçmez. Sonraki ilk fiziksel hazırlık mevcut uzun fotoblok artıklarını ayırmak; kesin kesim veya servoya kanal yapıştırma talimatı henüz verilmedi. Kullanıcıdan sipariş listesinin tamamını tekrar çıkarması istenmeyecek.
