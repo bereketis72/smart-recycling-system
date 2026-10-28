@@ -54,7 +54,8 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data, dict):
                 raise ValueError("JSON nesnesi gerekli")
             if self.path == "/api/simulate":
-                result = self.controller.process(data["category"], data["score"], data.get("camera_ok", True))
+                result = self.controller.process(data["category"], data["score"], data.get("camera_ok", True),
+                                                 prediction_ok=data.get("prediction_ok", True))
                 LOG.parent.mkdir(exist_ok=True)
                 with LOG.open("a", encoding="utf-8") as file:
                     file.write(json.dumps(result, ensure_ascii=False, allow_nan=False) + "\n")

@@ -50,12 +50,14 @@ class Controller:
         # Gerçekte giriş sensörünün kararlı boş ölçümüyle tetiklenecek.
         self.awaiting_clear = False
 
-    def process(self, category, score, camera_ok=True):
+    def process(self, category, score, camera_ok=True, *, prediction_ok=True):
         if category not in CATEGORIES:
             raise ValueError("Bilinmeyen sınıf; other ayrı bir eğitim sınıfıdır")
         score = number(score, 0, 1)
         if not isinstance(camera_ok, bool):
             raise ValueError("camera_ok boolean olmalı")
+        if not isinstance(prediction_ok, bool):
+            raise ValueError("prediction_ok boolean olmalı")
         trace = ["IDLE"]
         status = "blocked"
         target = None
@@ -69,6 +71,8 @@ class Controller:
                 reason = "camera_timeout"
             elif score < self.score_threshold:
                 reason = "low_score"
+            elif not prediction_ok:
+                reason = "uncertain_prediction"
             elif not self.bins[category].sensor_ok:
                 reason = "sensor_invalid"
             elif self.bins[category].fill_pct >= self.full_threshold:

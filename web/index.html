@@ -14,6 +14,7 @@
 <label for="category">Simüle edilen sınıf</label><select id="category"></select>
 <label for="score">Model skoru (0–1)</label><input id="score" type="number" min="0" max="1" step=".01" value="0.95">
 <label><input type="checkbox" id="camera" checked>Kamera yanıt veriyor</label>
+<label><input type="checkbox" id="predictionOk" checked>Model kararı belirsiz değil</label>
 <button id="run">Çevrimi çalıştır</button><button class="secondary" id="clear">Giriş boş / yeni atık</button>
 <p class="muted" id="state"></p><pre id="result">İlk çevrimi başlatabilirsin.</pre>
 </section>
@@ -30,14 +31,14 @@
 </main>
 <script>
 const labels={glass:'Cam',metal:'Metal',plastic:'Plastik',paper:'Kağıt',other:'Diğer'};
-const reasons={accepted:'Yönlendirme simüle edildi',low_score:'Skor düşük · kapak kapalı',bin_full:'Bölme dolu · kapak kapalı',sensor_invalid:'Sensör hatası · kapak kapalı',camera_timeout:'Kamera zaman aşımı · kapak kapalı',input_not_clear:'Giriş boşalmadı · kapak kapalı'};
+const reasons={accepted:'Yönlendirme simüle edildi',low_score:'Skor düşük · kapak kapalı',uncertain_prediction:'Tahmin belirsiz · kapak kapalı',bin_full:'Bölme dolu · kapak kapalı',sensor_invalid:'Sensör hatası · kapak kapalı',camera_timeout:'Kamera zaman aşımı · kapak kapalı',input_not_clear:'Giriş boşalmadı · kapak kapalı'};
 const names={IDLE:'Bekleme',OBJECT_DETECTED:'Nesne algılandı',CLASSIFY:'Sınıflandırma',POSITION_CHUTE:'Oluk konumlandı (simülasyon)',OPEN_GATE:'Kapak açıldı (simülasyon)',CLOSE_GATE:'Kapak kapandı (simülasyon)',RETURN_HOME:'Başlangıca dönüş (simülasyon)',HOLD_GATE_CLOSED:'Kapak kapalı tutuldu',WAIT_CLEAR:'Girişin boşalmasını bekle'};
 const el=id=>document.getElementById(id);
 for(const id of ['category','bin'])for(const [key,name]of Object.entries(labels)){const o=document.createElement('option');o.value=key;o.textContent=name;el(id).append(o)}
 async function api(path,data){const response=await fetch(path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw Error(result.error);return result}
 async function refresh(){const state=await api('/api/status');el('bins').replaceChildren();for(const bin of state.bins){const card=document.createElement('div');card.className='card';const title=document.createElement('div');title.textContent=bin.label;const value=document.createElement('strong');value.textContent=bin.sensor_ok?'%'+bin.fill_pct:'—';const bar=document.createElement('div');bar.className='bar';const line=document.createElement('i');line.style.width=(bin.sensor_ok?bin.fill_pct:0)+'%';bar.append(line);const hint=document.createElement('div');hint.className='muted';hint.textContent=!bin.sensor_ok?'Sensör hatası':bin.fill_pct>=state.full_threshold?'Bölme dolu':'Demo ölçümü';card.append(title,value,bar,hint);el('bins').append(card)}el('state').textContent=state.awaiting_clear?'Giriş boşluğu bekleniyor.':'Yeni atık için hazır.';const events=await api('/api/events');el('events').replaceChildren();for(const event of events){const row=document.createElement('tr');for(const text of [new Date(event.timestamp).toLocaleString('tr-TR'),labels[event.category]||event.category,event.score,reasons[event.reason]||event.reason]){const td=document.createElement('td');td.textContent=text;row.append(td)}el('events').append(row)}}
 async function action(button,fn){button.disabled=true;el('error').textContent='';try{await fn();await refresh()}catch(error){el('error').textContent=error.message}finally{button.disabled=false}}
-el('run').onclick=()=>action(el('run'),async()=>{const e=await api('/api/simulate',{category:el('category').value,score:Number(el('score').value),camera_ok:el('camera').checked});el('result').textContent=reasons[e.reason]+'\n\n'+e.trace.map(s=>names[s]||s).join('\n↓\n')});
+el('run').onclick=()=>action(el('run'),async()=>{const e=await api('/api/simulate',{category:el('category').value,score:Number(el('score').value),camera_ok:el('camera').checked,prediction_ok:el('predictionOk').checked});el('result').textContent=reasons[e.reason]+'\n\n'+e.trace.map(s=>names[s]||s).join('\n↓\n')});
 el('clear').onclick=()=>action(el('clear'),()=>api('/api/clear',{}));
 el('save').onclick=()=>action(el('save'),()=>api('/api/bins',{category:el('bin').value,fill_pct:Number(el('fill').value),sensor_ok:el('sensor').checked}));
 refresh().catch(e=>el('error').textContent=e.message);

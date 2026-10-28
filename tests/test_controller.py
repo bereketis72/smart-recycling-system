@@ -37,6 +37,31 @@ class ControllerTests(unittest.TestCase):
         c.clear_input()
         self.assertEqual(c.process("paper", .95)["status"], "sorted")
 
+    def test_repeated_requests_cannot_release_again_after_success_or_any_rejection(self):
+        for scenario in ['accepted','low_score','camera_timeout','bin_full','sensor_invalid','uncertain_prediction']:
+            with self.subTest(scenario=scenario):
+                c=Controller()
+                if scenario=='bin_full':c.set_bin('glass',90,True)
+                if scenario=='sensor_invalid':c.set_bin('glass',0,False)
+                event=c.process('glass',.2 if scenario=='low_score' else .99,
+                                camera_ok=scenario!='camera_timeout',prediction_ok=scenario!='uncertain_prediction')
+                self.assertEqual(event['reason'],scenario)
+                for _ in range(3):
+                    blocked=c.process('metal',1)
+                    self.assertEqual(blocked['reason'],'input_not_clear')
+                    self.assertNotIn('OPEN_GATE',blocked['trace'])
+                    self.assertIsNone(blocked['target_bin'])
+                c.clear_input()
+                self.assertEqual(c.process('metal',1)['reason'],'accepted')
+
+    def test_threshold_boundaries_and_other_are_explicit(self):
+        c=Controller();c.set_bin('other',89.9,True)
+        self.assertEqual(c.process('other',.8)['reason'],'accepted')
+        c.clear_input();c.set_bin('other',90,True)
+        self.assertEqual(c.process('other',1)['reason'],'bin_full')
+        c.clear_input();c.set_bin('other',0,False)
+        self.assertEqual(c.process('other',1)['reason'],'sensor_invalid')
+
     def test_invalid_inputs(self):
         c = Controller()
         for score in [float("nan"), float("inf"), -1, 1.1, True, "0.9"]:

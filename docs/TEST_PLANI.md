@@ -15,6 +15,7 @@ Simülatör fiziksel gecikme, motor sıkışması veya gerçek model doğruluğu
 | Plastik, skor 0,95, boş/geçerli bölme | Plastik hedef; konum → aç → kapat → başlangıç |
 | Yeni atık demeden tekrar çalıştır | `input_not_clear`; kapak açılmaz |
 | Giriş boş, skor 0,50 | `low_score`; kapak açılmaz |
+| Skor yüksek, model kararı belirsiz veya filtreler uyuşmuyor | Karar köprüsünde `uncertain_prediction`; kapak açılmaz |
 | Giriş boş, kamera kapalı | `camera_timeout`; kapak açılmaz |
 | Hedef doluluk %95 | `bin_full`; kapak açılmaz |
 | Hedef sensörü geçersiz | `sensor_invalid`; kapak açılmaz |
@@ -33,3 +34,7 @@ Simülatör fiziksel gecikme, motor sıkışması veya gerçek model doğruluğu
 9. Ayrı test nesneleriyle hedef bölmeye düşme sayısı / kabul edilen çevrim sayısı; reddedilenleri ayrı raporlama.
 
 Donanım testi kayıt sütunları: tarih, firmware/model sürümü, nesne kimliği, beklenen sınıf, tahmin, skor, hedef, gerçek düşülen bölme, süre, hata, not.
+
+## 28 Ekim donanımsız kontrol doğrulaması
+
+Kontrol, karar köprüsü, protokol ve izole HTTP için21test; PC üzerinde C++ kontrol çekirdeği senaryoları geçti. Yüksek skorlu belirsiz tahminin engellenmesi eklendi. Kanal hareketi sırasında eski/geçersiz sensör verisi ve erken giriş boş sinyali C++ testlerinde sınandı. Gerçek cihaz kabulü değildir. [Değişiklikler ve kapsam](KONTROL_AKISI_2026_10_28.md).

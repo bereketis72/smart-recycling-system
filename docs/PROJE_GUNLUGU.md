@@ -4,6 +4,8 @@
 
 ## Şimdi kaldığımız yer
 
+- **28 Ekim donanımsız kontrol adımı tamam:** Kullanıcı birinci yazılım adımını istedi. Yüksek skorlu ama belirsiz/filtre uyuşmaz tahminin karar köprüsünde kabul edilmesi açığı düzeltildi; `uncertain_prediction` ret ve giriş boşalma kilidi eklendi. Dolu/sensör hatası/düşük skor/tekrar nesne kuralları kontrol edildi.21Python/izoleHTTP testi ve PC C++ çekirdek senaryoları geçti. C++ üretim çekirdeği değişmedi; USB, firmware yükleme, motor veya MSSQL yok. Gerçek kabul ve mekanik montaj açık. [Çalışma raporu](KONTROL_AKISI_2026_10_28.md).
+
 - **28 Ekim 30cm kanal önerisi geri çekildi:** Kullanıcı150 ×120cm taban ve görseldeki kavisli beş kutuya erişen kanal planını tekrar doğruladı.30cm modül/parça önerisi uygulanmayacak; çizildi/kesildi kabul edilmedi. Kavisli ön plandaki65cm yatay erişim ve30cm düşüm yaklaşık71,6cm eğimli kanal verir; bu nihai kesim onayı değildir. Sonraki çalışma mevcut kavisli planı esas alacak, keyfi kısa kanal bölümüne dönülmeyecek. [Düzeltme](MOTOR_MEKANIZMA_DEVAM_2026_10_17.md).
 
 - **28 Ekim tahta beklemeden kanal hazırlığı:** Kullanıcı somut üretime geçmek istedi. İlk düz bölüm için30 ×12cm taban+iki30 ×5cm yan duvar önerildi; nominal30 ×22cm yerleşim eski31 ×50cm rezervle uyumlu. Bu30cm son kanal boyu değil; gerçek erişim, ek/destek ve akış doğrulaması açık. Henüz kesildi/yapıştırıldı veya servo bağlantısı yapıldı sayılmadı. [Öneri ve sınırlar](MOTOR_MEKANIZMA_DEVAM_2026_10_17.md).
