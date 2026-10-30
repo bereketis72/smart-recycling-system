@@ -4,6 +4,8 @@
 
 ## Şimdi kaldığımız yer
 
+- **30 Ekim son taban bütçe/ölçü düzeltmesi:** Kullanıcı120 ×150cm,10mm kalınlık ve1000TL üst sınır istedi. Büyük pazar yerleri/levha satıcılarında üç koşulu birlikte sağlayan doğrulanmış ilan bulunamadı; Amazon erişimi sınırlı.937,50TL gösteren15mm marin farklı kalınlıkta ve birim/fiyat/kesim/teslim teyidi gerektiren adaydır. Sipariş yok. [Güncel araştırma](TABAN_TEDARIK_2026_10_30.md).
+
 - **30 Ekim taban tedarik araştırması:** Kullanıcı150 ×120cm taban için Kayseri/internet satıcısı istedi. Firma sitelerinden üç Kayseri adayı ve bir çevrimiçi özel ölçü seçeneği bulundu; tek adet kesim/teslim/fiyat teyidi yok.18mm kontrplak yalnız teklif adayıdır; sipariş, ödeme, malzeme onayı veya fiziksel işlem yapılmadı. [Araştırma](TABAN_TEDARIK_2026_10_30.md).
 
 - **28 Ekim kurulum ve başlatma üçüncü adımı:** Sabit Python yolu/COM5 varsayımı kaldırıldı; ortak Python seçimi, donanımsız `-Check`, proje/hizmet/gerçek-test kip kimliği ve sınırlı başlatma beklemesi eklendi. Takip varsayılanı SQLite/demo; MSSQL açıkça seçilir.38 farklı Python testi ve iki Windows PowerShell ön kontrolü geçti. İlk sandbox HTTP engeli ayrıca kaydedildi. Gerçek USB/MSSQL veya başka bilgisayarda temiz kurulum yok; mekanik ve fiziksel kabul açık. [Rapor](BASLATICI_KURULUM_2026_10_28.md), [kurulum rehberi](KURULUM.md).
