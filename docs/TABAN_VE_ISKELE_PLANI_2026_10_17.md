@@ -1,5 +1,7 @@
 # Ortak taban, kutular ve iskele — 17 Ekim 2026
 
+**30 Ekim tedarik devamı:**150 ×120cm korunarak Kayseri/internet satıcı araştırması yapıldı. Kalınlık için18mm kontrplak teklif adayı; kullanıcı onayı, stok/kesim/fiyat teyidi ve satın alma yok. [Adaylar ve sınırlar](TABAN_TEDARIK_2026_10_30.md).
+
 **Son ön çizim:** [Ölçülü kavisli yerleşim](KAVISLI_MEKANIK_ON_PLAN_2026_10_17.md) hazırlandı: nominal20 ×20 kutularla65 cm yay yarıçapı; taşıyıcı50 ×35 ×90 cm dış zarf önerisi. Gerçek kutularla kontrol edilmeden yapıştırma, profil kesimi/sipariş yok. Kamera yüksekliği/yatak/pivot ve kesit henüz doğrulanmadı. Eski düz sıra çizimi yerine bu ön plan kullanılacak; fiziksel kurulum tamamlandı sayılmaz.
 
 ## Güncel tercih: hafif kavisli sıra
