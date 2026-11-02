@@ -4,6 +4,8 @@
 
 ## Şimdi kaldığımız yer
 
+- **2 Kasım 2026 — tahta alındı, montaj sınav haftası sonrasına bırakıldı:** Kullanıcı tahtayı aldıklarını bildirdi. Satın alınan ürünün gerçek ölçüsü, malzemesi ve kalınlığı ayrıca bildirilmedi; önceki teklif adayları satın alınmış ürünle eşleştirilmedi. Yeni montaj/bağlantı/test yapılmadı. Dönüşte önce eldeki taban üzerinde kutuları yapıştırmadan kavisli yerleştirip kanal erişimini kontrol edeceğiz. Otomatik hatırlatma istenmedi. [Taban devam notu](TABAN_VE_ISKELE_PLANI_2026_10_17.md).
+
 - **30 Ekim son taban bütçe/ölçü düzeltmesi:** Kullanıcı120 ×150cm,10mm kalınlık ve1000TL üst sınır istedi. Büyük pazar yerleri/levha satıcılarında üç koşulu birlikte sağlayan doğrulanmış ilan bulunamadı; Amazon erişimi sınırlı.937,50TL gösteren15mm marin farklı kalınlıkta ve birim/fiyat/kesim/teslim teyidi gerektiren adaydır. Sipariş yok. [Güncel araştırma](TABAN_TEDARIK_2026_10_30.md).
 
 - **30 Ekim taban tedarik araştırması:** Kullanıcı150 ×120cm taban için Kayseri/internet satıcısı istedi. Firma sitelerinden üç Kayseri adayı ve bir çevrimiçi özel ölçü seçeneği bulundu; tek adet kesim/teslim/fiyat teyidi yok.18mm kontrplak yalnız teklif adayıdır; sipariş, ödeme, malzeme onayı veya fiziksel işlem yapılmadı. [Araştırma](TABAN_TEDARIK_2026_10_30.md).

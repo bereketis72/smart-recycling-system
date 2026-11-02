@@ -1,5 +1,7 @@
 # Ortak taban, kutular ve iskele — 17 Ekim 2026
 
+**2 Kasım 2026 — satın alma kullanıcı tarafından bildirildi:** Kullanıcı “tahtayı aldık, sınav haftasından sonra yapmaya başlayacağız” dedi. Tahtanın alındığı kaydedildi; gerçek ölçü/malzeme/kalınlık henüz bilinmiyor. Önceki10/15/18mm adaylardan biri varsayılmayacak. Montaj, kesim, yapıştırma, kablolama veya fiziksel test yapılmış sayılmaz. Çalışma sınav haftası sonrasına bırakıldı; tarih ve otomasyon yok. Dönüşte mevcut tabanın ölçüsü doğrulanıp kutular yapıştırmadan kavisli yerleştirilecek, kanal erişimi ve taşıyıcı konumu birlikte kontrol edilecek.
+
 **30 Ekim son kullanıcı isteği:**120 ×150cm, **10mm kalınlık ve1000TL üst sınır** ile ürün araştırması istedi. Önceki18mm tavsiyesi onaylı sipariş değildir;10mm arama ölçüsüdür, yük/destek yeterliliği doğrulanmadı. Satın alınmış taban yok. [Bütçe sonuçları](TABAN_TEDARIK_2026_10_30.md).
 
 **30 Ekim tedarik devamı:**150 ×120cm korunarak Kayseri/internet satıcı araştırması yapıldı. Kalınlık için18mm kontrplak teklif adayı; kullanıcı onayı, stok/kesim/fiyat teyidi ve satın alma yok. [Adaylar ve sınırlar](TABAN_TEDARIK_2026_10_30.md).

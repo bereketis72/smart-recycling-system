@@ -1,5 +1,7 @@
 # 30 Ekim 2026 — 150 × 120 cm taban tedarik araştırması
 
+**2 Kasım güncellemesi:** Kullanıcı tahtanın alındığını bildirdi. Satın alınan ürünün satıcısı, gerçek ölçüleri, malzemesi, kalınlığı ve fiyatı bildirilmedi; aşağıdaki adaylardan biri satın alınmış varsayılmayacak. Montaj sınav haftası sonrasına bırakıldı. Önceki “satın alınmadı” ifadeleri30Ekim araştırma anına aittir.
+
 ## Son kullanıcı ölçü/bütçe isteği
 
 Kullanıcı sonrasında **120 ×150cm,1cm=10mm kalınlık ve en fazla1000TL** istedi; önceki18mm teklif önerisi satın alma kararı değildir. Trendyol/n11/Hepsiburada/Amazon/Koçtaş ile levha satıcıları araştırıldı. Tam ölçü+10mm+1000TL sınırında satın alınabilir bir ilan doğrulanamadı; Amazon araması araçtan açılamadı ve indeks aramasında uygun sonuç gelmedi. Bütün internetin eksiksiz tarandığı iddia edilmez.
