@@ -28,3 +28,6 @@ Yerel özel çıktılar: `data/camera_review/summary_20261023.json`, `error_cont
 ## Dönüşteki kabul
 
 Önce bağlı aygıtın portu ve firmwarekimliği okunacak. Tekuyumlu panelle otomatikflaşlı gerçekJPEGveflaşkapanışı kontrol edilecek. Ardından ikinci programın portu tutması,USBkopması ve uyumsuzfirmwareyanıtı kontrollü koşullarda doğrulanacak; sırf arızayı üretmek için karta başka yazılım yüklenmeyecek. SabitLED/nihai kamera konumunda farklınesnekimlikleriyle beş sınıfın ayrı kontrolü yapılacak. Nesnegerçektenkadrajdayken etiket kaydedilecek; hedef olmayan kareler eğitim veya başarı hesabına katılmayacak. Fizikseltest ve renk/tanıma başarısı tamamlandı işaretlenmedi.
+# 18 Kasım 2026 devam kaydı
+
+Kullanıcı USB bağlantısını yaptı. Aygıt listesinde USB-SERIAL CH340COM5 görüldü.8890 portunda dinleyici bulunmadığı için `scripts.start_camera_panel --serial COM5` başlatıldı; gerçek mod/WB1/LENC0 sağlık yanıtı doğrulandı. Hizmet günlükleri `data/service_logs` altında. Yeni firmware yükleme veya çekim yapılmadı. Sonraki adım kullanıcı hedefi yerleştirince Çek ve tanı ile gerçek görüntü/model sonucunu kontrol etmek.

@@ -4,6 +4,8 @@
 
 ## Şimdi kaldığımız yer
 
+- **18 Kasım USB kamera paneli yeniden açıldı:** Kullanıcı USB'yi taktığını bildirdi. Windows CH340 aygıtınıCOM5'te gösterdi;8890 dinleyicisi yoktu. Gerçek kamera paneliCOM5 ile başlatıldı, `/health` yanıtında `btu-camera`, `test_mode=false`,WB1/LENC0 doğrulandı. Fotoğraf çekimi/model sonucu ve kart firmware durumu bu adımda henüz sınanmadı. Kullanıcı8890 sayfasını yenileyip nesneyle çekim yapacak.
+
 - **2 Kasım 2026 — tahta alındı, montaj sınav haftası sonrasına bırakıldı:** Kullanıcı tahtayı aldıklarını bildirdi. Satın alınan ürünün gerçek ölçüsü, malzemesi ve kalınlığı ayrıca bildirilmedi; önceki teklif adayları satın alınmış ürünle eşleştirilmedi. Yeni montaj/bağlantı/test yapılmadı. Dönüşte önce eldeki taban üzerinde kutuları yapıştırmadan kavisli yerleştirip kanal erişimini kontrol edeceğiz. Otomatik hatırlatma istenmedi. [Taban devam notu](TABAN_VE_ISKELE_PLANI_2026_10_17.md).
 
 - **30 Ekim son taban bütçe/ölçü düzeltmesi:** Kullanıcı120 ×150cm,10mm kalınlık ve1000TL üst sınır istedi. Büyük pazar yerleri/levha satıcılarında üç koşulu birlikte sağlayan doğrulanmış ilan bulunamadı; Amazon erişimi sınırlı.937,50TL gösteren15mm marin farklı kalınlıkta ve birim/fiyat/kesim/teslim teyidi gerektiren adaydır. Sipariş yok. [Güncel araştırma](TABAN_TEDARIK_2026_10_30.md).
