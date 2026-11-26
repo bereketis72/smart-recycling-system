@@ -2,6 +2,10 @@
 
 Bu klasör projenin ana çalışma alanıdır. İlk hazırlık: 4 Ekim 2026.
 
+## Servo kontrolü — 26 Kasım 2026
+
+`SERVO_KONTROL.cmd` → http://127.0.0.1:8892/ ile tek SG90/MG995 için kısa konum denemeleri yapılabilir. Beş kutu için nominal 16° aralıklı hedefler, kapak için iki referans ve USB bağlantısı toparlanması eklendi. Gerçek açı ve yük kalibrasyonu henüz tamamlanmadı. [Bağlantı, başlatma ve sınırlar](docs/SERVO_KULLANIMI.md).
+
 ## Güncel durum — 28 Ekim 2026
 
 **Prototip geliştirme aşamasında.** Parça testleri yapıldı; gerçek nesneyi tanıyıp doğru kutuya gönderen tam fiziksel çevrim henüz doğrulanmadı.

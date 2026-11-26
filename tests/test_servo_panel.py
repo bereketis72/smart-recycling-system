@@ -1,0 +1,262 @@
+import unittest
+from unittest.mock import patch
+
+from scripts.servo_panel import ServoControl, BIN_TARGETS
+
+
+class FakeSerial:
+    def __init__(self):
+        self.commands = []
+        self.reply = b''
+        self.fail_command = None
+        self.open_count = 0
+        self.close_count = 0
+
+    def open(self):
+        self.open_count += 1
+
+    def close(self):
+        self.close_count += 1
+
+    def reset_input_buffer(self):
+        self.reply = b''
+
+    def write(self, data):
+        command = data.decode().strip()
+        self.commands.append(command)
+        if command == 'CAPS':
+            self.reply = b'BTU_SERVO_CAPS lid_presets=1 close_us=1000 open_us=2000\n'
+            if command == self.fail_command:
+                self.reply = b'WRONG_FIRMWARE\n'
+            return
+        if command == 'BIN_CAPS':
+            self.reply = b'BTU_SERVO_BINS positions=5 nominal_step_deg=16 pulses_us=1144,1322,1500,1678,1856\n'
+            return
+        pulses = {'STATUS': 0, 'STOP': 0, 'ARM': 1500, 'LEFT': 1400, 'CENTER': 1500,
+                  'RIGHT': 1600, 'CLOSE': 1000, 'OPEN': 2000}
+        pulses.update({command: pulse for command, pulse in BIN_TARGETS.values()})
+        pulse = pulses[command]
+        self.reply = (f'BTU_SERVO_TEST pin=26 armed={int(pulse != 0)} pulse_us={pulse} timeout_ms=5000\n').encode()
+        if command == self.fail_command:
+            self.reply = b'WRONG_FIRMWARE\n'
+
+    def readline(self):
+        reply, self.reply = self.reply, b''
+        return reply
+
+
+class ServoPanelTests(unittest.TestCase):
+    def test_startup_does_not_arm(self):
+        wire = FakeSerial()
+        ServoControl(wire)
+        self.assertEqual(wire.commands, ['STATUS'])
+
+    def test_invalid_action_never_writes(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        with self.assertRaises(ValueError):
+            control.act('180')
+        self.assertEqual(wire.commands, ['STATUS'])
+
+    def test_movement_always_stops(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.cancel.wait = lambda _: True
+        control.act('left')
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'ARM', 'LEFT', 'STOP'])
+
+    def test_stop_does_not_arm(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.act('stop')
+        self.assertEqual(wire.commands, ['STATUS', 'STOP'])
+
+    def test_wrong_movement_reply_still_stops(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        wire.fail_command = 'LEFT'
+        with self.assertRaises(RuntimeError):
+            control.act('left')
+        self.assertEqual(wire.commands[-1], 'STOP')
+
+    def test_wrong_startup_firmware_never_arms(self):
+        wire = FakeSerial()
+        wire.fail_command = 'STATUS'
+        with self.assertRaises(RuntimeError):
+            ServoControl(wire)
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS'])
+
+    def test_fragmented_serial_reply_is_reassembled(self):
+        wire = FakeSerial()
+        original_read = wire.readline
+        fragments = []
+
+        def read_fragment():
+            if fragments:
+                return fragments.pop(0)
+            whole = original_read()
+            if whole:
+                fragments.append(whole[12:])
+                return whole[:12]
+            return b''
+
+        wire.readline = read_fragment
+        ServoControl(wire)
+        self.assertEqual(wire.commands, ['STATUS'])
+
+    def test_dropped_status_is_retried_without_motion(self):
+        wire = FakeSerial()
+        original_write = wire.write
+        def drop_first(data):
+            original_write(data)
+            if len(wire.commands) == 1:
+                wire.reply = b''
+        wire.write = drop_first
+        ServoControl(wire)
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS'])
+
+    def test_missing_movement_reply_is_not_replayed(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        wire.fail_command = 'RIGHT'
+        with self.assertRaisesRegex(RuntimeError, 'RIGHT'):
+            control.act('right')
+        self.assertEqual(wire.commands.count('RIGHT'), 1)
+        self.assertEqual(wire.commands[-1], 'STOP')
+
+    def test_stop_reply_loss_is_retried_without_arm(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        original_write = wire.write
+        def drop_first_stop(data):
+            original_write(data)
+            if wire.commands.count('STOP') == 1:
+                wire.reply = b''
+        wire.write = drop_first_stop
+        control.act('stop')
+        self.assertEqual(wire.commands, ['STATUS', 'STOP', 'STOP'])
+
+    def test_lid_references_do_not_move_via_center(self):
+        for action, command in [('close', 'CLOSE'), ('open', 'OPEN')]:
+            with self.subTest(action=action):
+                wire = FakeSerial()
+                control = ServoControl(wire)
+                control.cancel.wait = lambda _: True
+                control.act(action)
+                self.assertEqual(wire.commands, ['STATUS', 'STATUS', command, 'STOP'])
+
+    def test_unacknowledged_lid_open_is_not_replayed(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        wire.fail_command = 'OPEN'
+        with self.assertRaisesRegex(RuntimeError, 'OPEN'):
+            control.act('open')
+        self.assertEqual(wire.commands.count('OPEN'), 1)
+        self.assertEqual(wire.commands[-1], 'STOP')
+
+    def test_preset_capability_is_checked_without_motion(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.exchange('CAPS', armed=False,
+                         expected='BTU_SERVO_CAPS lid_presets=1 close_us=1000 open_us=2000')
+        self.assertEqual(wire.commands, ['STATUS', 'CAPS'])
+
+    def test_missing_preset_capability_fails_without_motion(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        wire.fail_command = 'CAPS'
+        with self.assertRaises(RuntimeError):
+            control.exchange('CAPS', armed=False,
+                             expected='BTU_SERVO_CAPS lid_presets=1 close_us=1000 open_us=2000')
+        self.assertEqual(wire.commands, ['STATUS', 'CAPS'])
+
+    def test_stale_handle_before_movement_reopens_and_verifies(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.cancel.wait = lambda _: True
+        original_write = wire.write
+        failed = False
+        def lose_first_status(data):
+            nonlocal failed
+            if data == b'STATUS\n' and not failed:
+                failed = True
+                raise OSError('device handle invalid')
+            original_write(data)
+        wire.write = lose_first_status
+        with patch('scripts.servo_panel.time.sleep'):
+            control.act('close')
+        self.assertEqual(wire.open_count, 1)
+        self.assertEqual(wire.close_count, 1)
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'STOP', 'CLOSE', 'STOP'])
+
+    def test_transport_failure_during_move_never_replays_move(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        original_write = wire.write
+        def lose_open(data):
+            original_write(data)
+            if data == b'OPEN\n':
+                raise OSError('device disappeared after write')
+        wire.write = lose_open
+        with self.assertRaises(OSError):
+            control.act('open')
+        self.assertEqual(wire.commands.count('OPEN'), 1)
+        self.assertEqual(wire.commands[-1], 'STOP')
+        self.assertEqual(wire.open_count, 0)
+
+    def test_stop_reconnects_without_movement(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        original_write = wire.write
+        failed = False
+        def lose_stop(data):
+            nonlocal failed
+            if data == b'STOP\n' and not failed:
+                failed = True
+                raise OSError('invalid handle')
+            original_write(data)
+        wire.write = lose_stop
+        with patch('scripts.servo_panel.time.sleep'):
+            control.act('stop')
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'STOP'])
+        self.assertEqual(wire.open_count, 1)
+
+    def test_wrong_identity_after_reconnect_never_moves(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        original_write = wire.write
+        failed = False
+        def stale_then_wrong_device(data):
+            nonlocal failed
+            if data == b'STATUS\n' and not failed:
+                failed = True
+                raise OSError('invalid handle')
+            original_write(data)
+            if data == b'STATUS\n':
+                wire.reply = b'ANOTHER_DEVICE\n'
+        wire.write = stale_then_wrong_device
+        with patch('scripts.servo_panel.time.sleep'):
+            with self.assertRaises(RuntimeError):
+                control.act('close')
+        self.assertNotIn('CLOSE', wire.commands)
+        self.assertNotIn('ARM', wire.commands)
+
+    def test_five_bin_targets_are_symmetric_and_go_directly(self):
+        pulses = [pulse for _, pulse in BIN_TARGETS.values()]
+        self.assertEqual(pulses[2], 1500)
+        self.assertEqual([b-a for a,b in zip(pulses,pulses[1:])], [178]*4)
+        self.assertEqual(pulses[0]+pulses[4], 3000)
+        for action, (command, _) in BIN_TARGETS.items():
+            with self.subTest(action=action):
+                wire = FakeSerial()
+                control = ServoControl(wire)
+                control.cancel.wait = lambda _: True
+                control.act(action)
+                self.assertEqual(wire.commands, ['STATUS', 'STATUS', command, 'STOP'])
+
+    def test_nonexistent_bin_cannot_move(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        with self.assertRaises(ValueError):
+            control.act('bin6')
+        self.assertEqual(wire.commands, ['STATUS'])

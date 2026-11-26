@@ -1,0 +1,224 @@
+"""Local single-servo calibration control; physical angles require measurement."""
+import argparse
+import json
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+TARGETS = {'left': ('LEFT', 1400), 'center': ('CENTER', 1500), 'right': ('RIGHT', 1600),
+           'close': ('CLOSE', 1000), 'open': ('OPEN', 2000)}
+BIN_TARGETS = {f'bin{i}': (f'B{i}', pulse) for i, pulse in enumerate((1144, 1322, 1500, 1678, 1856), 1)}
+TARGETS.update(BIN_TARGETS)
+
+
+class ServoControl:
+    def __init__(self, connection):
+        self.connection = connection
+        self.lock = threading.Lock()
+        self.cancel = threading.Event()
+        self.last = 'Henüz hareket komutu gönderilmedi.'
+        self.exchange('STATUS', armed=False)
+
+    def exchange(self, command, *, armed, pulse=0, expected=None):
+        if expected is None:
+            expected = f'BTU_SERVO_TEST pin=26 armed={int(armed)} pulse_us={pulse} timeout_ms=5000'
+        # Only passive STATUS and idempotent STOP may be retried. Never replay a
+        # movement whose physical outcome is unknown after a lost reply.
+        attempts = 2 if command in ('STATUS', 'STOP') else 1
+        received = []
+        for attempt in range(attempts):
+            self.connection.write((command + '\n').encode('ascii'))
+            pending = b''
+            deadline = time.monotonic() + 1.2
+            while time.monotonic() < deadline:
+                pending = (pending + self.connection.readline())[-2048:]
+                while b'\n' in pending:
+                    line, pending = pending.split(b'\n', 1)
+                    line = line.decode('utf-8', 'replace').strip()
+                    if line:
+                        received.append(line)
+                    if (expected.fullmatch(line) if hasattr(expected, 'fullmatch') else line == expected):
+                        print(f'SERVO_ACK command={command} attempt={attempt + 1}', flush=True)
+                        return line
+        print(f'SERVO_TIMEOUT command={command} received={received[-3:]!r}', flush=True)
+        raise RuntimeError(f'{command} komutunun beklenen yanıtı alınamadı. Bağlantıyı kontrol edip yeniden dene.')
+
+    def reconnect(self):
+        import re
+        # Replace an invalid Windows handle after USB re-enumeration. Only
+        # passive identification and STOP are allowed during recovery.
+        self.connection.close()
+        self.connection.dtr = False
+        self.connection.rts = False
+        self.connection.open()
+        time.sleep(0.5)
+        identity = re.compile(r'BTU_SERVO_TEST pin=26 armed=[01] pulse_us=\d+ timeout_ms=5000')
+        self.exchange('STATUS', armed=False, expected=identity)
+        self.exchange('STOP', armed=False)
+        print('SERVO_RECONNECTED identity_checked=1 PWM_disabled=1', flush=True)
+
+    def ensure_ready(self):
+        try:
+            self.exchange('STATUS', armed=False)
+        except OSError:
+            # This failed before ARM or a movement was written. Once the new
+            # handle is identified and stopped, the current user request may run.
+            self.reconnect()
+
+    def act(self, action):
+        if action not in (*TARGETS, 'stop'):
+            raise ValueError('Geçersiz hareket.')
+        if action == 'stop':
+            self.cancel.set()
+        if not self.lock.acquire(timeout=2 if action == 'stop' else 0):
+            raise RuntimeError('Bir komut sürüyor; kısa süre sonra tekrar dene.')
+        try:
+            if action == 'stop':
+                try:
+                    self.exchange('STOP', armed=False)
+                except OSError:
+                    self.reconnect()
+                self.last = 'Kontrol sinyali kapalı. Adaptör beslemesi devam eder.'
+                return self.last
+            self.cancel.clear()
+            primary_error = None
+            try:
+                self.ensure_ready()
+                if action not in ('close', 'open') and action not in BIN_TARGETS:
+                    self.exchange('ARM', armed=True, pulse=1500)
+                if not self.cancel.is_set():
+                    command, pulse = TARGETS[action]
+                    self.exchange(command, armed=True, pulse=pulse)
+                    self.cancel.wait(0.8)
+            except Exception as exc:
+                primary_error = exc
+                raise
+            finally:
+                # Also attempt STOP after a missing/incorrect movement acknowledgement.
+                try:
+                    self.exchange('STOP', armed=False)
+                except Exception as stop_error:
+                    if primary_error:
+                        raise RuntimeError(f'{primary_error} Ayrıca durdurma onayı da alınamadı.') from primary_error
+                    raise stop_error
+            self.last = 'Kısa komut tamamlandı; kontrol sinyali kapalı. Hareketi gözle kontrol et.'
+            return self.last
+        finally:
+            self.lock.release()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def respond(self, code, data, content_type='application/json; charset=utf-8'):
+        payload = data if isinstance(data, bytes) else json.dumps(data, ensure_ascii=False).encode('utf-8')
+        self.send_response(code)
+        self.send_header('Content-Type', content_type)
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Length', str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def do_GET(self):
+        if self.path == '/':
+            return self.respond(200, (ROOT / 'web/servo.html').read_bytes(), 'text/html; charset=utf-8')
+        if self.path == '/health':
+            return self.respond(200, {'service': 'btu-servo', 'project_root': str(ROOT),
+                                     'serial_port': self.server.serial_port,
+                                     'lid_presets': self.server.lid_presets,
+                                     'bin_presets': self.server.bin_presets,
+                                     'last': self.server.control.last})
+        self.respond(404, {'error': 'Adres bulunamadı.'})
+
+    def do_POST(self):
+        if self.path != '/move':
+            return self.respond(404, {'error': 'Adres bulunamadı.'})
+        origin = self.headers.get('Origin')
+        if origin and origin != f'http://127.0.0.1:{self.server.server_port}':
+            return self.respond(403, {'error': 'Geçersiz kaynak.'})
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+            if not 0 < length <= 128:
+                raise ValueError()
+            body = json.loads(self.rfile.read(length))
+            if not isinstance(body, dict) or body.get('action') not in (*TARGETS, 'stop'):
+                raise ValueError()
+        except (ValueError, TypeError):
+            return self.respond(400, {'error': 'Geçersiz hareket.'})
+        try:
+            if body['action'] in ('close', 'open') and not self.server.lid_presets:
+                return self.respond(409, {'error': 'Kapak konumlarını destekleyen kart yazılımı henüz yüklenmedi.'})
+            if body['action'] in BIN_TARGETS and not self.server.bin_presets:
+                return self.respond(409, {'error': 'Beş hedefi destekleyen kart yazılımı henüz yüklenmedi.'})
+            self.respond(200, {'message': self.server.control.act(body['action'])})
+        except Exception as exc:
+            print(f'SERVO_REQUEST_FAILED action={body["action"]} error={exc!r}', flush=True)
+            error = exc
+            transport_error = False
+            while error is not None:
+                transport_error = transport_error or isinstance(error, OSError)
+                error = error.__cause__
+            message = ('USB bağlantısı kesildi. Bağlantı geri geldiğinde düğmeye yeniden bas; '
+                       'panel bağlantıyı yenileyecek. Hareket otomatik tekrarlanmadı.'
+                       if transport_error else str(exc))
+            self.respond(503, {'error': message})
+
+
+def main():
+    import serial
+    from serial.tools import list_ports
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--serial')
+    parser.add_argument('--port', type=int, default=8892)
+    args = parser.parse_args()
+    if not args.serial:
+        candidates = [p.device for p in list_ports.comports() if p.vid == 0x10C4 and p.pid == 0xEA60]
+        if len(candidates) != 1:
+            parser.error('Tek kontrol ESP32 bulunamadı; --serial COM... ile doğru portu belirt.')
+        args.serial = candidates[0]
+    connection = serial.Serial()
+    connection.port = args.serial
+    connection.baudrate = 115200
+    connection.timeout = 0.1
+    connection.write_timeout = 1
+    connection.dtr = False
+    connection.rts = False
+    server = None
+    try:
+        connection.open()
+        time.sleep(0.5)
+        control = ServoControl(connection)
+        try:
+            control.exchange('CAPS', armed=False,
+                             expected='BTU_SERVO_CAPS lid_presets=1 close_us=1000 open_us=2000')
+            lid_presets = True
+        except RuntimeError:
+            lid_presets = False
+        try:
+            control.exchange('BIN_CAPS', armed=False,
+                             expected='BTU_SERVO_BINS positions=5 nominal_step_deg=16 pulses_us=1144,1322,1500,1678,1856')
+            bin_presets = True
+        except RuntimeError:
+            bin_presets = False
+        server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
+        server.serial_port = args.serial
+        server.control = control
+        server.lid_presets = lid_presets
+        server.bin_presets = bin_presets
+        print(f'Servo kontrolü: http://127.0.0.1:{args.port}/', flush=True)
+        print('Bu ekran açıkken kontrol kartının USB portunu kullanır. Çıkış: Ctrl+C.', flush=True)
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if server:
+            server.server_close()
+        if connection.is_open:
+            try:
+                connection.write(b'STOP\n')
+            finally:
+                connection.close()
+
+
+if __name__ == '__main__':
+    main()

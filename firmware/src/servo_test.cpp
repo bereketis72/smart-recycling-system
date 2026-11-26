@@ -2,10 +2,14 @@
 #include <cstring>
 
 // Unloaded single-servo bench test. External 5V supply, common ground.
-// No PWM until ARM; narrow initial range and 5-second command timeout.
+// No PWM until an explicit command; 5-second command timeout.
+// CLOSE/OPEN are unloaded calibration references, not measured physical angles.
 constexpr int SERVO_PIN = 26;
 constexpr int CHANNEL = 0;
 constexpr uint32_t TIMEOUT_MS = 5000;
+// Nominal 16-degree steps using the initial 1000 us / 90 degree model.
+// These references need individual measurement on the actual MG995/channel.
+constexpr int BIN_PULSE_US[] = {1144, 1322, 1500, 1678, 1856};
 bool armed = false;
 int pulseUs = 0;
 uint32_t lastCommand = 0;
@@ -30,23 +34,50 @@ void report() {
 }
 
 void writePulse(int us) {
-  pulseUs = constrain(us, 1400, 1600);
+  pulseUs = constrain(us, 1000, 2000);
   ledcWrite(CHANNEL, uint32_t(pulseUs) * 65535 / 20000);
   lastCommand = millis();
   report();
 }
 
+bool enablePwm() {
+  if (!armed) {
+    if (ledcSetup(CHANNEL, 50, 16) == 0) {
+      Serial.println("ERR PWM setup");
+      return false;
+    }
+    ledcWrite(CHANNEL, 0);
+    ledcAttachPin(SERVO_PIN, CHANNEL);
+    armed = true;
+  }
+  return true;
+}
+
 void handleCommand() {
   if (!strcmp(command, "STATUS")) { report(); return; }
+  if (!strcmp(command, "CAPS")) {
+    Serial.println("BTU_SERVO_CAPS lid_presets=1 close_us=1000 open_us=2000");
+    return;
+  }
+  if (!strcmp(command, "BIN_CAPS")) {
+    Serial.println("BTU_SERVO_BINS positions=5 nominal_step_deg=16 pulses_us=1144,1322,1500,1678,1856");
+    return;
+  }
   if (!strcmp(command, "STOP")) { stopServo(); report(); return; }
   if (!strcmp(command, "ARM")) {
-    if (!armed) {
-      ledcSetup(CHANNEL, 50, 16);
-      ledcWrite(CHANNEL, 0);
-      ledcAttachPin(SERVO_PIN, CHANNEL);
-      armed = true;
-    }
+    if (!enablePwm()) return;
     writePulse(1500);
+    return;
+  }
+  if (!strcmp(command, "CLOSE") || !strcmp(command, "OPEN")) {
+    if (!enablePwm()) return;
+    // Go straight to the reference, without first moving through centre.
+    writePulse(!strcmp(command, "CLOSE") ? 1000 : 2000);
+    return;
+  }
+  if (command[0] == 'B' && command[1] >= '1' && command[1] <= '5' && command[2] == 0) {
+    if (!enablePwm()) return;
+    writePulse(BIN_PULSE_US[command[1] - '1']);
     return;
   }
   if (!strcmp(command, "CENTER") || !strcmp(command, "LEFT") || !strcmp(command, "RIGHT")) {
@@ -54,7 +85,7 @@ void handleCommand() {
     writePulse(!strcmp(command, "LEFT") ? 1400 : !strcmp(command, "RIGHT") ? 1600 : 1500);
     return;
   }
-  Serial.println("ERR command: STATUS ARM CENTER LEFT RIGHT STOP");
+  Serial.println("ERR command: STATUS CAPS BIN_CAPS ARM CENTER LEFT RIGHT CLOSE OPEN B1..B5 STOP");
 }
 
 void setup() {
