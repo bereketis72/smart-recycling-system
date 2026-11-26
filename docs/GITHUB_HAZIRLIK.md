@@ -1,5 +1,13 @@
 # GitHub'a aktarım hazırlığı
 
+## Her geliştirmeden sonra gönderim — 26 Kasım 2026
+
+Kullanıcı bütün gerekli değişikliklerin her anlamlı geliştirme sonunda GitHub'a gönderilmesini kalıcı olarak istedi. Mevcut private `bereketis72/btu-projesi` deposunda ilgili kaynak, test, bağımlılık, örnek ayar ve gerekli anonim teknik belgeler kontrol edilip commit/push edilir. Kullanıcının yeniden hatırlatması beklenmez.
+
+Gönderim öncesinde durum ve açık dosya listesi denetlenir; ilgili kaynakların atlanmadığı kontrol edilir. Kişisel fotoğraflar, anahtarlar, gerçek ayarlar, ham veri/çalışma günlükleri ve yerel kurulum/derleme çıktıları gönderilmez. İlgisiz kullanıcı değişiklikleri topluca eklenmez. Gereken teknik sonuçlar anonim kullanım veya rapor belgesinde korunur.
+
+Başarılı push sonrasında uzak dalın SHA'sı yerel commit ile karşılaştırılır. Yerel commit veya dosya kaydı tek başına GitHub gönderimi değildir. Başarısız gönderim açıkça bildirilip çözülür; başarı gibi sunulmaz. Bu talep repo görünürlüğünü değiştirme veya geçmişi yeniden yazma yetkisi değildir; aşağıdaki public hazırlığı korunur.
+
 ## Public geçişinden önce zorunlu sadeleştirme
 
 **26 Ekim 2026 kalıcı kullanıcı isteği:** Proje public yapılmadan önce gereksiz dosyalar ve geliştirme kalıntıları ayıklanacak. Private geliştirme deposunun mevcut içeriği doğrudan görünürlük değiştirilerek yayımlanmayacak. Bu istek bugün dosya silme veya public yapma talimatı değildir.

@@ -2,7 +2,7 @@
 
 ## Kullanıcının kalıcı isteği
 
-Kullanıcı her geliştirme ve fiziksel deneme adımının korunmasını, proje sonunda GitHub'a aktarımın kolay olmasını istedi. Sohbet belleğine güvenmek yerine proje dosyalarını güncel tut.
+Kullanıcı her geliştirme ve fiziksel deneme adımının korunmasını istedi. **26 Kasım 2026 son talimatı:** Her anlamlı geliştirmeden sonra ilgili değişiklikleri mevcut private GitHub deposuna commit edip gönder; kullanıcıya tekrar hatırlatmak zorunda bırakma. Sohbet belleğine güvenmek yerine proje dosyalarını güncel tut.
 
 ## Çalışmaya başlarken
 
@@ -24,5 +24,6 @@ Kullanıcı her geliştirme ve fiziksel deneme adımının korunmasını, proje 
 
 - `docs/GITHUB_HAZIRLIK.md` dosyasını takip et. Kişisel fotoğraflar, erişim anahtarları, gerçek Wi-Fi/veritabanı ayarları, çalışma günlükleri ve yerel araç kurulumlarını sürüme ekleme.
 - Kaynak, bağımlılık tanımları, örnek ayarlar, güncel model kimliği/lisansları, testler ve anonimleştirilmiş raporlar korunmalı.
-- Kullanıcı proje bittiğinde GitHub'a aktarmayı planlıyor. Bu talimat tek başına şimdi uzak depo oluşturma veya yayımlama isteği değildir. Yerel kayıtla yayımlanmış Git geçmişini birbirine karıştırma.
-- Gelecekte Git deposu açıldığında önce `.gitignore` ve eklenecek dosyaları kontrol et; anahtar veya ham fotoğrafları geçmişe sokma.
+- Mevcut depo `bereketis72/btu-projesi` private geliştirme deposudur. Kullanıcının sürekli talebi, ilgili kod/test/bağımlılık ve gerekli anonim teknik belgelerin kontrol sonrası commit ve push edilmesidir. Yalnız yerel kayıt almak veya commit oluşturmak gönderim sayılmaz; uzak dalın commit kimliğini doğrula. Gönderim başarısızsa açıkça bildir ve düzelt; gönderildi diye sunma.
+- Her gönderim öncesi `git status`, `.gitignore` ve eklenecek dosyaları kontrol et; ilgili kaynak dosyası atlanmadığından emin ol. Dosyaları açık listeyle ekle; kullanıcının ilgisiz değişikliklerini veya yerel özel kayıtları topluca ekleme. Çalışma kayıtlarını yerelde koru, paylaşılacak teknik sonucu anonim kullanım/rapor belgesine aktar.
+- Bu sürekli gönderim yetkisi yeni depo oluşturma, public yapma, geçmiş yeniden yazma veya force push izni değildir. Public geçişi öncesinde `docs/GITHUB_HAZIRLIK.md` içindeki sadeleştirme ve gizli veri kontrolü yapılır.
