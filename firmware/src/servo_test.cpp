@@ -11,6 +11,7 @@ constexpr uint32_t TIMEOUT_MS = 5000;
 // These references need individual measurement on the actual MG995/channel.
 constexpr int BIN_PULSE_US[] = {1144, 1322, 1500, 1678, 1856};
 bool armed = false;
+bool pwmConfigured = false;
 int pulseUs = 0;
 uint32_t lastCommand = 0;
 char command[32];
@@ -18,12 +19,14 @@ size_t used = 0;
 bool discard = false;
 
 void stopServo() {
-  if (armed) {
+  // Keep the configured GPIO matrix route between cycles. Zero duty produces
+  // no servo pulses; rebuilding/detaching the route is unnecessary for STOP.
+  if (pwmConfigured) {
     ledcWrite(CHANNEL, 0);
-    ledcDetachPin(SERVO_PIN);
+  } else {
+    pinMode(SERVO_PIN, OUTPUT);
+    digitalWrite(SERVO_PIN, LOW);
   }
-  pinMode(SERVO_PIN, OUTPUT);
-  digitalWrite(SERVO_PIN, LOW);
   armed = false;
   pulseUs = 0;
 }
@@ -41,15 +44,16 @@ void writePulse(int us) {
 }
 
 bool enablePwm() {
-  if (!armed) {
+  if (!pwmConfigured) {
     if (ledcSetup(CHANNEL, 50, 16) == 0) {
       Serial.println("ERR PWM setup");
       return false;
     }
     ledcWrite(CHANNEL, 0);
     ledcAttachPin(SERVO_PIN, CHANNEL);
-    armed = true;
+    pwmConfigured = true;
   }
+  armed = true;
   return true;
 }
 

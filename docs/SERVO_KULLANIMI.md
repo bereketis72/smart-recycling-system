@@ -65,3 +65,7 @@ Testler sahte seri bağlantıyla protokol, komut sınırları, doğrudan hedef s
 ### 27 Kasım 2026 üç açı doğrulaması
 
 25 sahte seri test ve servo firmware derlemesi geçti. Uygulama kontrol kartına yazılıp flash hash'i doğrulandı. Panelin pasif STATUS/CAPS/BIN_CAPS/LID_ANGLES sorguları ve HTTP ekranı üç çevrim desteğini doğruladı. Bu doğrulamada motor hareketi gönderilmedi; fiziksel30/45/90derece, yük altında kaldırma ve kapanma kabulü henüz yapılmadı.
+
+### Ardışık çevrimlerde PWM çıkışı
+
+İlk açma ve geri kapanma sonrasında sonraki komutlara tepki alınmadığı kullanıcıca bildirildi. GPIO26 PWM yolu ilk hareket komutunda bir kez kurulur; STOP ve zaman aşımı görev oranını sıfırlar, pini ayırıp yeniden kurmaz. Bu değişiklik ardışık başlatma yolunu sadeleştirir; bildirilen sorunun kesin nedeni veya fiziksel çözümün kanıtı değildir. Açılışta PWM üretilmez, STOP sonrasında servo darbeleri kesilir. Harici besleme kesilmez; kapanma yük altında tutulmuş sayılmaz. Servo firmware derlemesi geçti; gerçek ardışık hareket doğrulaması ayrıca yapılmalıdır.
