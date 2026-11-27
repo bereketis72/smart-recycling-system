@@ -137,7 +137,7 @@ class ServoPanelTests(unittest.TestCase):
         self.assertEqual(wire.commands, ['STATUS', 'STOP', 'STOP'])
 
     def test_lid_references_do_not_move_via_center(self):
-        for action, command in [('close', 'CLOSE'), ('open', 'OPEN')]:
+        for action, command in [('close', 'CLOSE'), ('open', 'B3')]:
             with self.subTest(action=action):
                 wire = FakeSerial()
                 control = ServoControl(wire)
@@ -148,10 +148,10 @@ class ServoPanelTests(unittest.TestCase):
     def test_unacknowledged_lid_open_is_not_replayed(self):
         wire = FakeSerial()
         control = ServoControl(wire)
-        wire.fail_command = 'OPEN'
-        with self.assertRaisesRegex(RuntimeError, 'OPEN'):
+        wire.fail_command = 'B3'
+        with self.assertRaisesRegex(RuntimeError, 'B3'):
             control.act('open')
-        self.assertEqual(wire.commands.count('OPEN'), 1)
+        self.assertEqual(wire.commands.count('B3'), 1)
         self.assertEqual(wire.commands[-1], 'STOP')
 
     def test_preset_capability_is_checked_without_motion(self):
@@ -195,12 +195,12 @@ class ServoPanelTests(unittest.TestCase):
         original_write = wire.write
         def lose_open(data):
             original_write(data)
-            if data == b'OPEN\n':
+            if data == b'B3\n':
                 raise OSError('device disappeared after write')
         wire.write = lose_open
         with self.assertRaises(OSError):
             control.act('open')
-        self.assertEqual(wire.commands.count('OPEN'), 1)
+        self.assertEqual(wire.commands.count('B3'), 1)
         self.assertEqual(wire.commands[-1], 'STOP')
         self.assertEqual(wire.open_count, 0)
 

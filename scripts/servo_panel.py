@@ -7,8 +7,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# The installed B3 command goes directly to 1500 us without ARM.
+# Together with CLOSE=1000 us this is the nominal 45-degree lid range.
 TARGETS = {'left': ('LEFT', 1400), 'center': ('CENTER', 1500), 'right': ('RIGHT', 1600),
-           'close': ('CLOSE', 1000), 'open': ('OPEN', 2000)}
+           'close': ('CLOSE', 1000), 'open': ('B3', 1500)}
 BIN_TARGETS = {f'bin{i}': (f'B{i}', pulse) for i, pulse in enumerate((1144, 1322, 1500, 1678, 1856), 1)}
 TARGETS.update(BIN_TARGETS)
 
@@ -126,6 +128,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, {'service': 'btu-servo', 'project_root': str(ROOT),
                                      'serial_port': self.server.serial_port,
                                      'lid_presets': self.server.lid_presets,
+                                     'lid_nominal_degrees': 45,
+                                     'lid_close_us': 1000, 'lid_open_us': 1500,
                                      'bin_presets': self.server.bin_presets,
                                      'last': self.server.control.last})
         self.respond(404, {'error': 'Adres bulunamadı.'})
@@ -203,7 +207,7 @@ def main():
         server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
         server.serial_port = args.serial
         server.control = control
-        server.lid_presets = lid_presets
+        server.lid_presets = lid_presets and bin_presets
         server.bin_presets = bin_presets
         print(f'Servo kontrolü: http://127.0.0.1:{args.port}/', flush=True)
         print('Bu ekran açıkken kontrol kartının USB portunu kullanır. Çıkış: Ctrl+C.', flush=True)

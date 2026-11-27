@@ -29,7 +29,7 @@ Başlatıcı tek CP2102 aygıtını seçer. Birden çok/yoksa tahmin etmez; doğ
 
 MG995 için **Kutu 1–5** düğmeleri merkeze göre −32°, −16°, 0°, +16°, +32° **nominal hedefleri** temsil eder. Darbeler sırasıyla 1144, 1322, 1500, 1678, 1856 µs. Yaklaşık 16° komşu aralığı başlangıç modelidir; gerçek motor açısı ve kanalın fiziksel kutuya isabeti ölçülerek ayrı kalibre edilmelidir. Düğme numaraları kutu etiketleriyle bire bir adlandırılmıştır; atık sınıfı ataması bu araçta yapılmaz.
 
-SG90 kapak ayrıntısındaki kapalı/açık referansları 1000/2000 µs. Yaklaşık 90° aralık hedeflenir; açı ölçülmeden tam 90° kabul edilmez. Yön veya mekanik montaj motorun fiziksel yerleşimine göre değişebilir.
+SG90 kapak ayrıntısındaki kapalı/açık referansları 1000/1500 µs. Yaklaşık 45° aralık hedeflenir; açı ölçülmeden tam 45° kabul edilmez. Panel açık hedef için mevcut firmware’in doğrudan 1500 µs üreten B3 komutunu kullanır; önce ARM ile başka konuma geçmez. Bu nedenle kapak düğmeleri CAPS ve BIN_CAPS birlikte doğrulanınca açılır. Beş kutu referansı değişmedi. Firmware’in doğrudan OPEN komutu eski 2000 µs referansını korur; panel bu komutu göndermez. Yön veya mekanik montaj motorun fiziksel yerleşimine göre değişebilir.
 
 Her düğme doğrudan hedefe kısa komut gönderip 0,8 saniye sonra STOP ile PWM'yi kapatır. **Bu araç yük altında kapağı/kanalı sürekli tutan nihai kontrol uygulaması değildir.** STOP adaptörün elektriğini kesmez. Firmware ayrıca son komuttan 5 saniye sonra sinyali kapatır; açılışta PWM üretmez.
 
