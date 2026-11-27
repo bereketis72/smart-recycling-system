@@ -2,7 +2,13 @@
 
 Alt kapak için bildirilen20×35cm ölçüsünü esas alan üç boyutlu anlatımdır. Gerçek haznenin son montaj fotoğrafı ve duvar yüksekliği doğrulanmadığından delik/kesim şablonu veya yük onayı değildir. Duvarda ve takviyelerde gösterilen boyutlar temsilidir; servo montajı gerçek parçanın delikleriyle ölçülür.
 
-## Yerleşim önerisi
+## Gerçek montaj düzeltmesi — 27 Kasım 2026
+
+Son montaj fotoğrafları kapağın iki menteşeyle **20 cm kısa kenardan** bağlandığını gösteriyor. Aşağıdaki 35 cm kenarlı animasyon farklı bir öneridir; mevcut yapıyı temsil etmez ve menteşeleri taşıma talimatı değildir. Mevcut bağlantıyla ilerlenir. Kapak 35 cm boyunca açıldığı için taradığı hacim buna göre değerlendirilmelidir.
+
+İlk yerleşim önerisi, SG90 çıkış merkezini kısa kenardaki menteşe pimlerinin uzantısına hizalayıp gövdeyi sabit haznenin dış yanında geçici olarak tutmaktır. Fotoğraf üzerinde gösterilecek servo yerleşimi montaj şablonu veya yük onayı değildir. Gerçek servo ile yan görünüş kontrol edilmeden yapıştırma/delik yeri kesinleştirilmez. Animasyondaki bağlantı kulağı mevcut fotoğraflarda yoktur; üretilmiş veya elde bulunan parça sayılmaz. Beyaz kolun kapağa bağlantısı ve takviye ayrıca tasarlanacaktır. Yeni motor hareketi, gerçek açı veya yük testi yapılmadı.
+
+## Önceki animasyonun yerleşim önerisi
 
 - İki menteşe **35cm uzun kenarda** bulunur. Böylece kapak20cm genişliği boyunca aşağı döner;90° konumunda serbest kenar ideal geometride menteşe ekseninden20cm aşağı iner. Önceki kısa kenardan açılan örneğe göre bu farklı bir taslak seçeneğidir; gerçek menteşenin taşındığı varsayılmaz.
 - Menteşelerin sabit yaprakları rijit/takviyeli hazne kenarına, hareketli yaprakları kapağa bağlanır. Yalnız fotoblok yüzeye zayıf yapıştırma veya servonun miline tüm yükü verme yeterli kabul edilmez.
