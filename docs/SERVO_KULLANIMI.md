@@ -61,3 +61,7 @@ python -m unittest tests.test_servo_panel -v
 ```
 
 Testler sahte seri bağlantıyla protokol, komut sınırları, doğrudan hedef seçimi, hata sonrası STOP ve kopmada hareketin tekrar edilmemesini doğrular. Bunlar gerçek açı, yük, besleme veya tam fiziksel sistem kabulü değildir.
+
+### 27 Kasım 2026 üç açı doğrulaması
+
+25 sahte seri test ve servo firmware derlemesi geçti. Uygulama kontrol kartına yazılıp flash hash'i doğrulandı. Panelin pasif STATUS/CAPS/BIN_CAPS/LID_ANGLES sorguları ve HTTP ekranı üç çevrim desteğini doğruladı. Bu doğrulamada motor hareketi gönderilmedi; fiziksel30/45/90derece, yük altında kaldırma ve kapanma kabulü henüz yapılmadı.
