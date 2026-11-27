@@ -1,0 +1,108 @@
+<div id="assembly-27">
+  <div class="viz-controls">
+    <button class="btn btn-primary" id="assembly-play">Montajı oynat</button>
+    <button class="btn" id="assembly-reset">Yerleşime dön</button>
+    <label class="form-label">Bakış <select class="form-select" id="assembly-view"><option value="front">Servo tarafından</option><option value="detail">Bağlantı yakın plan</option><option value="top">Üstten</option><option value="under">Alttan</option></select></label>
+  </div>
+  <p id="assembly-status" role="status" aria-live="polite">4 · Servo kolu ve bağlantı kulağı aynı eksende birleşir</p>
+  <canvas class="cursor-interaction" role="img" aria-label="Üç boyutlu montaj taslağı: 20 × 35 cm alt kapak, 35 cm uzun kenardaki iki menteşe ve sabit köşeye takılan SG90. Montaj parçaları birleşir, kapak aşağı 90 derece açılır. Ön duvar kesit için kaldırılmıştır."></canvas>
+  <label class="form-label">Montaj ve hareket <input class="form-range" id="assembly-time" type="range" min="0" max="1450" value="1000"></label>
+  <p class="text-small">20 × 35 cm taban · 35 cm kenardan menteşe · Yerleşim taslağı; yük ve gerçek açı doğrulanmadı</p>
+</div>
+<style>#assembly-27{display:grid;gap:calc(var(--font-size-base)*.65);color:var(--foreground)}#assembly-27 canvas{display:block;width:100%;height:510px;touch-action:pan-y}#assembly-27 .form-label{min-width:130px}@media(max-width:450px){#assembly-27 canvas{height:400px}}</style>
+<script>
+(()=>{
+const root=document.getElementById('assembly-27'),canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d');
+const play=root.querySelector('#assembly-play'),reset=root.querySelector('#assembly-reset'),view=root.querySelector('#assembly-view'),timeline=root.querySelector('#assembly-time'),status=root.querySelector('#assembly-status');
+let t=10,running=false,last=0,lastPhase=-1,w=736,h=510,faces=[],wires=[],labels=[],paint={},yaw=-.55,elevation=.35;
+const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)},lerp=(a,b,p)=>a+(b-a)*p;
+const stages=['1 · Alt kapak: 20 × 35 cm; menteşe kenarı 35 cm','2 · İki menteşe, sabit takviye ile kapağı birleştirir','3 · SG90 gövdesi haznenin dışındaki sabit köşeye takılır','4 · Servo kolu ve bağlantı kulağı aynı eksende birleşir','5 · Kapak aşağı açılır; motor gövdesi yerinde kalır'];
+function colors(){const s=getComputedStyle(root);for(const [key,token] of Object.entries({fg:'--foreground',panel:'--card',edge:'--border',metal:'--muted',servo:'--blue',joint:'--orange',axis:'--primary'})){ctx.fillStyle=s.color;ctx.fillStyle=s.getPropertyValue(token).trim()||s.color;paint[key]=ctx.fillStyle;}ctx.font=s.fontSize+' '+s.fontFamily;}
+function rotate(p){const close=view.value==='detail',px=p[0]+(close ? .9 : 0),pz=p[2]-(close?1.7:0),x=px*Math.cos(yaw)+pz*Math.sin(yaw),z=-px*Math.sin(yaw)+pz*Math.cos(yaw),y=p[1]-(close?2.9:2.75);return [x,y*Math.cos(elevation)-z*Math.sin(elevation),y*Math.sin(elevation)+z*Math.cos(elevation)];}
+function project(p){const v=rotate(p),scale=Math.min(w/7.2,h/7.1)*(view.value==='detail'?3:1),perspective=9/(9-v[2]);return [w*.51+v[0]*scale*perspective,h*.49-v[1]*scale*perspective];}
+function face(p,color,alpha=1){faces.push({p,color,alpha,depth:p.reduce((a,q)=>a+rotate(q)[2],0)/p.length});}
+function box(x,y,z,dx,dy,dz,color,alpha=1,transform=p=>p){const p=[[x,y,z],[x+dx,y,z],[x+dx,y+dy,z],[x,y+dy,z],[x,y,z+dz],[x+dx,y,z+dz],[x+dx,y+dy,z+dz],[x,y+dy,z+dz]].map(transform);for(const ids of [[0,1,2,3],[4,7,6,5],[0,4,5,1],[3,2,6,7],[0,3,7,4],[1,5,6,2]])face(ids.map(i=>p[i]),color,alpha);}
+function cylinderZ(x,y,z,length,radius,color,alpha=1,transform=p=>p){const rim=[];for(let i=0;i<18;i++){const a=i*Math.PI/9,b=(i+1)*Math.PI/9;face([[x+Math.cos(a)*radius,y+Math.sin(a)*radius,z],[x+Math.cos(b)*radius,y+Math.sin(b)*radius,z],[x+Math.cos(b)*radius,y+Math.sin(b)*radius,z+length],[x+Math.cos(a)*radius,y+Math.sin(a)*radius,z+length]].map(transform),color,alpha);rim.push(transform([x+Math.cos(a)*radius,y+Math.sin(a)*radius,z+length]));}face(rim,color,alpha);}
+function line(a,b,color,width=1,dashed=false){wires.push({a,b,color,width,dashed});}
+function leader(text,p,x,y){labels.push({text,p,x,y});}
+function phase(){return t<3?0:t<6?1:t<9?2:t<11?3:4;}
+function draw(){
+ colors();w=canvas.clientWidth;h=canvas.clientHeight;const ratio=Math.min(window.devicePixelRatio||1,2);if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);}ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);colors();
+ if(view.value==='top'){yaw=-.3;elevation=1.02;}else if(view.value==='under'){yaw=-.45;elevation=-.3;}else{yaw=-.55;elevation=.35;}
+ faces=[];wires=[];labels=[];
+ const part=phase(),angle=ease((t-11)/3)*Math.PI/2,doorGap=1-ease(t/3),hingeGap=1-ease((t-3)/3),servoGap=1-ease((t-6)/3),hornGap=1-ease((t-9)/2);
+ function door(p){const distance=p[0]+1,dy=p[1]-3;return [-1+distance*Math.cos(angle)+dy*Math.sin(angle)+doorGap*.5,3+dy*Math.cos(angle)-distance*Math.sin(angle)-doorGap*.9,p[2]+doorGap*.25];}
+ const shiftH=p=>[p[0]-.7*hingeGap,p[1],p[2]],shiftS=p=>[p[0]-.25*servoGap,p[1],p[2]+1.0*servoGap];
+ const horn=p=>{const q=door(p);return [q[0],q[1],q[2]+.65*hornGap];};
+ // Three fixed walls; the front wall is omitted as an explanatory cutaway.
+ box(-1.1,3,-1.82,2.2,2,.07,paint.panel,.85);
+ box(-1.1,3,-1.75,.08,2,3.5,paint.panel,.48);
+ box(1.02,3,-1.75,.08,2,3.5,paint.panel,.14);
+ // Reinforced fixed edge under the long wall; it carries the hinge leaves.
+ box(-1.24,2.79,-1.88,.25,.22,3.86,paint.metal,.95);
+ box(-1.32,2.68,1.91,.2,.43,.16,paint.metal,.95);
+ box(-.88,2.68,1.91,.2,.43,.16,paint.metal,.95);
+ // Floor flap swings across its 20 cm width, around the 35 cm long edge.
+ box(-1,2.95,-1.75,2,.05,3.5,paint.panel,1,door);
+ for(const z of [-1.1,.8]){
+   box(-1.23,3.025,z,.23,.025,.3,paint.metal,1,shiftH);
+   box(-1,3.025,z,.23,.025,.3,paint.metal,1,p=>shiftH(door(p)));
+   cylinderZ(-1,3,z,.3,.045,paint.fg,1,shiftH);
+   // Visible screw heads, seated through the two leaves.
+   cylinderZ(-1.13,3.055,z+.04,.025,.026,paint.fg,1,shiftH);
+ }
+ // SG90 body stays fixed. Its shaft runs along the hinge axis (z direction).
+ box(-1.12,2.7,1.9,.24,.33,.14,paint.servo,1,shiftS);
+ box(-1.25,2.72,1.9,.13,.06,.14,paint.metal,1,shiftS);
+ box(-.88,2.72,1.9,.13,.06,.14,paint.metal,1,shiftS);
+ cylinderZ(-1,3,1.82,.08,.055,paint.fg,1,shiftS);
+ // Horn and proposed rigid connection tab rotate WITH the door, not the body.
+ box(-1.04,2.965,1.78,.25,.07,.055,paint.panel,1,horn);
+ cylinderZ(-1,3,1.77,.075,.075,paint.panel,1,horn);
+ cylinderZ(-1,3,1.845,.02,.026,paint.fg,1,horn);
+ box(-.87,2.96,1.58,.08,.08,.26,paint.joint,1,horn);
+ box(-.95,3.008,1.43,.31,.028,.3,paint.metal,1,door);
+ cylinderZ(-.83,3.052,1.6,.035,.03,paint.fg,1,horn);
+ // Dashed shared axis and assembly guide lines.
+ line([-1,3,-1.65],[-1,3,2.55],paint.joint,1.3,true);
+ if(doorGap>.02)line([0,3,0],door([0,3,0]),paint.edge,1,true);
+ if(servoGap>.02)line([-1,3,2.0],shiftS([-1,3,2.0]),paint.edge,1,true);
+ // The full flap sweep remains free of channel/support parts in this concept.
+ if(part===4){for(let i=0;i<20;i++){const a=i*Math.PI/40,b=(i+1)*Math.PI/40;line([-1+2*Math.cos(a),3-2*Math.sin(a),1.72],[-1+2*Math.cos(b),3-2*Math.sin(b),1.72],paint.joint,1,true);}}
+ faces.sort((a,b)=>a.depth-b.depth);
+ for(const f of faces){ctx.globalAlpha=f.alpha;ctx.beginPath();f.p.forEach((p,i)=>{const q=project(p);i?ctx.lineTo(...q):ctx.moveTo(...q);});ctx.closePath();ctx.fillStyle=f.color;ctx.fill();ctx.strokeStyle=paint.edge;ctx.lineWidth=.7;ctx.stroke();}
+ ctx.globalAlpha=1;
+ for(const l of wires){ctx.strokeStyle=l.color;ctx.lineWidth=l.width;ctx.setLineDash(l.dashed?[5,5]:[]);ctx.beginPath();ctx.moveTo(...project(l.a));ctx.lineTo(...project(l.b));ctx.stroke();}ctx.setLineDash([]);
+ if(view.value==='detail'){
+   leader('SG90 gövdesi sabit',shiftS([-1,2.85,2.04]),8,h*.18);
+   leader('Beyaz servo kolu',horn([-.9,3,1.8]),w*.53,h*.32);
+   leader('Bağlantı kulağı · taslak',horn([-.83,3,1.7]),w*.49,h*.71);
+   leader('Menteşe ile aynı eksen',[-1,3,1.1],8,h*.85);
+ }else if(w>480){
+   leader('Sabit hazne',[-.85,4.8,-1.75],w*.04,h*.10);
+   leader('İki menteşe · 35 cm kenar',shiftH([-1,3,-.9]),w*.02,h*.29);
+   leader('SG90 · dışta sabit',shiftS([-1,2.85,2.04]),w*.02,h*.76);
+   leader('Kol + bağlantı kulağı',horn([-.83,3,1.78]),w*.51,h*.88);
+   leader('20 × 35 cm kapak',door([.7,3,.35]),w*.65,h*.52);
+   if(part===4)leader('Açılma boşluğu',[-.05,1.65,1.72],w*.66,h*.70);
+   else leader('Ortak dönüş ekseni',[-1,3,1.4],w*.62,h*.18);
+ }else{
+   leader('Hazne',[-.85,4.8,-1.75],8,h*.08);
+   leader('Menteşe',shiftH([-1,3,-.9]),8,h*.27);
+   leader('SG90 sabit',shiftS([-1,2.85,2.04]),8,h*.78);
+   leader('Kapak',door([.7,3,.35]),w*.72,h*.54);
+ }
+ for(const l of labels){const q=project(l.p),textWidth=ctx.measureText(l.text).width,x=Math.max(5,Math.min(w-textWidth-5,l.x)),y=l.y;ctx.strokeStyle=paint.fg;ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(...q);ctx.lineTo(x+Math.min(textWidth,14),y+5);ctx.stroke();ctx.fillStyle=paint.fg;ctx.fillText(l.text,x,y);}
+ timeline.value=Math.round(t*100);
+ if(part!==lastPhase){status.textContent=stages[part];lastPhase=part;}
+}
+function storeState(){window.openai?.setWidgetState?.({modelContent:{design:'20x35cm kapak; 35cm menteşe kenarı; dışta sabit SG90; ortak eksen',stage:phase()+1},privateContent:{version:1,time:t,view:view.value}}).catch(()=>{});}
+function frame(now){if(running){if(last)t=Math.min(14.5,t+(now-last)/1000);if(t>=14.5){running=false;play.textContent='Montajı yeniden oynat';storeState();}}last=now;draw();requestAnimationFrame(frame);}
+play.onclick=()=>{if(running){running=false;play.textContent='Devam et';}else{if(t>=14.5||t===10)t=0;running=true;last=0;play.textContent='Duraklat';}storeState();};
+reset.onclick=()=>{running=false;t=10;last=0;play.textContent='Montajı oynat';storeState();};
+timeline.oninput=()=>{running=false;t=Number(timeline.value)/100;play.textContent='Devam et';storeState();};
+view.onchange=storeState;
+function restore(state){const p=state?.privateContent;if(p?.version===1){t=Math.max(0,Math.min(14.5,Number(p.time)||0));if(['front','detail','top','under'].includes(p.view))view.value=p.view;}}
+restore(window.openai?.widgetState);window.addEventListener('openai:set_globals',event=>restore(event.detail?.globals?.widgetState));requestAnimationFrame(frame);
+})();
+</script>
