@@ -25,6 +25,12 @@ PC çalışma ortamı için [kurulum rehberi](KURULUM.md) geçerlidir: Python 3.
 
 Başlatıcı tek CP2102 aygıtını seçer. Birden çok/yoksa tahmin etmez; doğru portu örneğin `SERVO_KONTROL.cmd -SerialPort COM8` ile açıkça seçebilirsin. Port numarası bilgisayara göre değişebilir.
 
+## Kapak aç ve geri kapat
+
+Ekranın üstünde **30° aç → kapat**, **45° aç → kapat**, **90° aç → kapat** düğmeleri bulunur. Bunlar önce kapalı referansa gider (1000 µs, 0,8 s), seçilen hedefe açılır (1333/1500/2000 µs), bu hedef komutundan 1,5 s sonra kapalı referansa döner (0,8 s), ardından PWM kapanır. Bunlar ölçülmüş kapak açıları veya nesnenin geçtiği onayı değildir. Gerçek açılma süresi bu bekleme aralığının içindedir.
+
+Firmware `LID_ANGLES` yanıtıyla üç hedefi doğrulamadan çevrim düğmeleri etkinleşmez. L30/L45/L90 doğrudan hedefe gider; ARM ara hareketi yoktur. Durdur beklemeyi keser ve sonraki açma/geri kapatma adımları gönderilmez. İletişim hatasından sonra hareket yeniden oynatılmaz ve otomatik kapatma denenmez; STOP gönderilmeye çalışılır. Besleme kesilmez. Yük altında güvenilir kaldırma/tutma ve kapanma algılaması ayrı doğrulama gerektirir.
+
 ## Konumlar ve sınırlar
 
 MG995 için **Kutu 1–5** düğmeleri merkeze göre −32°, −16°, 0°, +16°, +32° **nominal hedefleri** temsil eder. Darbeler sırasıyla 1144, 1322, 1500, 1678, 1856 µs. Yaklaşık 16° komşu aralığı başlangıç modelidir; gerçek motor açısı ve kanalın fiziksel kutuya isabeti ölçülerek ayrı kalibre edilmelidir. Düğme numaraları kutu etiketleriyle bire bir adlandırılmıştır; atık sınıfı ataması bu araçta yapılmaz.

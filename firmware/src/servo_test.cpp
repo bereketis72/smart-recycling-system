@@ -59,6 +59,15 @@ void handleCommand() {
     Serial.println("BTU_SERVO_CAPS lid_presets=1 close_us=1000 open_us=2000");
     return;
   }
+  if (!strcmp(command, "LID_ANGLES")) {
+    Serial.println("BTU_SERVO_LID angles=30,45,90 close_us=1000 pulses_us=1333,1500,2000");
+    return;
+  }
+  if (!strcmp(command, "L30") || !strcmp(command, "L45") || !strcmp(command, "L90")) {
+    if (!enablePwm()) return;
+    writePulse(!strcmp(command, "L30") ? 1333 : !strcmp(command, "L45") ? 1500 : 2000);
+    return;
+  }
   if (!strcmp(command, "BIN_CAPS")) {
     Serial.println("BTU_SERVO_BINS positions=5 nominal_step_deg=16 pulses_us=1144,1322,1500,1678,1856");
     return;

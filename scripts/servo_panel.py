@@ -13,6 +13,9 @@ TARGETS = {'left': ('LEFT', 1400), 'center': ('CENTER', 1500), 'right': ('RIGHT'
            'close': ('CLOSE', 1000), 'open': ('B3', 1500)}
 BIN_TARGETS = {f'bin{i}': (f'B{i}', pulse) for i, pulse in enumerate((1144, 1322, 1500, 1678, 1856), 1)}
 TARGETS.update(BIN_TARGETS)
+LID_CYCLES = {'cycle30': ('L30', 1333), 'cycle45': ('L45', 1500), 'cycle90': ('L90', 2000)}
+LID_ANGLES_CAPS = 'BTU_SERVO_LID angles=30,45,90 close_us=1000 pulses_us=1333,1500,2000'
+
 
 
 class ServoControl:
@@ -70,7 +73,7 @@ class ServoControl:
             self.reconnect()
 
     def act(self, action):
-        if action not in (*TARGETS, 'stop'):
+        if action not in (*TARGETS, *LID_CYCLES, 'stop'):
             raise ValueError('Geçersiz hareket.')
         if action == 'stop':
             self.cancel.set()
@@ -88,12 +91,25 @@ class ServoControl:
             primary_error = None
             try:
                 self.ensure_ready()
-                if action not in ('close', 'open') and action not in BIN_TARGETS:
+                if action not in ('close', 'open') and action not in BIN_TARGETS and action not in LID_CYCLES:
                     self.exchange('ARM', armed=True, pulse=1500)
                 if not self.cancel.is_set():
-                    command, pulse = TARGETS[action]
-                    self.exchange(command, armed=True, pulse=pulse)
-                    self.cancel.wait(0.8)
+                    if action in LID_CYCLES:
+                        # Establish the closed reference before opening; STOP interrupts
+                        # every wait, and no further movement follows cancellation/failure.
+                        self.exchange('CLOSE', armed=True, pulse=1000)
+                        self.cancel.wait(0.8)
+                        if not self.cancel.is_set():
+                            command, pulse = LID_CYCLES[action]
+                            self.exchange(command, armed=True, pulse=pulse)
+                            self.cancel.wait(1.5)
+                        if not self.cancel.is_set():
+                            self.exchange('CLOSE', armed=True, pulse=1000)
+                            self.cancel.wait(0.8)
+                    else:
+                        command, pulse = TARGETS[action]
+                        self.exchange(command, armed=True, pulse=pulse)
+                        self.cancel.wait(0.8)
             except Exception as exc:
                 primary_error = exc
                 raise
@@ -105,7 +121,9 @@ class ServoControl:
                     if primary_error:
                         raise RuntimeError(f'{primary_error} Ayrıca durdurma onayı da alınamadı.') from primary_error
                     raise stop_error
-            self.last = 'Kısa komut tamamlandı; kontrol sinyali kapalı. Hareketi gözle kontrol et.'
+            self.last = ('Çevrim durduruldu; kontrol sinyali kapalı.' if self.cancel.is_set() else
+                         'Açma ve kapatma komutları tamamlandı; gerçek hareketi gözle kontrol et.' if action in LID_CYCLES else
+                         'Kısa komut tamamlandı; kontrol sinyali kapalı. Hareketi gözle kontrol et.')
             return self.last
         finally:
             self.lock.release()
@@ -128,6 +146,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, {'service': 'btu-servo', 'project_root': str(ROOT),
                                      'serial_port': self.server.serial_port,
                                      'lid_presets': self.server.lid_presets,
+                                     'lid_cycles': self.server.lid_cycles,
+                                     'lid_cycle_degrees': [30, 45, 90],
+                                     'lid_open_wait_seconds': 1.5,
                                      'lid_nominal_degrees': 45,
                                      'lid_close_us': 1000, 'lid_open_us': 1500,
                                      'bin_presets': self.server.bin_presets,
@@ -145,11 +166,13 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= 128:
                 raise ValueError()
             body = json.loads(self.rfile.read(length))
-            if not isinstance(body, dict) or body.get('action') not in (*TARGETS, 'stop'):
+            if not isinstance(body, dict) or body.get('action') not in (*TARGETS, *LID_CYCLES, 'stop'):
                 raise ValueError()
         except (ValueError, TypeError):
             return self.respond(400, {'error': 'Geçersiz hareket.'})
         try:
+            if body['action'] in LID_CYCLES and not self.server.lid_cycles:
+                return self.respond(409, {'error': '30/45/90 derece çevrimi için kart yazılımı güncellenmeli.'})
             if body['action'] in ('close', 'open') and not self.server.lid_presets:
                 return self.respond(409, {'error': 'Kapak konumlarını destekleyen kart yazılımı henüz yüklenmedi.'})
             if body['action'] in BIN_TARGETS and not self.server.bin_presets:
@@ -204,11 +227,17 @@ def main():
             bin_presets = True
         except RuntimeError:
             bin_presets = False
+        try:
+            control.exchange('LID_ANGLES', armed=False, expected=LID_ANGLES_CAPS)
+            lid_cycles = True
+        except RuntimeError:
+            lid_cycles = False
         server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
         server.serial_port = args.serial
         server.control = control
         server.lid_presets = lid_presets and bin_presets
         server.bin_presets = bin_presets
+        server.lid_cycles = lid_cycles
         print(f'Servo kontrolü: http://127.0.0.1:{args.port}/', flush=True)
         print('Bu ekran açıkken kontrol kartının USB portunu kullanır. Çıkış: Ctrl+C.', flush=True)
         server.serve_forever()

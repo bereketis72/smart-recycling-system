@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from scripts.servo_panel import ServoControl, BIN_TARGETS
+from scripts.servo_panel import ServoControl, BIN_TARGETS, LID_CYCLES, LID_ANGLES_CAPS
 
 
 class FakeSerial:
@@ -29,12 +29,16 @@ class FakeSerial:
             if command == self.fail_command:
                 self.reply = b'WRONG_FIRMWARE\n'
             return
+        if command == 'LID_ANGLES':
+            self.reply = (LID_ANGLES_CAPS + '\n').encode()
+            return
         if command == 'BIN_CAPS':
             self.reply = b'BTU_SERVO_BINS positions=5 nominal_step_deg=16 pulses_us=1144,1322,1500,1678,1856\n'
             return
         pulses = {'STATUS': 0, 'STOP': 0, 'ARM': 1500, 'LEFT': 1400, 'CENTER': 1500,
                   'RIGHT': 1600, 'CLOSE': 1000, 'OPEN': 2000}
         pulses.update({command: pulse for command, pulse in BIN_TARGETS.values()})
+        pulses.update(dict(LID_CYCLES.values()))
         pulse = pulses[command]
         self.reply = (f'BTU_SERVO_TEST pin=26 armed={int(pulse != 0)} pulse_us={pulse} timeout_ms=5000\n').encode()
         if command == self.fail_command:
@@ -260,3 +264,50 @@ class ServoPanelTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             control.act('bin6')
         self.assertEqual(wire.commands, ['STATUS'])
+
+    def test_lid_cycles_close_open_wait_and_close_without_arm(self):
+        for action, (command, pulse) in LID_CYCLES.items():
+            with self.subTest(action=action):
+                wire = FakeSerial()
+                control = ServoControl(wire)
+                waits = []
+                control.cancel.wait = lambda seconds: waits.append(seconds)
+                control.act(action)
+                self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'CLOSE', command, 'CLOSE', 'STOP'])
+                self.assertEqual(waits, [0.8, 1.5, 0.8])
+                self.assertNotIn('ARM', wire.commands)
+                self.assertIn(pulse, (1333, 1500, 2000))
+
+    def test_cancel_after_open_never_closes_automatically(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        waits = []
+        def wait(seconds):
+            waits.append(seconds)
+            if len(waits) == 2:
+                control.cancel.set()
+        control.cancel.wait = wait
+        control.act('cycle30')
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'CLOSE', 'L30', 'STOP'])
+
+    def test_failed_open_cycle_stops_without_return_motion_or_retry(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.cancel.wait = lambda seconds: None
+        wire.fail_command = 'L30'
+        with self.assertRaises(RuntimeError):
+            control.act('cycle30')
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'CLOSE', 'L30', 'STOP'])
+
+    def test_cancel_during_initial_close_prevents_open(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.cancel.wait = lambda seconds: control.cancel.set()
+        control.act('cycle90')
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'CLOSE', 'STOP'])
+
+    def test_lid_angle_capabilities_are_passive(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.exchange('LID_ANGLES', armed=False, expected=LID_ANGLES_CAPS)
+        self.assertEqual(wire.commands, ['STATUS', 'LID_ANGLES'])
