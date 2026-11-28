@@ -1,5 +1,7 @@
 # Mandal ve karşı ağırlıkla alt kapak — taslak
 
+**28 Kasım kullanıcı yönlendirmesi:** Kullanıcı yeni motor/parça siparişi istemiyor; mevcut motorun kapağı nesne gelmeden ve nesne üzerindeyken kapalı tutmasını, kamera okuması ve kanal yönelmesinden sonra kapağı yalnız gerektiği kadar açmasını, nesne eğimli kanala geçince geri kapatmasını istiyor. Aşağıdaki mandal/karşı ağırlık seçeneği uygulanacak karar olarak kabul edilmez. İstenen doğrudan servo tutma prensibi için SG90'ın gerçek yük torku ve kapalı konumda kontrol sinyalinin sürdürülmesi değerlendirilmelidir. Mevcut masa denemesi çevrim sonunda STOP ile sinyali keser; sürekli kapalı tutma işlevi henüz uygulanmış değildir. Küçük açılma ve gerçek kanal açıklığı fiziksel olarak doğrulanmadı.
+
 Kapalı hazneye nesne konduğunda yükün sürekli SG90 milinde kalmaması için alternatif bir mekanizma önerisidir. Mevcut 20 × 35 cm kapak ve kısa kenardaki iki menteşe esas alınır. İlave parçalar üretilmiş, satın alınmış veya monte edilmiş sayılmaz.
 
 ## Görevlerin ayrılması
