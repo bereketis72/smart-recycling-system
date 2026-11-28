@@ -18,3 +18,18 @@
 20 × 35 cm kapak kaydı korunur; duvar yüksekliği/derinliği, kanal, bağlantı ve taşıyıcı boyutları temsilidir. Çizimde küçük bir açılma gösterilmesi gerekli gerçek açının belirlendiği anlamına gelmez. Fotoğrafların kendisi depoya eklenmez.
 
 Doğrulama: JavaScript sözdizimi, 320/736 px çizim yolları, iki bakış, altı aşama, oynatma/zaman çizgisi ve sonlu koordinatlar sahte çizim bağlamında geçti. Tarayıcı piksel görünümü, gerçek bağlantı uyumu, yük ve fiziksel hareket testi yapılmadı. Önceki mandal/karşı ağırlık görselleri bu doğrudan tutma isteğinin seçilmiş çözümü değildir.
+
+## MP4 açıklama videosu
+
+Kullanıcının yakın bağlantıyı videoda görme isteği için [üretim kaynağı](../scripts/render_servo_mount_video.py) eklendi. Fotoğraflara göre şematik üç boyutlu geometri çizilir; kişisel fotoğraflar kaynakta veya videoda kullanılmaz. Genel görünüm, bağlantıya yaklaşma, parçaların ayrılıp birleşmesi, nesneyi kapalı tutma, küçük açılma ve geri kapanma gösterilir. Hareketli parçalar gerçek üç boyutlu koordinatlarda aynı eksen çevresinde döner; sabit resme yakınlaşma videosu değildir.
+
+Yakın planda duvar/floor yalnız bağlantı köşesine kadar gösterilir. Motor gövdesi ve sabit destek, beyaz kol ve öneri parçayı gizlememesi için birleşik yakın görünümde çizgisel/şeffaf gösterilir. Bu gösterim gerçek parçayı kesme veya eksik duvarla çalışma talimatı değildir. Ayrık görünümde parçalar açıklama amacıyla ayrılır; çalışma anında ayrık kalmaz.
+
+Windows üzerinde yerel üretim:
+
+```powershell
+python -m pip install --target data/video_tools -r scripts/requirements-video.txt
+python scripts/render_servo_mount_video.py
+```
+
+Çıktı `output/video/gercek-hazne-servo-baglanti.mp4`; H.264/yuv420p, 1280 × 720, 20 fps ve varsayılan 31 saniyedir. Üretilen MP4 ve kontrol kareleri sürüme eklenmez. Üretim sırasında cihaz/API çağrısı veya motor hareketi yoktur. Bu video sürekli tutma kodunu etkinleştirmez, SG90 torkunu veya önerilen parçaların dayanımını doğrulamaz.
