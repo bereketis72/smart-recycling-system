@@ -535,3 +535,25 @@ class ServoPanelTests(unittest.TestCase):
         control.act('probe_lower')
         self.assertEqual(wire.commands[-3:], ['STATUS', 'P1400', 'STOP'])
         self.assertFalse(control.trim_valid)
+
+    def test_isolated_ten_degree_mode_keeps_other_moves_blocked(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.setup_reset = True
+        control.allow_lid10_test = True
+        control.pulse_targets = True
+        control.cancel.wait = lambda seconds: None
+        handler = Handler.__new__(Handler)
+        handler.path = '/move'
+        handler.server = SimpleNamespace(control=control, server_port=8892, lid_cycles=True,
+                                         lid_small_steps=True, lid_presets=True, bin_presets=True)
+        replies = []
+        handler.respond = lambda code, data: replies.append((code, data))
+        for action in ('cycle10', 'cycle20', 'cycle45', 'bin1', 'left', 'save_closed', 'stop'):
+            body = json.dumps({'action': action}).encode()
+            handler.headers = {'Content-Length': str(len(body))}
+            handler.rfile = io.BytesIO(body)
+            handler.do_POST()
+            self.assertEqual(replies[-1][0], 200 if action in ('cycle10', 'stop') else 409)
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'P1056', 'P1000', 'STOP', 'STOP'])
+        self.assertFalse(control.calibrated)

@@ -41,6 +41,7 @@ class ServoControl:
         self.calibrated = False
         self.pulse_targets = False
         self.setup_reset = False
+        self.allow_lid10_test = False
         if calibration_path and calibration_path.exists():
             profile = json.loads(calibration_path.read_text(encoding='utf-8'))
             value = profile.get('close_us')
@@ -230,6 +231,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, {'service': 'btu-servo', 'project_root': str(ROOT),
                                      'serial_port': self.server.serial_port,
                                      'setup_reset': self.server.control.setup_reset,
+                                     'allow_lid10_test': self.server.control.allow_lid10_test,
                                      'lid_presets': self.server.lid_presets,
                                      'lid_cycles': self.server.lid_cycles,
                                      'lid_cycle_version': 3,
@@ -268,7 +270,7 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, TypeError):
             return self.respond(400, {'error': 'Geçersiz hareket.'})
         try:
-            if self.server.control.setup_reset and body['action'] not in ('stop', *DIAGNOSTIC_ACTIONS):
+            if self.server.control.setup_reset and body['action'] not in ('stop', *DIAGNOSTIC_ACTIONS) and not (self.server.control.allow_lid10_test and body['action'] == 'cycle10'):
                 return self.respond(409, {'error': 'Ayara baştan başlandı. Hareket düğmeleri kapalı; önce fiziksel başlangıç doğrulanacak.'})
             if (body['action'] in (*CALIBRATION_ACTIONS, *DIAGNOSTIC_ACTIONS, *LID_CYCLES, 'open') or (self.server.control.calibrated and body['action'] in (*LID_CYCLES, 'close', 'open'))) and not self.server.control.pulse_targets:
                 return self.respond(409, {'error': 'Kayıtlı kapalı hedef/ince ayar için kart yazılımı güncellenmeli.'})
@@ -300,6 +302,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--serial')
     parser.add_argument('--port', type=int, default=8892)
+    parser.add_argument('--allow-lid10-test', action='store_true')
     args = parser.parse_args()
     if not args.serial:
         candidates = [p.device for p in list_ports.comports() if p.vid == 0x10C4 and p.pid == 0xEA60]
@@ -321,7 +324,10 @@ def main():
         # Both trim directions increased opening in the reported mounted test.
         # Keep the fresh setup passive until direction/holding is established.
         control.setup_reset = True
-        control.last = 'Ayara baştan başlandı. Hareket düğmeleri kapalı; Durdur kullanılabilir.'
+        control.allow_lid10_test = args.allow_lid10_test
+        control.last = ('Yalnız yaklaşık 10° aç ve geri dön denemesi etkin; komut henüz gönderilmedi.'
+                        if control.allow_lid10_test else
+                        'Ayara baştan başlandı. Hareket düğmeleri kapalı; Durdur kullanılabilir.')
         try:
             control.exchange('CAPS', armed=False,
                              expected='BTU_SERVO_CAPS lid_presets=1 close_us=1000 open_us=2000')

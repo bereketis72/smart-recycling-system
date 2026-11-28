@@ -1,6 +1,6 @@
 # Tek servo kontrolü ve beş kutu konumu
 
-**Güncel durum — 28 Kasım:** Kullanıcı başarısız montaj denemeleri sonrası ayara baştan başlanmasını istedi. Panel pasif başlangıç modunda (`setup_reset=true`); hareket ve kayıt istekleri HTTP409 ile reddedilir, kullanıcı ekranında yalnız STOP kullanılabilir. Destekli tanılama için ayrı1500/1600/1400µs tek hedef istekleri istisnadır; normal çevrimler açılmaz. İnce ayar ve çevrim bölümleri uygulamanın teknik/tarihsel açıklamasıdır; şu anda etkin veya fiziksel olarak başarılı sayılmaz. Yön/konum ve yük altında davranış yeniden doğrulanmalıdır.
+**Güncel durum — 28 Kasım:** Kullanıcı başarısız montaj denemeleri sonrası ayara baştan başlanmasını istedi. Varsayılan panel pasif başlangıç modundadır (`setup_reset=true`); hareket ve kayıt istekleri HTTP409 ile reddedilir, kullanıcı ekranında yalnız STOP kullanılabilir. Destekli tanılama için ayrı1500/1600/1400µs tek hedef istekleri istisnadır; normal çevrimler açılmaz. İnce ayar ve çevrim bölümleri uygulamanın teknik/tarihsel açıklamasıdır; şu anda etkin veya fiziksel olarak başarılı sayılmaz. Yön/konum ve yük altında davranış yeniden doğrulanmalıdır.
 
 Bu araç, USB üzerinden kontrol ESP32'sine bağlı **tek SG90 veya MG995** ile masa denemesi yapar. Kamera kontrolü ve nihai otomatik ayırma çevriminden ayrıdır. Aynı pin üzerinden iki servoyu bağımsız sürmez.
 
@@ -130,3 +130,10 @@ Destek yerleştirilip güç geri bağlandıktan sonra, her gözlem arasında bek
 Bu bir aday düzeltmedir: tek bir yaklaşık gözlemden doğrusal ölçek varsayılır; mekanik geometri, gerçek motor tipi ve yön sorunu çözülmüş değildir.42sahte seri test ve pasif arayüz testi geçti. Bu değişiklik sırasında motor hareketi gönderilmedi; hareket/kayıt düğmeleri baştanbaşlama modunda kapalı kaldı, açı doğrulaması yapılmadı.
 
 Son yeniden başlatma kontrolünde USB kontrol kartı görünmediği için panel açılamadı. Bu nedenle ölçek değişikliği dosyalarda ve depoda hazır olsa da çalışan panel/gerçek açı doğrulaması yapılmadı. Kart geri geldiğinde pasif panel yeniden başlatılmalıdır; hareket otomatik tekrarlanmaz.
+
+
+### Yalnız yaklaşık10° kullanıcı denemesi
+
+Kullanıcının düğmeyle deneme isteği için `SERVO_KONTROL.cmd -SerialPort COM8 -AllowLid10Test` seçeneği eklendi. Seçenek varsayılan olarak kapalıdır; mevcut yerel deneme hizmeti bu seçenekle açıldı. Yalnızcycle10 veSTOP düğmeleri etkinleşir; tüm diğer hareket/kayıt istekleri pasifmodda409almaya devam eder. Kendi kendine motor komutu göndermez. Yaklaşık10düğmesi P1056→1,5s→P1000→3,5s→STOP sırasını kullanıcıtıklamasıyla gönderir. Açının gerçek10°ve fiziksel geri kapanmanın doğru olduğu henüz doğrulanmadı.
+
+APIistisnası/varsayılanpasifmod için2hedefli test ve UIetkinlik/komutkilidi testi geçti. HTTPhealth allow_lid10_test=true/idle ve sayfa200 doğrulandı; güncelleme sırasında hareket gönderilmedi.
