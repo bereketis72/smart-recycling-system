@@ -15,6 +15,9 @@ BIN_TARGETS = {f'bin{i}': (f'B{i}', pulse) for i, pulse in enumerate((1144, 1322
 TARGETS.update(BIN_TARGETS)
 LID_CYCLES = {'cycle30': ('L30', 1333), 'cycle45': ('L45', 1500), 'cycle90': ('L90', 2000)}
 LID_ANGLES_CAPS = 'BTU_SERVO_LID angles=30,45,90 close_us=1000 pulses_us=1333,1500,2000'
+LID_RETURN = ('CLOSE', 1000)
+LID_OPEN_WAIT_SECONDS = 1.5
+LID_RETURN_WAIT_SECONDS = 1.5
 
 
 
@@ -24,6 +27,7 @@ class ServoControl:
         self.lock = threading.Lock()
         self.cancel = threading.Event()
         self.last = 'Henüz hareket komutu gönderilmedi.'
+        self.phase = 'idle'
         self.exchange('STATUS', armed=False)
 
     def exchange(self, command, *, armed, pulse=0, expected=None):
@@ -86,6 +90,7 @@ class ServoControl:
                 except OSError:
                     self.reconnect()
                 self.last = 'Kontrol sinyali kapalı. Adaptör beslemesi devam eder.'
+                self.phase = 'stopped'
                 return self.last
             self.cancel.clear()
             primary_error = None
@@ -95,22 +100,24 @@ class ServoControl:
                     self.exchange('ARM', armed=True, pulse=1500)
                 if not self.cancel.is_set():
                     if action in LID_CYCLES:
-                        # Establish the closed reference before opening; STOP interrupts
-                        # every wait, and no further movement follows cancellation/failure.
-                        self.exchange('CLOSE', armed=True, pulse=1000)
-                        self.cancel.wait(0.8)
+                        # User starts with the lid already closed. Do not issue an
+                        # extra initial CLOSE (or ARM/centre) before the opening.
+                        command, pulse = LID_CYCLES[action]
+                        self.phase = 'opening'
+                        self.exchange(command, armed=True, pulse=pulse)
+                        self.phase = 'waiting'
+                        self.cancel.wait(LID_OPEN_WAIT_SECONDS)
                         if not self.cancel.is_set():
-                            command, pulse = LID_CYCLES[action]
+                            self.phase = 'returning'
+                            command, pulse = LID_RETURN
                             self.exchange(command, armed=True, pulse=pulse)
-                            self.cancel.wait(1.5)
-                        if not self.cancel.is_set():
-                            self.exchange('CLOSE', armed=True, pulse=1000)
-                            self.cancel.wait(0.8)
+                            self.cancel.wait(LID_RETURN_WAIT_SECONDS)
                     else:
                         command, pulse = TARGETS[action]
                         self.exchange(command, armed=True, pulse=pulse)
                         self.cancel.wait(0.8)
             except Exception as exc:
+                self.phase = 'error'
                 primary_error = exc
                 raise
             finally:
@@ -118,11 +125,13 @@ class ServoControl:
                 try:
                     self.exchange('STOP', armed=False)
                 except Exception as stop_error:
+                    self.phase = 'error'
                     if primary_error:
                         raise RuntimeError(f'{primary_error} Ayrıca durdurma onayı da alınamadı.') from primary_error
                     raise stop_error
+            self.phase = 'stopped' if self.cancel.is_set() else 'complete'
             self.last = ('Çevrim durduruldu; kontrol sinyali kapalı.' if self.cancel.is_set() else
-                         'Açma ve kapatma komutları tamamlandı; gerçek hareketi gözle kontrol et.' if action in LID_CYCLES else
+                         'Açılma ve ters yönde başlangıca dönüş komutları onaylandı. Gerçek kapalı konumu gözle kontrol et.' if action in LID_CYCLES else
                          'Kısa komut tamamlandı; kontrol sinyali kapalı. Hareketi gözle kontrol et.')
             return self.last
         finally:
@@ -147,8 +156,12 @@ class Handler(BaseHTTPRequestHandler):
                                      'serial_port': self.server.serial_port,
                                      'lid_presets': self.server.lid_presets,
                                      'lid_cycles': self.server.lid_cycles,
+                                     'lid_cycle_version': 2,
+                                     'lid_cycle_initial_move': False,
+                                     'phase': self.server.control.phase,
                                      'lid_cycle_degrees': [30, 45, 90],
-                                     'lid_open_wait_seconds': 1.5,
+                                     'lid_open_wait_seconds': LID_OPEN_WAIT_SECONDS,
+                                     'lid_return_wait_seconds': LID_RETURN_WAIT_SECONDS,
                                      'lid_nominal_degrees': 45,
                                      'lid_close_us': 1000, 'lid_open_us': 1500,
                                      'bin_presets': self.server.bin_presets,

@@ -2,27 +2,33 @@
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BTU · Servo kontrolü</title>
 <style>body{font:17px system-ui,sans-serif;background:#101d17;color:#f0f6f2;margin:0}main{max-width:680px;margin:65px auto;padding:24px}h1{font-size:30px}p{line-height:1.6}section{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0}button{font:inherit;padding:18px 24px;border:0;border-radius:10px;background:#94d2b5;color:#142b21;cursor:pointer;min-height:54px}button:disabled{opacity:.5;cursor:wait}#stop{background:#f1b0a8}#status{min-height:72px}small{display:block;line-height:1.7;color:#c3d6ca}button:focus-visible,a:focus-visible{outline:3px solid #eee;outline-offset:4px}</style></head>
 <body><main><h1>Servo kontrolü</h1><p>Tek servo · SG90 veya MG995 · P26</p>
-<h2>SG90 · Kapak aç ve geri kapat</h2><p>Kapalı konuma gelir → seçilen açıya açılır → 1,5 saniye sonra geri kapanır. Açılar yaklaşık hedeftir.</p>
-<section aria-label="Kapak açma kapatma"><button data-action="cycle30" disabled>30° aç → kapat</button><button data-action="cycle45" disabled>45° aç → kapat</button><button data-action="cycle90" disabled>90° aç → kapat</button><button data-action="close" disabled>Yalnız kapat</button><button data-action="stop" id="stop">Durdur</button></section>
+<h2>SG90 · 45° aç ve ters yönde başlangıca dön</h2><p>Kapak fotoğraftaki gibi kapalıyken başlat. Önce açılma komutu gönderilir; 1,5 saniye sonra kayıtlı başlangıç referansına dönüş komutu gönderilir.</p>
+<section aria-label="45 derece açma ve başlangıca dönüş"><button data-action="cycle45" disabled>45° aç → ters yönde başlangıca dön</button><button data-action="stop" id="stop">Durdur</button></section>
+<ol aria-label="Hareket sırası"><li>Yaklaşık 45° açılma komutu</li><li>1,5 saniye bekleme</li><li>Ters yönde başlangıca dönüş komutu</li></ol>
+<p id="phase" role="status" aria-live="polite">Hazır olduğunda başlat.</p>
+<details><summary>Diğer açılar ve yalnız dönüş</summary><section aria-label="Diğer kapak konumları"><button data-action="cycle30" disabled>30° aç → başlangıca dön</button><button data-action="cycle90" disabled>90° aç → başlangıca dön</button><button data-action="close" disabled>Yalnız başlangıca dön</button></section></details>
 <details><summary>MG995 · Beş kutuya yönlendirme</summary>
 <h2>MG995 · Beş kutuya yönlendirme</h2><p>Komşu konumlar 16° aralıklı taslak · Gerçek açı henüz kalibre edilmedi</p>
 <section aria-label="Kutu konumları"><button data-action="bin1" disabled>Kutu 1 · −32°</button><button data-action="bin2" disabled>Kutu 2 · −16°</button><button data-action="bin3" disabled>Kutu 3 · Merkez</button><button data-action="bin4" disabled>Kutu 4 · +16°</button><button data-action="bin5" disabled>Kutu 5 · +32°</button></section></details>
 <details><summary>SG90 kapak referansları</summary><section aria-label="Kapak referansları"><button data-action="close" disabled>Başlangıç / kapalı konum</button><button data-action="open" disabled>İkinci konum (~45° hedef)</button></section></details>
 <details><summary>Önceki küçük hareket denemesi</summary><section aria-label="Küçük hareket"><button data-action="left">Sola küçük hareket</button><button data-action="center">Ortala</button><button data-action="right">Sağa küçük hareket</button></section></details>
 <p id="status" role="status" aria-live="polite">Bağlantı kontrol ediliyor…</p>
-<small>Bu denemede yalnız bir motor bağla. İlk ayarı motorun kapak veya kanal bağlantısı ayrılmışken yap. Açı işaretleri merkez referansına göredir; gerçek 16°, 30°, 45° ve 90° ölçümle ayarlanmalıdır. Düğme numaraları kutu etiketleriyle aynıdır; kanalın her kutuya isabeti montajda doğrulanacak.<br>Aç–kapat düğmeleri kapanma komutundan sonra, tek konum düğmeleri kısa komuttan sonra sinyali kapatır; bu ekran yük altında mekanizmayı sürekli tutmaz. Durdur, adaptörün elektriğini kesmez.<br>USB ve harici 5V bağlı, eksi hat ortak olmalı. Bu ekran açıkken aynı USB portunu başka programda açma.</small>
+<small>Başlangıç referansı yazılımdaki kayıtlı kapalı hedeftir; fotoğraftan motor açısı okunamaz. Gerçek kapalı konum ve 45° bu montajda henüz ölçülmedi. İlk konum ayarı bağlantı ayrılmışken yapılır. Bu denemede yalnız bir motor bağla.<br>Başlangıca dönüş komutundan sonra sinyal kapanır; bu ekran yük altında kapağı sürekli tutmaz. Durdur beklemeyi keser; sonrasında otomatik dönüş yapılmaz ve adaptörün elektriği kesilmez.<br>USB ve harici 5V bağlı, eksi hat ortak olmalı. Bu ekran açıkken aynı USB portunu başka programda açma.</small>
 </main><script>
-const status=document.getElementById('status'),buttons=[...document.querySelectorAll('button[data-action]')];
-let presetsReady=false,binsReady=false,cyclesReady=false;
+const status=document.getElementById('status'),phase=document.getElementById('phase'),buttons=[...document.querySelectorAll('button[data-action]')];
+let presetsReady=false,binsReady=false,cyclesReady=false,pendingRequests=0;
+const phases={idle:'Hazır olduğunda başlat.',opening:'1 / 3 · Açılma komutu gönderiliyor…',waiting:'2 / 3 · 1,5 saniye bekleniyor…',returning:'3 / 3 · Ters yönde başlangıca dönüş komutu gönderiliyor…',complete:'Komut sırası tamamlandı; fiziksel dönüşü gözle kontrol et.',stopped:'Durduruldu; otomatik dönüş yapılmıyor.',error:'Komut kesildi; otomatik hareket tekrarı yapılmıyor.'};
+async function updatePhase(){try{const r=await fetch('/health');if(!r.ok)return;const d=await r.json();phase.textContent=phases[d.phase]||'';}catch{}}
 function setBusy(busy){buttons.filter(b=>b.id!=='stop').forEach(b=>b.disabled=busy||(b.dataset.action.startsWith('cycle')&&!cyclesReady)||(['close','open'].includes(b.dataset.action)&&!presetsReady)||(b.dataset.action.startsWith('bin')&&!binsReady));}
 const base=location.protocol==='file:'?'http://127.0.0.1:8892/':null;
 if(base){buttons.forEach(b=>b.disabled=true);status.textContent='Önce SERVO_KONTROL.cmd dosyasını çalıştır; ardından http://127.0.0.1:8892/ adresini aç.';}
-else{fetch('/health').then(r=>r.json()).then(d=>{if(d.service!=='btu-servo')throw Error('Yanlış hizmet.');cyclesReady=d.lid_cycles===true;presetsReady=d.lid_presets===true;binsReady=d.bin_presets===true;setBusy(false);status.textContent=d.serial_port+' · '+(binsReady?d.last:'Beş kanal hedefi hazırlanıyor; henüz etkin değil.');}).catch(()=>status.textContent='Kontrol hizmetine erişilemiyor. SERVO_KONTROL.cmd dosyasını çalıştır.');}
+else{fetch('/health').then(r=>r.json()).then(d=>{if(d.service!=='btu-servo')throw Error('Yanlış hizmet.');cyclesReady=d.lid_cycles===true&&d.lid_cycle_version===2;presetsReady=d.lid_presets===true;binsReady=d.bin_presets===true;setBusy(false);status.textContent=d.serial_port+' · '+(cyclesReady?d.last:'Başlangıca dönüş güncellemesi için panel yeniden başlatılmalı.');phase.textContent=phases[d.phase]||'';}).catch(()=>status.textContent='Kontrol hizmetine erişilemiyor. SERVO_KONTROL.cmd dosyasını çalıştır.');}
 buttons.forEach(button=>button.addEventListener('click',async()=>{
  if(base)return;
- setBusy(true);status.textContent='Komut gönderiliyor…';
+ pendingRequests++;setBusy(true);status.textContent='Komut gönderiliyor…';
+ const timer=button.dataset.action.startsWith('cycle')?setInterval(updatePhase,350):null;
  try{const response=await fetch('/move',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:button.dataset.action})});const result=await response.json();if(!response.ok)throw Error(result.error);status.textContent=result.message;}
  catch(error){status.textContent='Komut tamamlanamadı: '+error.message;}
- finally{setBusy(false);}
+ finally{if(timer)clearInterval(timer);pendingRequests--;await updatePhase();setBusy(pendingRequests>0);}
 }));
 </script></body></html>

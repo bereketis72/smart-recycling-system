@@ -27,9 +27,11 @@ Başlatıcı tek CP2102 aygıtını seçer. Birden çok/yoksa tahmin etmez; doğ
 
 ## Kapak aç ve geri kapat
 
-Ekranın üstünde **30° aç → kapat**, **45° aç → kapat**, **90° aç → kapat** düğmeleri bulunur. Bunlar önce kapalı referansa gider (1000 µs, 0,8 s), seçilen hedefe açılır (1333/1500/2000 µs), bu hedef komutundan 1,5 s sonra kapalı referansa döner (0,8 s), ardından PWM kapanır. Bunlar ölçülmüş kapak açıları veya nesnenin geçtiği onayı değildir. Gerçek açılma süresi bu bekleme aralığının içindedir.
+Ana düğme **45° aç → ters yönde başlangıca dön**. Kapak zaten kapalı konumdayken başlatılır. Baştaki ek CLOSE kaldırıldı: L45 (1500 µs) → 1,5 s bekleme → CLOSE (1000 µs) → 1,5 s dönüş süresi → STOP. ARM/merkez ara hareketi yoktur. Açılma süresi ilk bekleme aralığının içindedir; açık konuma ulaşıldığı sensörle ölçülmez. 30° ve 90° seçenekleri diğer açılar ayrıntısında aynı sırayla çalışır (1333/2000 µs).
 
-Firmware `LID_ANGLES` yanıtıyla üç hedefi doğrulamadan çevrim düğmeleri etkinleşmez. L30/L45/L90 doğrudan hedefe gider; ARM ara hareketi yoktur. Durdur beklemeyi keser ve sonraki açma/geri kapatma adımları gönderilmez. İletişim hatasından sonra hareket yeniden oynatılmaz ve otomatik kapatma denenmez; STOP gönderilmeye çalışılır. Besleme kesilmez. Yük altında güvenilir kaldırma/tutma ve kapanma algılaması ayrı doğrulama gerektirir.
+Ekran açılma, bekleme ve başlangıca dönüş komut aşamalarını pasif `/health` üzerinden gösterir. Yeni çevrim için hem firmware LID_ANGLES desteği hem panel çevrim sürümü 2 gerekir. Durdur beklemeyi keser ve henüz gönderilmemiş dönüşü iptal eder. İletişim hatasından sonra hareket otomatik tekrarlanmaz, STOP denenir; güç kesilmez.
+
+1000 µs yazılımdaki mevcut kapalı hedeftir. Fotoğraf veya seri onay gerçek mil konumunu vermez. Bu montajda kapalı referans, gerçek 45° ve ters fiziksel dönüş henüz kalibre edilmedi. Bağlantı geometrisi nedeniyle motor açısı ile kapak açısı aynı olmayabilir. Yazılım sırasının doğrulanması mekanik kapanma kabulü değildir. PWM çevrim sonunda kapanır; yük altında sürekli tutma sağlanmaz.
 
 ## Konumlar ve sınırlar
 
@@ -37,7 +39,7 @@ MG995 için **Kutu 1–5** düğmeleri merkeze göre −32°, −16°, 0°, +16�
 
 SG90 kapak ayrıntısındaki kapalı/açık referansları 1000/1500 µs. Yaklaşık 45° aralık hedeflenir; açı ölçülmeden tam 45° kabul edilmez. Panel açık hedef için mevcut firmware’in doğrudan 1500 µs üreten B3 komutunu kullanır; önce ARM ile başka konuma geçmez. Bu nedenle kapak düğmeleri CAPS ve BIN_CAPS birlikte doğrulanınca açılır. Beş kutu referansı değişmedi. Firmware’in doğrudan OPEN komutu eski 2000 µs referansını korur; panel bu komutu göndermez. Yön veya mekanik montaj motorun fiziksel yerleşimine göre değişebilir.
 
-Her düğme doğrudan hedefe kısa komut gönderip 0,8 saniye sonra STOP ile PWM'yi kapatır. **Bu araç yük altında kapağı/kanalı sürekli tutan nihai kontrol uygulaması değildir.** STOP adaptörün elektriğini kesmez. Firmware ayrıca son komuttan 5 saniye sonra sinyali kapatır; açılışta PWM üretmez.
+Çevrim dışındaki tek konum düğmeleri doğrudan hedefe kısa komut gönderip 0,8 saniye sonra STOP ile PWM'yi kapatır. **Bu araç yük altında kapağı/kanalı sürekli tutan nihai kontrol uygulaması değildir.** STOP adaptörün elektriğini kesmez. Firmware ayrıca son komuttan 5 saniye sonra sinyali kapatır; açılışta PWM üretmez.
 
 Panel kontrol kartının seri portunu kalıcı tutar. Açıkken ikinci seri okuyucu, sensör ekranı veya firmware yükleyici açma. Kamera ayrı karttaysa kendi portuyla kullanılabilir.
 
@@ -69,3 +71,8 @@ Testler sahte seri bağlantıyla protokol, komut sınırları, doğrudan hedef s
 ### Ardışık çevrimlerde PWM çıkışı
 
 İlk açma ve geri kapanma sonrasında sonraki komutlara tepki alınmadığı kullanıcıca bildirildi. GPIO26 PWM yolu ilk hareket komutunda bir kez kurulur; STOP ve zaman aşımı görev oranını sıfırlar, pini ayırıp yeniden kurmaz. Bu değişiklik ardışık başlatma yolunu sadeleştirir; bildirilen sorunun kesin nedeni veya fiziksel çözümün kanıtı değildir. Açılışta PWM üretilmez, STOP sonrasında servo darbeleri kesilir. Harici besleme kesilmez; kapanma yük altında tutulmuş sayılmaz. Servo firmware derlemesi geçti; gerçek ardışık hareket doğrulaması ayrıca yapılmalıdır.
+
+
+### 28 Kasım 2026 başlangıca dönüş güncellemesi
+
+Ana ekran 45° açma ve ters yönde başlangıca dönüş için sadeleştirildi; baştaki ek kapatma kaldırıldı. Sahte seri testleri doğrudan açılma–dönüş sırasını, aşamaları, iptali ve dönüş hatasında tekrar yapılmamasını doğrular. Bu güncelleme sırasında fiziksel hareket veya açı kalibrasyonu yapılmadı.
