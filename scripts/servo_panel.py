@@ -17,7 +17,9 @@ LID_CYCLES = {'cycle30': ('L30', 1333), 'cycle45': ('L45', 1500), 'cycle90': ('L
 LID_ANGLES_CAPS = 'BTU_SERVO_LID angles=30,45,90 close_us=1000 pulses_us=1333,1500,2000'
 LID_RETURN = ('CLOSE', 1000)
 LID_OPEN_WAIT_SECONDS = 1.5
-LID_RETURN_WAIT_SECONDS = 1.5
+# Longer bounded return trial; same pulse target, not angle calibration.
+# Remains below the firmware watchdog (5 s), including serial ACK allowance.
+LID_RETURN_WAIT_SECONDS = 3.5
 
 
 

@@ -27,7 +27,7 @@ Başlatıcı tek CP2102 aygıtını seçer. Birden çok/yoksa tahmin etmez; doğ
 
 ## Kapak aç ve geri kapat
 
-Ana düğme **45° aç → ters yönde başlangıca dön**. Kapak zaten kapalı konumdayken başlatılır. Baştaki ek CLOSE kaldırıldı: L45 (1500 µs) → 1,5 s bekleme → CLOSE (1000 µs) → 1,5 s dönüş süresi → STOP. ARM/merkez ara hareketi yoktur. Açılma süresi ilk bekleme aralığının içindedir; açık konuma ulaşıldığı sensörle ölçülmez. 30° ve 90° seçenekleri diğer açılar ayrıntısında aynı sırayla çalışır (1333/2000 µs).
+Ana düğme **45° aç → ters yönde başlangıca dön**. Kapak zaten kapalı konumdayken başlatılır. Baştaki ek CLOSE kaldırıldı: L45 (1500 µs) → 1,5 s bekleme → CLOSE (1000 µs) → 3,5 s dönüş süresi → STOP. ARM/merkez ara hareketi yoktur. Açılma süresi ilk bekleme aralığının içindedir; açık konuma ulaşıldığı sensörle ölçülmez. 30° ve 90° seçenekleri diğer açılar ayrıntısında aynı sırayla çalışır (1333/2000 µs).
 
 Ekran açılma, bekleme ve başlangıca dönüş komut aşamalarını pasif `/health` üzerinden gösterir. Yeni çevrim için hem firmware LID_ANGLES desteği hem panel çevrim sürümü 2 gerekir. Durdur beklemeyi keser ve henüz gönderilmemiş dönüşü iptal eder. İletişim hatasından sonra hareket otomatik tekrarlanmaz, STOP denenir; güç kesilmez.
 
@@ -78,3 +78,8 @@ Testler sahte seri bağlantıyla protokol, komut sınırları, doğrudan hedef s
 Ana ekran 45° açma ve ters yönde başlangıca dönüş için sadeleştirildi; baştaki ek kapatma kaldırıldı. Sahte seri testleri doğrudan açılma–dönüş sırasını, aşamaları, iptali ve dönüş hatasında tekrar yapılmamasını doğrular. Bu güncelleme sırasında fiziksel hareket veya açı kalibrasyonu yapılmadı.
 
 Son fiziksel denemede yaklaşık90° açılma ve yalnız45° geri dönüş bildirildi; tam kapanma sağlanmadı. L45/CLOSE/STOP seri onayları alınması fiziksel dönüşü doğrulamıyor. Mevcut1500/1000µs hedefleri bu montajın kalibrasyonu değildir; kol hareketi ile kapak hareketi ayrı incelenmeli. Yeni sayısal hedef veya mekanik kabul sonucu çıkarılmadı.
+
+
+### Sınırlı süreyle geri dönüş denemesi
+
+Beyaz kolun da başlangıca dönemediği bildirildi. Sinyalin erken kesilmesi olasılığını ayırmak için çevrimde dönüş hedefinin uygulanma süresi1,5s yerine3,5s oldu. CLOSE1000µs ve açılma hedefleri değişmedi; firmware5s zaman aşımı korunuyor. Bu süre değişikliği gerçek45° ayarı veya tam kapanma çözümü değildir. Durdur dönüş süresini kesebilir. Güncelleme sırasında motor hareketi gönderilmedi; fiziksel sonuç bekleniyor.

@@ -2,9 +2,9 @@
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BTU · Servo kontrolü</title>
 <style>body{font:17px system-ui,sans-serif;background:#101d17;color:#f0f6f2;margin:0}main{max-width:680px;margin:65px auto;padding:24px}h1{font-size:30px}p{line-height:1.6}section{display:flex;flex-wrap:wrap;gap:12px;margin:28px 0}button{font:inherit;padding:18px 24px;border:0;border-radius:10px;background:#94d2b5;color:#142b21;cursor:pointer;min-height:54px}button:disabled{opacity:.5;cursor:wait}#stop{background:#f1b0a8}#status{min-height:72px}small{display:block;line-height:1.7;color:#c3d6ca}button:focus-visible,a:focus-visible{outline:3px solid #eee;outline-offset:4px}</style></head>
 <body><main><h1>Servo kontrolü</h1><p>Tek servo · SG90 veya MG995 · P26</p>
-<h2>SG90 · 45° aç ve ters yönde başlangıca dön</h2><p>Kapak fotoğraftaki gibi kapalıyken başlat. Önce açılma komutu gönderilir; 1,5 saniye sonra kayıtlı başlangıç referansına dönüş komutu gönderilir.</p>
+<h2>SG90 · 45° aç ve ters yönde başlangıca dön</h2><p>Kapak fotoğraftaki gibi kapalıyken başlat. Önce açılma komutu gönderilir; 1,5 saniye sonra kayıtlı başlangıç referansına dönüş komutu gönderilir. Dönüş sinyali artık 3,5 saniye sürer.</p>
 <section aria-label="45 derece açma ve başlangıca dönüş"><button data-action="cycle45" disabled>45° aç → ters yönde başlangıca dön</button><button data-action="stop" id="stop">Durdur</button></section>
-<ol aria-label="Hareket sırası"><li>Yaklaşık 45° açılma komutu</li><li>1,5 saniye bekleme</li><li>Ters yönde başlangıca dönüş komutu</li></ol>
+<ol aria-label="Hareket sırası"><li>Yaklaşık 45° açılma komutu</li><li>1,5 saniye bekleme</li><li>Başlangıca dönüş hedefi · 3,5 saniye sinyal</li></ol>
 <p id="phase" role="status" aria-live="polite">Hazır olduğunda başlat.</p>
 <details><summary>Diğer açılar ve yalnız dönüş</summary><section aria-label="Diğer kapak konumları"><button data-action="cycle30" disabled>30° aç → başlangıca dön</button><button data-action="cycle90" disabled>90° aç → başlangıca dön</button><button data-action="close" disabled>Yalnız başlangıca dön</button></section></details>
 <details><summary>MG995 · Beş kutuya yönlendirme</summary>
@@ -17,7 +17,7 @@
 </main><script>
 const status=document.getElementById('status'),phase=document.getElementById('phase'),buttons=[...document.querySelectorAll('button[data-action]')];
 let presetsReady=false,binsReady=false,cyclesReady=false,pendingRequests=0;
-const phases={idle:'Hazır olduğunda başlat.',opening:'1 / 3 · Açılma komutu gönderiliyor…',waiting:'2 / 3 · 1,5 saniye bekleniyor…',returning:'3 / 3 · Ters yönde başlangıca dönüş komutu gönderiliyor…',complete:'Komut sırası tamamlandı; fiziksel dönüşü gözle kontrol et.',stopped:'Durduruldu; otomatik dönüş yapılmıyor.',error:'Komut kesildi; otomatik hareket tekrarı yapılmıyor.'};
+const phases={idle:'Hazır olduğunda başlat.',opening:'1 / 3 · Açılma komutu gönderiliyor…',waiting:'2 / 3 · 1,5 saniye bekleniyor…',returning:'3 / 3 · Başlangıca dönüş hedefi uygulanıyor · 3,5 saniye…',complete:'Komut sırası tamamlandı; fiziksel dönüşü gözle kontrol et.',stopped:'Durduruldu; otomatik dönüş yapılmıyor.',error:'Komut kesildi; otomatik hareket tekrarı yapılmıyor.'};
 async function updatePhase(){try{const r=await fetch('/health');if(!r.ok)return;const d=await r.json();phase.textContent=phases[d.phase]||'';}catch{}}
 function setBusy(busy){buttons.filter(b=>b.id!=='stop').forEach(b=>b.disabled=busy||(b.dataset.action.startsWith('cycle')&&!cyclesReady)||(['close','open'].includes(b.dataset.action)&&!presetsReady)||(b.dataset.action.startsWith('bin')&&!binsReady));}
 const base=location.protocol==='file:'?'http://127.0.0.1:8892/':null;

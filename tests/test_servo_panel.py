@@ -274,7 +274,7 @@ class ServoPanelTests(unittest.TestCase):
                 control.cancel.wait = lambda seconds: waits.append(seconds)
                 control.act(action)
                 self.assertEqual(wire.commands, ['STATUS', 'STATUS', command, 'CLOSE', 'STOP'])
-                self.assertEqual(waits, [1.5, 1.5])
+                self.assertEqual(waits, [1.5, 3.5])
                 self.assertEqual(control.phase, 'complete')
                 self.assertNotIn('ARM', wire.commands)
                 self.assertIn(pulse, (1333, 1500, 2000))
@@ -318,6 +318,18 @@ class ServoPanelTests(unittest.TestCase):
         control.act('cycle45')
         self.assertEqual(phases, ['waiting', 'returning'])
         self.assertEqual(control.phase, 'complete')
+
+    def test_cancel_during_extended_return_stops_without_more_moves(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        def wait(seconds):
+            if control.phase == 'returning':
+                self.assertEqual(seconds, 3.5)
+                control.cancel.set()
+        control.cancel.wait = wait
+        control.act('cycle45')
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'L45', 'CLOSE', 'STOP'])
+        self.assertEqual(control.phase, 'stopped')
 
     def test_lid_angle_capabilities_are_passive(self):
         wire = FakeSerial()
