@@ -27,7 +27,7 @@ Başlatıcı tek CP2102 aygıtını seçer. Birden çok/yoksa tahmin etmez; doğ
 
 ## Kapak aç ve geri kapat
 
-Ana düğme **45° aç → ters yönde başlangıca dön**. Kapak zaten kapalı konumdayken başlatılır. Baştaki ek CLOSE kaldırıldı: L45 (1500 µs) → 1,5 s bekleme → CLOSE (1000 µs) → 3,5 s dönüş süresi → STOP. ARM/merkez ara hareketi yoktur. Açılma süresi ilk bekleme aralığının içindedir; açık konuma ulaşıldığı sensörle ölçülmez. 30° ve 90° seçenekleri diğer açılar ayrıntısında aynı sırayla çalışır (1333/2000 µs).
+Ana ekranda **10°,20°,30°,40° aç → geri dön** düğmeleri vardır;45° ve90° diğer açılar ayrıntısındadır. Kapak zaten kapalı konumdayken başlatılır. Baştaki ek CLOSE kaldırıldı: seçilen L10/L20/L30/L40 (1111/1222/1333/1444 µs) → 1,5 s bekleme → CLOSE (1000 µs) → 3,5 s dönüş süresi → STOP. ARM/merkez ara hareketi yoktur. Açılma süresi ilk bekleme aralığının içindedir; açık konuma ulaşıldığı sensörle ölçülmez. 45° ve90° seçenekleri diğer açılar ayrıntısında aynı sırayla çalışır (1500/2000 µs).
 
 Ekran açılma, bekleme ve başlangıca dönüş komut aşamalarını pasif `/health` üzerinden gösterir. Yeni çevrim için hem firmware LID_ANGLES desteği hem panel çevrim sürümü 2 gerekir. Durdur beklemeyi keser ve henüz gönderilmemiş dönüşü iptal eder. İletişim hatasından sonra hareket otomatik tekrarlanmaz, STOP denenir; güç kesilmez.
 
@@ -83,3 +83,12 @@ Son fiziksel denemede yaklaşık90° açılma ve yalnız45° geri dönüş bildi
 ### Sınırlı süreyle geri dönüş denemesi
 
 Beyaz kolun da başlangıca dönemediği bildirildi. Sinyalin erken kesilmesi olasılığını ayırmak için çevrimde dönüş hedefinin uygulanma süresi1,5s yerine3,5s oldu. CLOSE1000µs ve açılma hedefleri değişmedi; firmware5s zaman aşımı korunuyor. Bu süre değişikliği gerçek45° ayarı veya tam kapanma çözümü değildir. Durdur dönüş süresini kesebilir. Güncelleme sırasında motor hareketi gönderilmedi; fiziksel sonuç bekleniyor.
+
+
+### 10°/20°/30°/40° seçenekleri
+
+Dört ayrı düğme doğrudan seçilen hedefe gider,1,5s sonra mevcut CLOSE1000µs hedefine döner,3,5s sonra STOP gönderir. Arka arkaya otomatik dört hareket yapılmaz.10/20/40 seçenekleri pasif LID_STEPS yanıtı doğrulanmadan etkinleşmez; eski firmware desteklemediği istekte HTTP409 döner. Eski LID_ANGLES ve45/90 komutları korunur. İlk kapatma/ARM ara hareketi eklenmedi.
+
+Bu sayılar1000µs/90° başlangıç modelinden türetilmiş nominal motor hedefleridir. Mevcut gerçek montajın kapak açısı değildir;90° açılıp45° geri gelme sorununun çözüldüğünü göstermez.28sahte seri test,JSsözdizimi ve servo firmware derlemesi geçti. Fiziksel açı ve tam kapanma sonucu ayrıca gözlenmelidir.
+
+Yeni uygulama kontrol kartına yazılıp flash hash doğrulandı. Panelin pasif LID_STEPS sorgusu ve HTTPhealth küçük hedef desteğini doğruladı; dört düğme HTTP200sayfasında mevcut. Bu doğrulamada hareket komutu gönderilmedi.

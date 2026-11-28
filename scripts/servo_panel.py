@@ -13,8 +13,11 @@ TARGETS = {'left': ('LEFT', 1400), 'center': ('CENTER', 1500), 'right': ('RIGHT'
            'close': ('CLOSE', 1000), 'open': ('B3', 1500)}
 BIN_TARGETS = {f'bin{i}': (f'B{i}', pulse) for i, pulse in enumerate((1144, 1322, 1500, 1678, 1856), 1)}
 TARGETS.update(BIN_TARGETS)
+SMALL_LID_CYCLES = {'cycle10': ('L10', 1111), 'cycle20': ('L20', 1222), 'cycle40': ('L40', 1444)}
+LID_STEPS_CAPS = 'BTU_SERVO_STEPS angles=10,20,30,40 close_us=1000 pulses_us=1111,1222,1333,1444'
 LID_CYCLES = {'cycle30': ('L30', 1333), 'cycle45': ('L45', 1500), 'cycle90': ('L90', 2000)}
 LID_ANGLES_CAPS = 'BTU_SERVO_LID angles=30,45,90 close_us=1000 pulses_us=1333,1500,2000'
+LID_CYCLES.update(SMALL_LID_CYCLES)
 LID_RETURN = ('CLOSE', 1000)
 LID_OPEN_WAIT_SECONDS = 1.5
 # Longer bounded return trial; same pulse target, not angle calibration.
@@ -161,7 +164,8 @@ class Handler(BaseHTTPRequestHandler):
                                      'lid_cycle_version': 2,
                                      'lid_cycle_initial_move': False,
                                      'phase': self.server.control.phase,
-                                     'lid_cycle_degrees': [30, 45, 90],
+                                     'lid_small_steps': self.server.lid_small_steps,
+                                     'lid_cycle_degrees': [10, 20, 30, 40, 45, 90] if self.server.lid_small_steps else [30, 45, 90],
                                      'lid_open_wait_seconds': LID_OPEN_WAIT_SECONDS,
                                      'lid_return_wait_seconds': LID_RETURN_WAIT_SECONDS,
                                      'lid_nominal_degrees': 45,
@@ -186,6 +190,8 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, TypeError):
             return self.respond(400, {'error': 'Geçersiz hareket.'})
         try:
+            if body['action'] in SMALL_LID_CYCLES and not self.server.lid_small_steps:
+                return self.respond(409, {'error': '10/20/40 derece hedefleri için kart yazılımı güncellenmeli.'})
             if body['action'] in LID_CYCLES and not self.server.lid_cycles:
                 return self.respond(409, {'error': '30/45/90 derece çevrimi için kart yazılımı güncellenmeli.'})
             if body['action'] in ('close', 'open') and not self.server.lid_presets:
@@ -247,12 +253,18 @@ def main():
             lid_cycles = True
         except RuntimeError:
             lid_cycles = False
+        try:
+            control.exchange('LID_STEPS', armed=False, expected=LID_STEPS_CAPS)
+            lid_small_steps = True
+        except RuntimeError:
+            lid_small_steps = False
         server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
         server.serial_port = args.serial
         server.control = control
         server.lid_presets = lid_presets and bin_presets
         server.bin_presets = bin_presets
         server.lid_cycles = lid_cycles
+        server.lid_small_steps = lid_small_steps
         print(f'Servo kontrolü: http://127.0.0.1:{args.port}/', flush=True)
         print('Bu ekran açıkken kontrol kartının USB portunu kullanır. Çıkış: Ctrl+C.', flush=True)
         server.serve_forever()

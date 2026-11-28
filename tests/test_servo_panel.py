@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from scripts.servo_panel import ServoControl, BIN_TARGETS, LID_CYCLES, LID_ANGLES_CAPS
+from scripts.servo_panel import ServoControl, BIN_TARGETS, LID_CYCLES, LID_ANGLES_CAPS, LID_STEPS_CAPS
 
 
 class FakeSerial:
@@ -28,6 +28,9 @@ class FakeSerial:
             self.reply = b'BTU_SERVO_CAPS lid_presets=1 close_us=1000 open_us=2000\n'
             if command == self.fail_command:
                 self.reply = b'WRONG_FIRMWARE\n'
+            return
+        if command == 'LID_STEPS':
+            self.reply = (LID_STEPS_CAPS + '\n').encode()
             return
         if command == 'LID_ANGLES':
             self.reply = (LID_ANGLES_CAPS + '\n').encode()
@@ -277,7 +280,7 @@ class ServoPanelTests(unittest.TestCase):
                 self.assertEqual(waits, [1.5, 3.5])
                 self.assertEqual(control.phase, 'complete')
                 self.assertNotIn('ARM', wire.commands)
-                self.assertIn(pulse, (1333, 1500, 2000))
+                self.assertIn(pulse, (1111, 1222, 1333, 1444, 1500, 2000))
 
     def test_cancel_after_open_never_closes_automatically(self):
         wire = FakeSerial()
@@ -336,3 +339,11 @@ class ServoPanelTests(unittest.TestCase):
         control = ServoControl(wire)
         control.exchange('LID_ANGLES', armed=False, expected=LID_ANGLES_CAPS)
         self.assertEqual(wire.commands, ['STATUS', 'LID_ANGLES'])
+
+    def test_small_steps_are_distinct_and_capability_is_passive(self):
+        self.assertEqual([LID_CYCLES[f'cycle{n}'][1] for n in (10, 20, 30, 40)],
+                         [1111, 1222, 1333, 1444])
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.exchange('LID_STEPS', armed=False, expected=LID_STEPS_CAPS)
+        self.assertEqual(wire.commands, ['STATUS', 'LID_STEPS'])

@@ -67,10 +67,20 @@ void handleCommand() {
     Serial.println("BTU_SERVO_LID angles=30,45,90 close_us=1000 pulses_us=1333,1500,2000");
     return;
   }
-  if (!strcmp(command, "L30") || !strcmp(command, "L45") || !strcmp(command, "L90")) {
-    if (!enablePwm()) return;
-    writePulse(!strcmp(command, "L30") ? 1333 : !strcmp(command, "L45") ? 1500 : 2000);
+  if (!strcmp(command, "LID_STEPS")) {
+    Serial.println("BTU_SERVO_STEPS angles=10,20,30,40 close_us=1000 pulses_us=1111,1222,1333,1444");
     return;
+  }
+  const int lidAngles[] = {10, 20, 30, 40, 45, 90};
+  const int lidPulses[] = {1111, 1222, 1333, 1444, 1500, 2000};
+  for (size_t i = 0; i < 6; ++i) {
+    char target[5];
+    snprintf(target, sizeof(target), "L%d", lidAngles[i]);
+    if (!strcmp(command, target)) {
+      if (!enablePwm()) return;
+      writePulse(lidPulses[i]);
+      return;
+    }
   }
   if (!strcmp(command, "BIN_CAPS")) {
     Serial.println("BTU_SERVO_BINS positions=5 nominal_step_deg=16 pulses_us=1144,1322,1500,1678,1856");
@@ -98,7 +108,7 @@ void handleCommand() {
     writePulse(!strcmp(command, "LEFT") ? 1400 : !strcmp(command, "RIGHT") ? 1600 : 1500);
     return;
   }
-  Serial.println("ERR command: STATUS CAPS BIN_CAPS ARM CENTER LEFT RIGHT CLOSE OPEN B1..B5 STOP");
+  Serial.println("ERR command: STATUS CAPS BIN_CAPS ARM CENTER LEFT RIGHT CLOSE OPEN L10 L20 L30 L40 L45 L90 B1..B5 STOP");
 }
 
 void setup() {
