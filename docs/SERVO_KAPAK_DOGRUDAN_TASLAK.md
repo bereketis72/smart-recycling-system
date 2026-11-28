@@ -1,5 +1,7 @@
 # Gerçek haznede doğrudan servo bağlantısı — yerleşim önerisi
 
+**28 Kasım gerçek video sonrası sınır:** Son montaj videosunda mavi servo gövdesi hareketli alt kapağın altında, ahşap bağlantının öteki ucu sabit haznede görünüyor. Bu gözlem aşağıdaki sabit gövde/eş eksenli doğrudan bağlantı taslağının gerçek montajla aynı olduğunu göstermez. Son fotoğraf/video görselleri önerilen şemaların yapılmış hâli sayılmamalıdır. Gerçek kol geometrisi ve kapalı/açık referanslar ayrıca belirlenmelidir. Videoda hareket görülmesi tam kapanma, yük tutma, 45° veya servo türü doğrulaması değildir. Seri kayıtlarda açılma sonrasında CLOSE gönderilmiş olması da fiziksel dönüşü tek başına doğrulamaz.
+
 28 Kasım fotoğraflarındaki dört tam duvarlı, üstü açık beyaz hazne; iki menteşe; uzun hareketli kapak ve kapağın ucundaki iki yan kanat esas alınır. Kullanıcı yeni motor veya parça siparişi istemiyor. Buradaki yerleşim gerçek tamamlanmış montaj değildir.
 
 ## Bağlantının görevi
