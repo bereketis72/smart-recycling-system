@@ -1,5 +1,7 @@
 # Hazne, alt kapak ve SG90 yerleşim taslağı
 
+**28 Kasım güncel istek:** [Gerçek haznede sol dış SG90 ve doğrudan kapak bağlantısı](SERVO_KAPAK_DOGRUDAN_TASLAK.md), kullanıcının son yedi fotoğrafına göre gösterildi. İstenen tut–az aç–geri kapat–tut sırası ve bu sıranın henüz doğrulanmamış sınırları bu yeni nottadır. Aşağıdaki eski alternatifler uygulanmış veya seçilmiş montaj sayılmaz.
+
 Kapalı kapağın nesne yükünü sürekli servoya taşımaması için hazırlanan [mandal, karşı ağırlık ve kanalla birleşik alternatif](KAPAK_MANDAL_KARSIDENGE_TASLAGI.md) ayrı bir öneridir. Bu yeni öneride SG90 kapağı doğrudan kaldırmaz; yalnız mandalı çalıştırır. İlave parçalar ve gerçek yük/denge doğrulanmamıştır.
 
 Alt kapak için bildirilen20×35cm ölçüsünü esas alan üç boyutlu anlatımdır. Gerçek haznenin son montaj fotoğrafı ve duvar yüksekliği doğrulanmadığından delik/kesim şablonu veya yük onayı değildir. Duvarda ve takviyelerde gösterilen boyutlar temsilidir; servo montajı gerçek parçanın delikleriyle ölçülür.
