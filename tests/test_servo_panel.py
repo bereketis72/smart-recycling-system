@@ -1,7 +1,12 @@
 import unittest
+import tempfile
+import io
+import json
+from types import SimpleNamespace
+from pathlib import Path
 from unittest.mock import patch
 
-from scripts.servo_panel import ServoControl, BIN_TARGETS, LID_CYCLES, LID_ANGLES_CAPS, LID_STEPS_CAPS
+from scripts.servo_panel import ServoControl, BIN_TARGETS, LID_CYCLES, LID_ANGLES_CAPS, LID_STEPS_CAPS, PULSE_CAPS, Handler
 
 
 class FakeSerial:
@@ -24,6 +29,9 @@ class FakeSerial:
     def write(self, data):
         command = data.decode().strip()
         self.commands.append(command)
+        if command == 'PULSE_CAPS':
+            self.reply = (PULSE_CAPS + '\n').encode()
+            return
         if command == 'CAPS':
             self.reply = b'BTU_SERVO_CAPS lid_presets=1 close_us=1000 open_us=2000\n'
             if command == self.fail_command:
@@ -42,7 +50,7 @@ class FakeSerial:
                   'RIGHT': 1600, 'CLOSE': 1000, 'OPEN': 2000}
         pulses.update({command: pulse for command, pulse in BIN_TARGETS.values()})
         pulses.update(dict(LID_CYCLES.values()))
-        pulse = pulses[command]
+        pulse = int(command[1:]) if command.startswith('P') else pulses[command]
         self.reply = (f'BTU_SERVO_TEST pin=26 armed={int(pulse != 0)} pulse_us={pulse} timeout_ms=5000\n').encode()
         if command == self.fail_command:
             self.reply = b'WRONG_FIRMWARE\n'
@@ -347,3 +355,116 @@ class ServoPanelTests(unittest.TestCase):
         control = ServoControl(wire)
         control.exchange('LID_STEPS', armed=False, expected=LID_STEPS_CAPS)
         self.assertEqual(wire.commands, ['STATUS', 'LID_STEPS'])
+
+    def test_trim_is_single_small_target_without_arm_and_stops(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.pulse_targets = True
+        waits = []
+        control.cancel.wait = lambda seconds: waits.append(seconds)
+        control.act('trim_close')
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'P975', 'STOP'])
+        self.assertEqual(waits, [0.35])
+        self.assertEqual(control.trim_us, 975)
+        self.assertTrue(control.trim_valid)
+        control.act('trim_open')
+        self.assertEqual(wire.commands[-3:], ['STATUS', 'P1000', 'STOP'])
+
+    def test_trim_capability_and_limit_fail_without_motion(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        with self.assertRaises(ValueError):
+            control.act('trim_close')
+        control.pulse_targets = True
+        control.trim_us = 500
+        with self.assertRaises(ValueError):
+            control.act('trim_close')
+        self.assertEqual(wire.commands, ['STATUS'])
+
+    def test_failed_trim_cannot_be_saved_and_never_replays(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.pulse_targets = True
+        wire.fail_command = 'P975'
+        with self.assertRaises(RuntimeError):
+            control.act('trim_close')
+        with self.assertRaises(ValueError):
+            control.act('save_closed')
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'P975', 'STOP'])
+
+    def test_confirmed_close_is_persisted_without_movement_and_used_by_cycle(self):
+        with tempfile.TemporaryDirectory() as folder:
+            profile = Path(folder) / 'lid.json'
+            wire = FakeSerial()
+            control = ServoControl(wire, profile)
+            control.pulse_targets = True
+            control.cancel.wait = lambda seconds: None
+            control.act('trim_close')
+            before = list(wire.commands)
+            control.act('save_closed')
+            self.assertEqual(wire.commands, before)
+            reopened = ServoControl(FakeSerial(), profile)
+            self.assertEqual(reopened.close_us, 975)
+            self.assertTrue(reopened.calibrated)
+            control.act('cycle45')
+            self.assertEqual(wire.commands[-4:], ['STATUS', 'P1475', 'P975', 'STOP'])
+            self.assertFalse(control.trim_valid)
+
+    def test_shifted_cycle_out_of_range_never_moves(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.pulse_targets = True
+        control.calibrated = True
+        control.close_us = 1500
+        with self.assertRaises(ValueError):
+            control.act('cycle90')
+        self.assertEqual(wire.commands, ['STATUS'])
+
+    def test_corrupt_calibration_fails_before_serial_command(self):
+        with tempfile.TemporaryDirectory() as folder:
+            profile = Path(folder) / 'lid.json'
+            profile.write_text('{"close_us": 0}')
+            wire = FakeSerial()
+            with self.assertRaises(ValueError):
+                ServoControl(wire, profile)
+            self.assertEqual(wire.commands, [])
+
+    def test_http_stop_remains_available_if_saved_profile_lacks_firmware_support(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.calibrated = True
+        handler = Handler.__new__(Handler)
+        body = json.dumps({'action': 'stop'}).encode()
+        handler.path = '/move'
+        handler.headers = {'Content-Length': str(len(body))}
+        handler.rfile = io.BytesIO(body)
+        handler.server = SimpleNamespace(server_port=8892, control=control, lid_cycles=True,
+                                         lid_small_steps=True, lid_presets=True, bin_presets=True)
+        replies = []
+        handler.respond = lambda code, data: replies.append((code, data))
+        handler.do_POST()
+        self.assertEqual(replies[0][0], 200)
+        self.assertEqual(wire.commands, ['STATUS', 'STOP'])
+        body = json.dumps({'action': 'trim_close'}).encode()
+        handler.headers['Content-Length'] = str(len(body))
+        handler.rfile = io.BytesIO(body)
+        handler.do_POST()
+        self.assertEqual(replies[-1][0], 409)
+        self.assertEqual(wire.commands, ['STATUS', 'STOP'])
+
+    def test_fresh_setup_rejects_moves_but_stop_works(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.setup_reset = True
+        handler = Handler.__new__(Handler)
+        handler.path = '/move'
+        handler.server = SimpleNamespace(control=control, server_port=8892)
+        replies = []
+        handler.respond = lambda code, data: replies.append((code, data))
+        for action in ('trim_close', 'cycle45', 'bin1', 'left', 'save_closed', 'stop'):
+            body = json.dumps({'action': action}).encode()
+            handler.headers = {'Content-Length': str(len(body))}
+            handler.rfile = io.BytesIO(body)
+            handler.do_POST()
+            self.assertEqual(replies[-1][0], 200 if action == 'stop' else 409)
+        self.assertEqual(wire.commands, ['STATUS', 'STOP'])

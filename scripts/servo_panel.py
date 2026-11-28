@@ -19,6 +19,8 @@ LID_CYCLES = {'cycle30': ('L30', 1333), 'cycle45': ('L45', 1500), 'cycle90': ('L
 LID_ANGLES_CAPS = 'BTU_SERVO_LID angles=30,45,90 close_us=1000 pulses_us=1333,1500,2000'
 LID_CYCLES.update(SMALL_LID_CYCLES)
 LID_RETURN = ('CLOSE', 1000)
+CALIBRATION_ACTIONS = ('trim_close', 'trim_open', 'save_closed')
+PULSE_CAPS = 'BTU_SERVO_PULSE min_us=500 max_us=2000'
 LID_OPEN_WAIT_SECONDS = 1.5
 # Longer bounded return trial; same pulse target, not angle calibration.
 # Remains below the firmware watchdog (5 s), including serial ACK allowance.
@@ -27,8 +29,22 @@ LID_RETURN_WAIT_SECONDS = 3.5
 
 
 class ServoControl:
-    def __init__(self, connection):
+    def __init__(self, connection, calibration_path=None):
         self.connection = connection
+        self.calibration_path = calibration_path
+        self.close_us = 1000
+        self.calibrated = False
+        self.pulse_targets = False
+        self.setup_reset = False
+        if calibration_path and calibration_path.exists():
+            profile = json.loads(calibration_path.read_text(encoding='utf-8'))
+            value = profile.get('close_us')
+            if type(value) is not int or not 500 <= value <= 1500:
+                raise ValueError('Kayıtlı kapalı hedef geçersiz.')
+            self.close_us = value
+            self.calibrated = True
+        self.trim_us = self.close_us
+        self.trim_valid = False
         self.lock = threading.Lock()
         self.cancel = threading.Event()
         self.last = 'Henüz hareket komutu gönderilmedi.'
@@ -82,7 +98,7 @@ class ServoControl:
             self.reconnect()
 
     def act(self, action):
-        if action not in (*TARGETS, *LID_CYCLES, 'stop'):
+        if action not in (*TARGETS, *LID_CYCLES, *CALIBRATION_ACTIONS, 'stop'):
             raise ValueError('Geçersiz hareket.')
         if action == 'stop':
             self.cancel.set()
@@ -97,17 +113,48 @@ class ServoControl:
                 self.last = 'Kontrol sinyali kapalı. Adaptör beslemesi devam eder.'
                 self.phase = 'stopped'
                 return self.last
+            if action == 'save_closed':
+                if not self.pulse_targets or not self.trim_valid:
+                    raise ValueError('Önce ince ayar düğmesiyle bir hedef dene ve kapalı olduğunu gözle doğrula.')
+                if self.calibration_path:
+                    self.calibration_path.parent.mkdir(parents=True, exist_ok=True)
+                    temporary = self.calibration_path.with_suffix('.tmp')
+                    temporary.write_text(json.dumps({'close_us': self.trim_us}), encoding='utf-8')
+                    temporary.replace(self.calibration_path)
+                self.close_us = self.trim_us
+                self.calibrated = True
+                self.last = f'Kapalı hedef {self.close_us} µs olarak kaydedildi; kaydetme hareket göndermez.'
+                return self.last
+            if action in ('trim_close', 'trim_open'):
+                if not self.pulse_targets:
+                    raise ValueError('İnce ayar için kart yazılımı güncellenmeli.')
+                candidate = self.trim_us + (-25 if action == 'trim_close' else 25)
+                if not 500 <= candidate <= 1500:
+                    raise ValueError('İnce ayar sınırına ulaşıldı; hareket gönderilmedi.')
+            if self.calibrated and action in LID_CYCLES:
+                target = self.close_us + LID_CYCLES[action][1] - 1000
+                if not 500 <= target <= 2000:
+                    raise ValueError('Seçilen açı kayıtlı hedefle komut aralığının dışında; hareket gönderilmedi.')
+            self.trim_valid = False
             self.cancel.clear()
             primary_error = None
             try:
                 self.ensure_ready()
-                if action not in ('close', 'open') and action not in BIN_TARGETS and action not in LID_CYCLES:
+                if action not in ('close', 'open') and action not in BIN_TARGETS and action not in LID_CYCLES and action not in CALIBRATION_ACTIONS:
                     self.exchange('ARM', armed=True, pulse=1500)
                 if not self.cancel.is_set():
-                    if action in LID_CYCLES:
+                    if action in ('trim_close', 'trim_open'):
+                        self.phase = 'adjusting'
+                        self.exchange(f'P{candidate}', armed=True, pulse=candidate)
+                        self.trim_us = candidate
+                        self.cancel.wait(0.35)
+                    elif action in LID_CYCLES:
                         # User starts with the lid already closed. Do not issue an
                         # extra initial CLOSE (or ARM/centre) before the opening.
                         command, pulse = LID_CYCLES[action]
+                        if self.calibrated:
+                            pulse = self.close_us + pulse - 1000
+                            command = f'P{pulse}'
                         self.phase = 'opening'
                         self.exchange(command, armed=True, pulse=pulse)
                         self.phase = 'waiting'
@@ -115,10 +162,16 @@ class ServoControl:
                         if not self.cancel.is_set():
                             self.phase = 'returning'
                             command, pulse = LID_RETURN
+                            if self.calibrated:
+                                pulse = self.close_us
+                                command = f'P{pulse}'
                             self.exchange(command, armed=True, pulse=pulse)
                             self.cancel.wait(LID_RETURN_WAIT_SECONDS)
                     else:
                         command, pulse = TARGETS[action]
+                        if self.calibrated and action in ('close', 'open'):
+                            pulse = self.close_us + (500 if action == 'open' else 0)
+                            command = f'P{pulse}'
                         self.exchange(command, armed=True, pulse=pulse)
                         self.cancel.wait(0.8)
             except Exception as exc:
@@ -134,10 +187,13 @@ class ServoControl:
                     if primary_error:
                         raise RuntimeError(f'{primary_error} Ayrıca durdurma onayı da alınamadı.') from primary_error
                     raise stop_error
+            self.trim_valid = action in ('trim_close', 'trim_open') and not self.cancel.is_set()
             self.phase = 'stopped' if self.cancel.is_set() else 'complete'
             self.last = ('Çevrim durduruldu; kontrol sinyali kapalı.' if self.cancel.is_set() else
                          'Açılma ve ters yönde başlangıca dönüş komutları onaylandı. Gerçek kapalı konumu gözle kontrol et.' if action in LID_CYCLES else
                          'Kısa komut tamamlandı; kontrol sinyali kapalı. Hareketi gözle kontrol et.')
+            if self.trim_valid:
+                self.last = f'İnce ayar hedefi {self.trim_us} µs. Kapak tamamen kapandıysa Bu konumu kapalı kaydet düğmesine bas.'
             return self.last
         finally:
             self.lock.release()
@@ -159,6 +215,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == '/health':
             return self.respond(200, {'service': 'btu-servo', 'project_root': str(ROOT),
                                      'serial_port': self.server.serial_port,
+                                     'setup_reset': self.server.control.setup_reset,
                                      'lid_presets': self.server.lid_presets,
                                      'lid_cycles': self.server.lid_cycles,
                                      'lid_cycle_version': 2,
@@ -169,7 +226,12 @@ class Handler(BaseHTTPRequestHandler):
                                      'lid_open_wait_seconds': LID_OPEN_WAIT_SECONDS,
                                      'lid_return_wait_seconds': LID_RETURN_WAIT_SECONDS,
                                      'lid_nominal_degrees': 45,
-                                     'lid_close_us': 1000, 'lid_open_us': 1500,
+                                     'lid_close_us': self.server.control.close_us,
+                                     'lid_open_us': self.server.control.close_us + 500,
+                                     'lid_calibrated': self.server.control.calibrated,
+                                     'lid_trim_us': self.server.control.trim_us,
+                                     'lid_trim_valid': self.server.control.trim_valid,
+                                     'pulse_targets': self.server.control.pulse_targets,
                                      'bin_presets': self.server.bin_presets,
                                      'last': self.server.control.last})
         self.respond(404, {'error': 'Adres bulunamadı.'})
@@ -185,11 +247,15 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= 128:
                 raise ValueError()
             body = json.loads(self.rfile.read(length))
-            if not isinstance(body, dict) or body.get('action') not in (*TARGETS, *LID_CYCLES, 'stop'):
+            if not isinstance(body, dict) or body.get('action') not in (*TARGETS, *LID_CYCLES, *CALIBRATION_ACTIONS, 'stop'):
                 raise ValueError()
         except (ValueError, TypeError):
             return self.respond(400, {'error': 'Geçersiz hareket.'})
         try:
+            if self.server.control.setup_reset and body['action'] != 'stop':
+                return self.respond(409, {'error': 'Ayara baştan başlandı. Hareket düğmeleri kapalı; önce fiziksel başlangıç doğrulanacak.'})
+            if (body['action'] in CALIBRATION_ACTIONS or (self.server.control.calibrated and body['action'] in (*LID_CYCLES, 'close', 'open'))) and not self.server.control.pulse_targets:
+                return self.respond(409, {'error': 'Kayıtlı kapalı hedef/ince ayar için kart yazılımı güncellenmeli.'})
             if body['action'] in SMALL_LID_CYCLES and not self.server.lid_small_steps:
                 return self.respond(409, {'error': '10/20/40 derece hedefleri için kart yazılımı güncellenmeli.'})
             if body['action'] in LID_CYCLES and not self.server.lid_cycles:
@@ -235,7 +301,11 @@ def main():
     try:
         connection.open()
         time.sleep(0.5)
-        control = ServoControl(connection)
+        control = ServoControl(connection, ROOT / 'data/servo-lid-calibration.json')
+        # Both trim directions increased opening in the reported mounted test.
+        # Keep the fresh setup passive until direction/holding is established.
+        control.setup_reset = True
+        control.last = 'Ayara baştan başlandı. Hareket düğmeleri kapalı; Durdur kullanılabilir.'
         try:
             control.exchange('CAPS', armed=False,
                              expected='BTU_SERVO_CAPS lid_presets=1 close_us=1000 open_us=2000')
@@ -258,6 +328,11 @@ def main():
             lid_small_steps = True
         except RuntimeError:
             lid_small_steps = False
+        try:
+            control.exchange('PULSE_CAPS', armed=False, expected=PULSE_CAPS)
+            control.pulse_targets = True
+        except RuntimeError:
+            control.pulse_targets = False
         server = ThreadingHTTPServer(('127.0.0.1', args.port), Handler)
         server.serial_port = args.serial
         server.control = control

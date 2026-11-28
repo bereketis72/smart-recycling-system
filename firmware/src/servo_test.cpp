@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <cstring>
+#include <cstdlib>
 
 // Unloaded single-servo bench test. External 5V supply, common ground.
 // No PWM until an explicit command; 5-second command timeout.
@@ -37,7 +38,7 @@ void report() {
 }
 
 void writePulse(int us) {
-  pulseUs = constrain(us, 1000, 2000);
+  pulseUs = constrain(us, 500, 2000);
   ledcWrite(CHANNEL, uint32_t(pulseUs) * 65535 / 20000);
   lastCommand = millis();
   report();
@@ -69,6 +70,26 @@ void handleCommand() {
   }
   if (!strcmp(command, "LID_STEPS")) {
     Serial.println("BTU_SERVO_STEPS angles=10,20,30,40 close_us=1000 pulses_us=1111,1222,1333,1444");
+    return;
+  }
+  if (!strcmp(command, "PULSE_CAPS")) {
+    Serial.println("BTU_SERVO_PULSE min_us=500 max_us=2000");
+    return;
+  }
+  if (command[0] == 'P') {
+    // Strict absolute target; no automatic sweep or relative motion.
+    const char* digits = command + 1;
+    bool numeric = *digits != 0;
+    for (const char* p = digits; *p; ++p) {
+      if (*p < '0' || *p > '9') numeric = false;
+    }
+    long target = numeric ? strtol(digits, nullptr, 10) : 0;
+    if (target < 500 || target > 2000) {
+      Serial.println("ERR pulse range");
+      return;
+    }
+    if (!enablePwm()) return;
+    writePulse(int(target));
     return;
   }
   const int lidAngles[] = {10, 20, 30, 40, 45, 90};

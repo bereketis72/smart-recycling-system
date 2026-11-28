@@ -1,5 +1,7 @@
 # Tek servo kontrolü ve beş kutu konumu
 
+**Güncel durum — 28 Kasım:** Kullanıcı başarısız montaj denemeleri sonrası ayara baştan başlanmasını istedi. Panel pasif başlangıç modunda (`setup_reset=true`); hareket ve kayıt istekleri HTTP409 ile reddedilir, yalnız STOP kullanılabilir. İnce ayar ve çevrim bölümleri uygulamanın teknik/tarihsel açıklamasıdır; şu anda etkin veya fiziksel olarak başarılı sayılmaz. Yön/konum ve yük altında davranış yeniden doğrulanmalıdır.
+
 Bu araç, USB üzerinden kontrol ESP32'sine bağlı **tek SG90 veya MG995** ile masa denemesi yapar. Kamera kontrolü ve nihai otomatik ayırma çevriminden ayrıdır. Aynı pin üzerinden iki servoyu bağımsız sürmez.
 
 ## Bağlantı ve başlatma
@@ -25,9 +27,17 @@ PC çalışma ortamı için [kurulum rehberi](KURULUM.md) geçerlidir: Python 3.
 
 Başlatıcı tek CP2102 aygıtını seçer. Birden çok/yoksa tahmin etmez; doğru portu örneğin `SERVO_KONTROL.cmd -SerialPort COM8` ile açıkça seçebilirsin. Port numarası bilgisayara göre değişebilir.
 
+## Gerçek kapalı konumun ince ayarı
+
+Video incelemesinde geri dönüşün başlangıç konumuna ulaşmadığı görüldüğü için yeni ana bölüm kapalı hedefin elle gözlenerek ayarlanmasıdır. **Biraz daha kapat** hedefi25µs azaltır, **Biraz geri aç**25µs artırır; her basış tek komut ve0,35s sonrasında STOP gönderir. Otomatik tarama veya düğmeyi basılı tutunca tekrar yoktur. İlk aday mevcut1000µs hedeftir;500–1500µs aday sınırı fiziksel güvenli hareketin garantisi değildir. Kol durur/mekanizma zorlanırsa ilerletme.
+
+**Bu konumu kapalı kaydet**, son başarılı ince ayar hedefini kullanıcının gözle kapalı olduğunu doğrulaması üzerine kaydeder; hareket komutu göndermez. Kayıt yerel `data/servo-lid-calibration.json` içinde atomik olarak korunur, GitHub'a dahil edilmez. Başka hareket veya komut hatası sonrası eski aday doğrudan kaydedilemez. Panel açılışta bu kaydı okur, motoru hareket ettirmez. Bozuk kayıt başlangıçta reddedilir.
+
+Kayıt sonrası açılma hedefleri kapalı hedefe göre kaydırılır:10/20/30/40/45/90 için111/222/333/444/500/1000µs eklenir; dönüş tam kayıtlı hedefedir.500–2000µs komut sınırı aşılırsa çevrim hareket başlamadan reddedilir. Bunlar yaklaşık motor hedefleridir; kapak açısı veya yük altında kapalı tutma garantisi değildir. Çevrim sonu PWM kapanır. İnce ayar firmware PULSE_CAPS desteği ister; destek yoksa yeni istekler reddedilir. STOP destek sorgusundan bağımsız kullanılabilir.
+
 ## Kapak aç ve geri kapat
 
-Ana ekranda **10°,20°,30°,40° aç → geri dön** düğmeleri vardır;45° ve90° diğer açılar ayrıntısındadır. Kapak zaten kapalı konumdayken başlatılır. Baştaki ek CLOSE kaldırıldı: seçilen L10/L20/L30/L40 (1111/1222/1333/1444 µs) → 1,5 s bekleme → CLOSE (1000 µs) → 3,5 s dönüş süresi → STOP. ARM/merkez ara hareketi yoktur. Açılma süresi ilk bekleme aralığının içindedir; açık konuma ulaşıldığı sensörle ölçülmez. 45° ve90° seçenekleri diğer açılar ayrıntısında aynı sırayla çalışır (1500/2000 µs).
+İnce ayar bölümünün altında **10°,20°,30°,40° aç → geri dön** düğmeleri vardır;45° ve90° diğer açılar ayrıntısındadır. Kapak zaten kapalı konumdayken başlatılır. Baştaki ek CLOSE kaldırıldı: seçilen L10/L20/L30/L40 (1111/1222/1333/1444 µs) → 1,5 s bekleme → CLOSE (1000 µs) → 3,5 s dönüş süresi → STOP. ARM/merkez ara hareketi yoktur. Açılma süresi ilk bekleme aralığının içindedir; açık konuma ulaşıldığı sensörle ölçülmez. 45° ve90° seçenekleri diğer açılar ayrıntısında aynı sırayla çalışır (1500/2000 µs).
 
 Ekran açılma, bekleme ve başlangıca dönüş komut aşamalarını pasif `/health` üzerinden gösterir. Yeni çevrim için hem firmware LID_ANGLES desteği hem panel çevrim sürümü 2 gerekir. Durdur beklemeyi keser ve henüz gönderilmemiş dönüşü iptal eder. İletişim hatasından sonra hareket otomatik tekrarlanmaz, STOP denenir; güç kesilmez.
 
@@ -87,10 +97,20 @@ Beyaz kolun da başlangıca dönemediği bildirildi. Sinyalin erken kesilmesi ol
 
 ### 10°/20°/30°/40° seçenekleri
 
-Dört ayrı düğme doğrudan seçilen hedefe gider,1,5s sonra mevcut CLOSE1000µs hedefine döner,3,5s sonra STOP gönderir. Arka arkaya otomatik dört hareket yapılmaz.10/20/40 seçenekleri pasif LID_STEPS yanıtı doğrulanmadan etkinleşmez; eski firmware desteklemediği istekte HTTP409 döner. Eski LID_ANGLES ve45/90 komutları korunur. İlk kapatma/ARM ara hareketi eklenmedi.
+Dört ayrı düğme doğrudan seçilen hedefe gider,1,5s sonra kayıtlı kapalı hedefe (kayıt öncesi1000µs) döner,3,5s sonra STOP gönderir. Arka arkaya otomatik dört hareket yapılmaz.10/20/40 seçenekleri pasif LID_STEPS yanıtı doğrulanmadan etkinleşmez; eski firmware desteklemediği istekte HTTP409 döner. Eski LID_ANGLES ve45/90 komutları korunur. İlk kapatma/ARM ara hareketi eklenmedi.
 
 Bu sayılar1000µs/90° başlangıç modelinden türetilmiş nominal motor hedefleridir. Mevcut gerçek montajın kapak açısı değildir;90° açılıp45° geri gelme sorununun çözüldüğünü göstermez.28sahte seri test,JSsözdizimi ve servo firmware derlemesi geçti. Fiziksel açı ve tam kapanma sonucu ayrıca gözlenmelidir.
 
 Yeni uygulama kontrol kartına yazılıp flash hash doğrulandı. Panelin pasif LID_STEPS sorgusu ve HTTPhealth küçük hedef desteğini doğruladı; dört düğme HTTP200sayfasında mevcut. Bu doğrulamada hareket komutu gönderilmedi.
 
 Yeni görsel gözlemde açılmadan sonra kol ters yönde bir miktar dönüyor, ancak çevrim öncesindeki kol konumuna ulaşmıyor ve kapakta aralık kalıyor. Dolayısıyla eksik fiziksel geri dönüş var; yalnız komut onayı yeterli değil. İstenen sonuç önceki kapalı konuma dönmek. CLOSE1000µs mevcut yazılım referansıdır; gerçek başlangıç ölçümü veya yük altında bu konuma ulaşma doğrulaması değildir. Hedef uyumsuzluğu ile yük/servo konum tepkisi henüz ayrıştırılmadı; bu incelemede yeni hareket veya hedef değişimi yapılmadı.
+
+
+### İnce ayar denemesinin sonucu
+
+İlkP975/STOP komutundan sonra daha fazla açılma bildirildi. Ardından önceki hedefe dönüş içinP1000/STOP gönderildi; kullanıcı bu adımda da daha fazla açıldığını bildirdi. STOP tekrar onaylandı, kapalı konum kaydedilmedi. Dolayısıyla25µs azaltma yönünün bu mekanizmada kapatma olduğu doğrulanmadı ve ince ayar yöntemi fiziksel başarı sayılmıyor. Sonraki hareketten önce motor çalışırken aynı yönde hareket ile sinyal kesildikten sonra yükün kapağı açması ayrılmalıdır. Servo tipi veya kesin arıza bu iki gözlemden çıkarılmadı.
+
+İnce ayar protokolü/persistans/komut iptali/hata sınırları için35sahte seri test geçti. Arayüzde kaydetme öncesi çevrim engeli ve kaydetme sonrası etkinleşme `node tests/servo_calibration_ui.cjs` ile sahte fetch üzerinde doğrulandı. Firmware derlendi ve karta yazılıp hash doğrulandı. Bunlar kapanma kabulü değildir.
+
+
+Baştan başlama isteği sonrası STOP onaylandı, hizmet yeniden başlatılıp health setup_reset=true/idle/kalibrasyonfalse doğrulandı. Hareket düğmeleri arayüzde kapalı; sunucu da kayıt/hareket isteklerini engeller.36sahte seri test ve pasif arayüz testi geçti. Hiçbir kapalı hedef kullanıcıca onaylanıp kaydedilmedi.
