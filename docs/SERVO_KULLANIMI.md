@@ -33,13 +33,13 @@ Video incelemesinde geri dönüşün başlangıç konumuna ulaşmadığı görü
 
 **Bu konumu kapalı kaydet**, son başarılı ince ayar hedefini kullanıcının gözle kapalı olduğunu doğrulaması üzerine kaydeder; hareket komutu göndermez. Kayıt yerel `data/servo-lid-calibration.json` içinde atomik olarak korunur, GitHub'a dahil edilmez. Başka hareket veya komut hatası sonrası eski aday doğrudan kaydedilemez. Panel açılışta bu kaydı okur, motoru hareket ettirmez. Bozuk kayıt başlangıçta reddedilir.
 
-Kayıt sonrası açılma hedefleri kapalı hedefe göre kaydırılır:10/20/30/40/45/90 için111/222/333/444/500/1000µs eklenir; dönüş tam kayıtlı hedefedir.500–2000µs komut sınırı aşılırsa çevrim hareket başlamadan reddedilir. Bunlar yaklaşık motor hedefleridir; kapak açısı veya yük altında kapalı tutma garantisi değildir. Çevrim sonu PWM kapanır. İnce ayar firmware PULSE_CAPS desteği ister; destek yoksa yeni istekler reddedilir. STOP destek sorgusundan bağımsız kullanılabilir.
+Kayıt sonrası açılma hedefleri kapalı hedefe göre kaydırılır:10/20/30/40/45/90 için geçici56/111/167/222/250/500µs eklenir; dönüş tam kayıtlı hedefedir.500–2000µs komut sınırı aşılırsa çevrim hareket başlamadan reddedilir. Bunlar yaklaşık motor hedefleridir; kapak açısı veya yük altında kapalı tutma garantisi değildir. Çevrim sonu PWM kapanır. İnce ayar firmware PULSE_CAPS desteği ister; destek yoksa yeni istekler reddedilir. STOP destek sorgusundan bağımsız kullanılabilir.
 
 ## Kapak aç ve geri kapat
 
-İnce ayar bölümünün altında **10°,20°,30°,40° aç → geri dön** düğmeleri vardır;45° ve90° diğer açılar ayrıntısındadır. Kapak zaten kapalı konumdayken başlatılır. Baştaki ek CLOSE kaldırıldı: seçilen L10/L20/L30/L40 (1111/1222/1333/1444 µs) → 1,5 s bekleme → CLOSE (1000 µs) → 3,5 s dönüş süresi → STOP. ARM/merkez ara hareketi yoktur. Açılma süresi ilk bekleme aralığının içindedir; açık konuma ulaşıldığı sensörle ölçülmez. 45° ve90° seçenekleri diğer açılar ayrıntısında aynı sırayla çalışır (1500/2000 µs).
+İnce ayar bölümünün altında **10°,20°,30°,40° aç → geri dön** düğmeleri vardır;45° ve90° diğer açılar ayrıntısındadır. Kapak zaten kapalı konumdayken başlatılır. Baştaki ek CLOSE kaldırıldı: seçilen P1056/P1111/P1167/P1222 → 1,5 s bekleme → P1000 (kayıt öncesi1000µs) → 3,5 s dönüş süresi → STOP. ARM/merkez ara hareketi yoktur. Açılma süresi ilk bekleme aralığının içindedir; açık konuma ulaşıldığı sensörle ölçülmez. 45° ve90° seçenekleri diğer açılar ayrıntısında aynı sırayla çalışır (1250/1500 µs; kayıt öncesi).
 
-Ekran açılma, bekleme ve başlangıca dönüş komut aşamalarını pasif `/health` üzerinden gösterir. Yeni çevrim için hem firmware LID_ANGLES desteği hem panel çevrim sürümü 2 gerekir. Durdur beklemeyi keser ve henüz gönderilmemiş dönüşü iptal eder. İletişim hatasından sonra hareket otomatik tekrarlanmaz, STOP denenir; güç kesilmez.
+Ekran açılma, bekleme ve başlangıca dönüş komut aşamalarını pasif `/health` üzerinden gösterir. Yeni çevrim için firmware PULSE_CAPS mutlak hedef desteği ve panel çevrim sürümü3 gerekir; eski LID_ANGLES sorgusu firmware uyumluluğu için korunur. Durdur beklemeyi keser ve henüz gönderilmemiş dönüşü iptal eder. İletişim hatasından sonra hareket otomatik tekrarlanmaz, STOP denenir; güç kesilmez.
 
 1000 µs yazılımdaki mevcut kapalı hedeftir. Fotoğraf veya seri onay gerçek mil konumunu vermez. Bu montajda kapalı referans, gerçek 45° ve ters fiziksel dönüş henüz kalibre edilmedi. Bağlantı geometrisi nedeniyle motor açısı ile kapak açısı aynı olmayabilir. Yazılım sırasının doğrulanması mekanik kapanma kabulü değildir. PWM çevrim sonunda kapanır; yük altında sürekli tutma sağlanmaz.
 
@@ -47,7 +47,7 @@ Ekran açılma, bekleme ve başlangıca dönüş komut aşamalarını pasif `/he
 
 MG995 için **Kutu 1–5** düğmeleri merkeze göre −32°, −16°, 0°, +16°, +32° **nominal hedefleri** temsil eder. Darbeler sırasıyla 1144, 1322, 1500, 1678, 1856 µs. Yaklaşık 16° komşu aralığı başlangıç modelidir; gerçek motor açısı ve kanalın fiziksel kutuya isabeti ölçülerek ayrı kalibre edilmelidir. Düğme numaraları kutu etiketleriyle bire bir adlandırılmıştır; atık sınıfı ataması bu araçta yapılmaz.
 
-SG90 kapak ayrıntısındaki kapalı/açık referansları 1000/1500 µs. Yaklaşık 45° aralık hedeflenir; açı ölçülmeden tam 45° kabul edilmez. Panel açık hedef için mevcut firmware’in doğrudan 1500 µs üreten B3 komutunu kullanır; önce ARM ile başka konuma geçmez. Bu nedenle kapak düğmeleri CAPS ve BIN_CAPS birlikte doğrulanınca açılır. Beş kutu referansı değişmedi. Firmware’in doğrudan OPEN komutu eski 2000 µs referansını korur; panel bu komutu göndermez. Yön veya mekanik montaj motorun fiziksel yerleşimine göre değişebilir.
+SG90 kapak ayrıntısındaki varsayılan kapalı/açık referansları1000/1250µs. Kullanıcının45°seçiminde yaklaşık90° açıldığı gözlemine dayanarak açma hedef farkları geçici olarak yarıya indirildi. Bu ölçülmüş bir kalibrasyon değildir. Panel PULSE_CAPS desteğiyle doğrudan mutlak Phedefleri gönderir; eski firmware Lxx/OPEN komutları ve MG995kutuhedefleri değiştirilmedi. Kapalı hedef kaydedilirse tüm açıklık hedefleri o referansa göre kaydırılır. Kapalı konum ve geri dönüş yönü hâlâ doğrulanmadı.
 
 Çevrim dışındaki tek konum düğmeleri doğrudan hedefe kısa komut gönderip 0,8 saniye sonra STOP ile PWM'yi kapatır. **Bu araç yük altında kapağı/kanalı sürekli tutan nihai kontrol uygulaması değildir.** STOP adaptörün elektriğini kesmez. Firmware ayrıca son komuttan 5 saniye sonra sinyali kapatır; açılışta PWM üretmez.
 
@@ -121,3 +121,10 @@ Baştan başlama isteği sonrası STOP onaylandı, hizmet yeniden başlatılıp 
 Destek yerleştirilip güç geri bağlandıktan sonra, her gözlem arasında beklenerek ayrı P1500,P1600,P1400 hedefleri denendi. Her komut tek hedef ACK sonrası0,2s bekleme ve STOP içerir; hedefe ulaşma/gerçek açı ölçümü değildir. Üçünde de açılma yönünde hareket bildirildi. Doğru kapatma yönü, servo tipi veya arıza nedeni doğrulanmadı; denemeler durdurulup STOP onaylandı. Desteğin gerçek yük aktarımı görsel olarak incelenmelidir. Bu sonuç, eski başarısız ince ayarları başarıya dönüştürmez. Normal hareket/kayıt düğmeleri hâlâ pasif, kapalı hedef kaydedilmedi.
 
 39testlik seri paket ve sonradan eklenen3hedef/APItesti ayrıayrı geçti. Bunlar tek komut/STOP, hata halinde tekrar etmeme, destek sorgusu ve pasif modda normal çevrimleri engellemeyi kontrol eder. Fiziksel kapanma doğrulaması değildir.
+
+
+### Açılma hedefi için geçici ölçek düzeltmesi
+
+45°düğmesinde yaklaşık90°açılma gözlemine göre yalnız açılma farkları yarıya indirildi: varsayılan1000µs kapalı referansta10/20/30/40/45/90seçimleri1056/1111/1167/1222/1250/1500µs. Eski45°hedef1500µs idi. Web mutlak Pkomutları kullanır, firmware legacyLxxhedefleri aynı kaldı; bu eski komutlar yeni web çevrimlerinde kullanılmaz. Panel sürüm3 ve PULSE_CAPS olmadan yeni çevrim etkinleşmez.
+
+Bu bir aday düzeltmedir: tek bir yaklaşık gözlemden doğrusal ölçek varsayılır; mekanik geometri, gerçek motor tipi ve yön sorunu çözülmüş değildir.42sahte seri test ve pasif arayüz testi geçti. Bu değişiklik sırasında motor hareketi gönderilmedi; hareket/kayıt düğmeleri baştanbaşlama modunda kapalı kaldı, açı doğrulaması yapılmadı.

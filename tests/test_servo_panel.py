@@ -152,7 +152,7 @@ class ServoPanelTests(unittest.TestCase):
         self.assertEqual(wire.commands, ['STATUS', 'STOP', 'STOP'])
 
     def test_lid_references_do_not_move_via_center(self):
-        for action, command in [('close', 'CLOSE'), ('open', 'B3')]:
+        for action, command in [('close', 'CLOSE'), ('open', 'P1250')]:
             with self.subTest(action=action):
                 wire = FakeSerial()
                 control = ServoControl(wire)
@@ -163,10 +163,10 @@ class ServoPanelTests(unittest.TestCase):
     def test_unacknowledged_lid_open_is_not_replayed(self):
         wire = FakeSerial()
         control = ServoControl(wire)
-        wire.fail_command = 'B3'
-        with self.assertRaisesRegex(RuntimeError, 'B3'):
+        wire.fail_command = 'P1250'
+        with self.assertRaisesRegex(RuntimeError, 'P1250'):
             control.act('open')
-        self.assertEqual(wire.commands.count('B3'), 1)
+        self.assertEqual(wire.commands.count('P1250'), 1)
         self.assertEqual(wire.commands[-1], 'STOP')
 
     def test_preset_capability_is_checked_without_motion(self):
@@ -210,12 +210,12 @@ class ServoPanelTests(unittest.TestCase):
         original_write = wire.write
         def lose_open(data):
             original_write(data)
-            if data == b'B3\n':
+            if data == b'P1250\n':
                 raise OSError('device disappeared after write')
         wire.write = lose_open
         with self.assertRaises(OSError):
             control.act('open')
-        self.assertEqual(wire.commands.count('B3'), 1)
+        self.assertEqual(wire.commands.count('P1250'), 1)
         self.assertEqual(wire.commands[-1], 'STOP')
         self.assertEqual(wire.open_count, 0)
 
@@ -284,11 +284,11 @@ class ServoPanelTests(unittest.TestCase):
                 waits = []
                 control.cancel.wait = lambda seconds: waits.append(seconds)
                 control.act(action)
-                self.assertEqual(wire.commands, ['STATUS', 'STATUS', command, 'CLOSE', 'STOP'])
+                self.assertEqual(wire.commands, ['STATUS', 'STATUS', command, 'P1000', 'STOP'])
                 self.assertEqual(waits, [1.5, 3.5])
                 self.assertEqual(control.phase, 'complete')
                 self.assertNotIn('ARM', wire.commands)
-                self.assertIn(pulse, (1111, 1222, 1333, 1444, 1500, 2000))
+                self.assertIn(pulse, (1056, 1111, 1167, 1222, 1250, 1500))
 
     def test_cancel_after_open_never_closes_automatically(self):
         wire = FakeSerial()
@@ -300,25 +300,25 @@ class ServoPanelTests(unittest.TestCase):
                 control.cancel.set()
         control.cancel.wait = wait
         control.act('cycle30')
-        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'L30', 'STOP'])
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'P1167', 'STOP'])
 
     def test_failed_open_cycle_stops_without_return_motion_or_retry(self):
         wire = FakeSerial()
         control = ServoControl(wire)
         control.cancel.wait = lambda seconds: None
-        wire.fail_command = 'L30'
+        wire.fail_command = 'P1167'
         with self.assertRaises(RuntimeError):
             control.act('cycle30')
-        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'L30', 'STOP'])
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'P1167', 'STOP'])
 
     def test_failed_return_stops_without_retry(self):
         wire = FakeSerial()
         control = ServoControl(wire)
         control.cancel.wait = lambda seconds: None
-        wire.fail_command = 'CLOSE'
+        wire.fail_command = 'P1000'
         with self.assertRaises(RuntimeError):
             control.act('cycle45')
-        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'L45', 'CLOSE', 'STOP'])
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'P1250', 'P1000', 'STOP'])
         self.assertEqual(control.phase, 'error')
 
     def test_phase_follows_open_wait_and_reverse_return(self):
@@ -339,7 +339,7 @@ class ServoPanelTests(unittest.TestCase):
                 control.cancel.set()
         control.cancel.wait = wait
         control.act('cycle45')
-        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'L45', 'CLOSE', 'STOP'])
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'P1250', 'P1000', 'STOP'])
         self.assertEqual(control.phase, 'stopped')
 
     def test_lid_angle_capabilities_are_passive(self):
@@ -350,7 +350,7 @@ class ServoPanelTests(unittest.TestCase):
 
     def test_small_steps_are_distinct_and_capability_is_passive(self):
         self.assertEqual([LID_CYCLES[f'cycle{n}'][1] for n in (10, 20, 30, 40)],
-                         [1111, 1222, 1333, 1444])
+                         [1056, 1111, 1167, 1222])
         wire = FakeSerial()
         control = ServoControl(wire)
         control.exchange('LID_STEPS', armed=False, expected=LID_STEPS_CAPS)
@@ -407,7 +407,7 @@ class ServoPanelTests(unittest.TestCase):
             self.assertEqual(reopened.close_us, 975)
             self.assertTrue(reopened.calibrated)
             control.act('cycle45')
-            self.assertEqual(wire.commands[-4:], ['STATUS', 'P1475', 'P975', 'STOP'])
+            self.assertEqual(wire.commands[-4:], ['STATUS', 'P1225', 'P975', 'STOP'])
             self.assertFalse(control.trim_valid)
 
     def test_shifted_cycle_out_of_range_never_moves(self):
@@ -415,7 +415,7 @@ class ServoPanelTests(unittest.TestCase):
         control = ServoControl(wire)
         control.pulse_targets = True
         control.calibrated = True
-        control.close_us = 1500
+        control.close_us = 1600
         with self.assertRaises(ValueError):
             control.act('cycle90')
         self.assertEqual(wire.commands, ['STATUS'])

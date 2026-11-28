@@ -7,18 +7,22 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# The installed B3 command goes directly to 1500 us without ARM.
-# Together with CLOSE=1000 us this is the nominal 45-degree lid range.
+# Provisional opening correction from the user's ~90-degree observation for
+# the old 45-degree button. This is not a measured angle calibration.
+LID_US_PER_DEGREE = 1000 / 180
 TARGETS = {'left': ('LEFT', 1400), 'center': ('CENTER', 1500), 'right': ('RIGHT', 1600),
-           'close': ('CLOSE', 1000), 'open': ('B3', 1500)}
+           'close': ('CLOSE', 1000), 'open': ('P1250', 1250)}
 BIN_TARGETS = {f'bin{i}': (f'B{i}', pulse) for i, pulse in enumerate((1144, 1322, 1500, 1678, 1856), 1)}
 TARGETS.update(BIN_TARGETS)
-SMALL_LID_CYCLES = {'cycle10': ('L10', 1111), 'cycle20': ('L20', 1222), 'cycle40': ('L40', 1444)}
+LID_CYCLES = {f'cycle{degree}': (f'P{1000 + round(degree * LID_US_PER_DEGREE)}',
+                                1000 + round(degree * LID_US_PER_DEGREE))
+              for degree in (10, 20, 30, 40, 45, 90)}
+SMALL_LID_CYCLES = {action: LID_CYCLES[action] for action in ('cycle10', 'cycle20', 'cycle40')}
+# Legacy firmware capability responses stay unchanged. Web cycles now require
+# PULSE_CAPS and send explicit P targets instead of legacy Lxx commands.
 LID_STEPS_CAPS = 'BTU_SERVO_STEPS angles=10,20,30,40 close_us=1000 pulses_us=1111,1222,1333,1444'
-LID_CYCLES = {'cycle30': ('L30', 1333), 'cycle45': ('L45', 1500), 'cycle90': ('L90', 2000)}
 LID_ANGLES_CAPS = 'BTU_SERVO_LID angles=30,45,90 close_us=1000 pulses_us=1333,1500,2000'
-LID_CYCLES.update(SMALL_LID_CYCLES)
-LID_RETURN = ('CLOSE', 1000)
+LID_RETURN = ('P1000', 1000)
 CALIBRATION_ACTIONS = ('trim_close', 'trim_open', 'save_closed')
 DIAGNOSTIC_ACTIONS = {'probe_center': (1500, 0.2), 'probe_upper': (1600, 0.2), 'probe_lower': (1400, 0.2)}
 PULSE_CAPS = 'BTU_SERVO_PULSE min_us=500 max_us=2000'
@@ -178,7 +182,7 @@ class ServoControl:
                     else:
                         command, pulse = TARGETS[action]
                         if self.calibrated and action in ('close', 'open'):
-                            pulse = self.close_us + (500 if action == 'open' else 0)
+                            pulse = self.close_us + (250 if action == 'open' else 0)
                             command = f'P{pulse}'
                         self.exchange(command, armed=True, pulse=pulse)
                         self.cancel.wait(0.8)
@@ -228,7 +232,7 @@ class Handler(BaseHTTPRequestHandler):
                                      'setup_reset': self.server.control.setup_reset,
                                      'lid_presets': self.server.lid_presets,
                                      'lid_cycles': self.server.lid_cycles,
-                                     'lid_cycle_version': 2,
+                                     'lid_cycle_version': 3,
                                      'lid_cycle_initial_move': False,
                                      'phase': self.server.control.phase,
                                      'lid_small_steps': self.server.lid_small_steps,
@@ -236,8 +240,10 @@ class Handler(BaseHTTPRequestHandler):
                                      'lid_open_wait_seconds': LID_OPEN_WAIT_SECONDS,
                                      'lid_return_wait_seconds': LID_RETURN_WAIT_SECONDS,
                                      'lid_nominal_degrees': 45,
+                                     'lid_us_per_degree': LID_US_PER_DEGREE,
+                                     'lid_angle_calibrated': False,
                                      'lid_close_us': self.server.control.close_us,
-                                     'lid_open_us': self.server.control.close_us + 500,
+                                     'lid_open_us': self.server.control.close_us + 250,
                                      'lid_calibrated': self.server.control.calibrated,
                                      'lid_trim_us': self.server.control.trim_us,
                                      'lid_trim_valid': self.server.control.trim_valid,
@@ -264,7 +270,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if self.server.control.setup_reset and body['action'] not in ('stop', *DIAGNOSTIC_ACTIONS):
                 return self.respond(409, {'error': 'Ayara baştan başlandı. Hareket düğmeleri kapalı; önce fiziksel başlangıç doğrulanacak.'})
-            if (body['action'] in (*CALIBRATION_ACTIONS, *DIAGNOSTIC_ACTIONS) or (self.server.control.calibrated and body['action'] in (*LID_CYCLES, 'close', 'open'))) and not self.server.control.pulse_targets:
+            if (body['action'] in (*CALIBRATION_ACTIONS, *DIAGNOSTIC_ACTIONS, *LID_CYCLES, 'open') or (self.server.control.calibrated and body['action'] in (*LID_CYCLES, 'close', 'open'))) and not self.server.control.pulse_targets:
                 return self.respond(409, {'error': 'Kayıtlı kapalı hedef/ince ayar için kart yazılımı güncellenmeli.'})
             if body['action'] in SMALL_LID_CYCLES and not self.server.lid_small_steps:
                 return self.respond(409, {'error': '10/20/40 derece hedefleri için kart yazılımı güncellenmeli.'})
