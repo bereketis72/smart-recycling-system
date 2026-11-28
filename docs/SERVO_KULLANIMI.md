@@ -128,3 +128,5 @@ Destek yerleştirilip güç geri bağlandıktan sonra, her gözlem arasında bek
 45°düğmesinde yaklaşık90°açılma gözlemine göre yalnız açılma farkları yarıya indirildi: varsayılan1000µs kapalı referansta10/20/30/40/45/90seçimleri1056/1111/1167/1222/1250/1500µs. Eski45°hedef1500µs idi. Web mutlak Pkomutları kullanır, firmware legacyLxxhedefleri aynı kaldı; bu eski komutlar yeni web çevrimlerinde kullanılmaz. Panel sürüm3 ve PULSE_CAPS olmadan yeni çevrim etkinleşmez.
 
 Bu bir aday düzeltmedir: tek bir yaklaşık gözlemden doğrusal ölçek varsayılır; mekanik geometri, gerçek motor tipi ve yön sorunu çözülmüş değildir.42sahte seri test ve pasif arayüz testi geçti. Bu değişiklik sırasında motor hareketi gönderilmedi; hareket/kayıt düğmeleri baştanbaşlama modunda kapalı kaldı, açı doğrulaması yapılmadı.
+
+Son yeniden başlatma kontrolünde USB kontrol kartı görünmediği için panel açılamadı. Bu nedenle ölçek değişikliği dosyalarda ve depoda hazır olsa da çalışan panel/gerçek açı doğrulaması yapılmadı. Kart geri geldiğinde pasif panel yeniden başlatılmalıdır; hareket otomatik tekrarlanmaz.
