@@ -76,3 +76,5 @@ Testler sahte seri bağlantıyla protokol, komut sınırları, doğrudan hedef s
 ### 28 Kasım 2026 başlangıca dönüş güncellemesi
 
 Ana ekran 45° açma ve ters yönde başlangıca dönüş için sadeleştirildi; baştaki ek kapatma kaldırıldı. Sahte seri testleri doğrudan açılma–dönüş sırasını, aşamaları, iptali ve dönüş hatasında tekrar yapılmamasını doğrular. Bu güncelleme sırasında fiziksel hareket veya açı kalibrasyonu yapılmadı.
+
+Son fiziksel denemede yaklaşık90° açılma ve yalnız45° geri dönüş bildirildi; tam kapanma sağlanmadı. L45/CLOSE/STOP seri onayları alınması fiziksel dönüşü doğrulamıyor. Mevcut1500/1000µs hedefleri bu montajın kalibrasyonu değildir; kol hareketi ile kapak hareketi ayrı incelenmeli. Yeni sayısal hedef veya mekanik kabul sonucu çıkarılmadı.
