@@ -1,6 +1,6 @@
 # Tek servo kontrolü ve beş kutu konumu
 
-**Güncel durum — 28 Kasım:** Kullanıcı başarısız montaj denemeleri sonrası ayara baştan başlanmasını istedi. Panel pasif başlangıç modunda (`setup_reset=true`); hareket ve kayıt istekleri HTTP409 ile reddedilir, yalnız STOP kullanılabilir. İnce ayar ve çevrim bölümleri uygulamanın teknik/tarihsel açıklamasıdır; şu anda etkin veya fiziksel olarak başarılı sayılmaz. Yön/konum ve yük altında davranış yeniden doğrulanmalıdır.
+**Güncel durum — 28 Kasım:** Kullanıcı başarısız montaj denemeleri sonrası ayara baştan başlanmasını istedi. Panel pasif başlangıç modunda (`setup_reset=true`); hareket ve kayıt istekleri HTTP409 ile reddedilir, kullanıcı ekranında yalnız STOP kullanılabilir. Destekli tanılama için ayrı1500/1600/1400µs tek hedef istekleri istisnadır; normal çevrimler açılmaz. İnce ayar ve çevrim bölümleri uygulamanın teknik/tarihsel açıklamasıdır; şu anda etkin veya fiziksel olarak başarılı sayılmaz. Yön/konum ve yük altında davranış yeniden doğrulanmalıdır.
 
 Bu araç, USB üzerinden kontrol ESP32'sine bağlı **tek SG90 veya MG995** ile masa denemesi yapar. Kamera kontrolü ve nihai otomatik ayırma çevriminden ayrıdır. Aynı pin üzerinden iki servoyu bağımsız sürmez.
 
@@ -114,3 +114,10 @@ Yeni görsel gözlemde açılmadan sonra kol ters yönde bir miktar dönüyor, a
 
 
 Baştan başlama isteği sonrası STOP onaylandı, hizmet yeniden başlatılıp health setup_reset=true/idle/kalibrasyonfalse doğrulandı. Hareket düğmeleri arayüzde kapalı; sunucu da kayıt/hareket isteklerini engeller.36sahte seri test ve pasif arayüz testi geçti. Hiçbir kapalı hedef kullanıcıca onaylanıp kaydedilmedi.
+
+
+### Destekli kısa hedef karşılaştırması — sonuç başarısız
+
+Destek yerleştirilip güç geri bağlandıktan sonra, her gözlem arasında beklenerek ayrı P1500,P1600,P1400 hedefleri denendi. Her komut tek hedef ACK sonrası0,2s bekleme ve STOP içerir; hedefe ulaşma/gerçek açı ölçümü değildir. Üçünde de açılma yönünde hareket bildirildi. Doğru kapatma yönü, servo tipi veya arıza nedeni doğrulanmadı; denemeler durdurulup STOP onaylandı. Desteğin gerçek yük aktarımı görsel olarak incelenmelidir. Bu sonuç, eski başarısız ince ayarları başarıya dönüştürmez. Normal hareket/kayıt düğmeleri hâlâ pasif, kapalı hedef kaydedilmedi.
+
+39testlik seri paket ve sonradan eklenen3hedef/APItesti ayrıayrı geçti. Bunlar tek komut/STOP, hata halinde tekrar etmeme, destek sorgusu ve pasif modda normal çevrimleri engellemeyi kontrol eder. Fiziksel kapanma doğrulaması değildir.

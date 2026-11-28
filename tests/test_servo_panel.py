@@ -468,3 +468,70 @@ class ServoPanelTests(unittest.TestCase):
             handler.do_POST()
             self.assertEqual(replies[-1][0], 200 if action == 'stop' else 409)
         self.assertEqual(wire.commands, ['STATUS', 'STOP'])
+
+    def test_supported_center_probe_sends_one_target_and_stop(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.pulse_targets = True
+        waits = []
+        control.cancel.wait = lambda seconds: waits.append(seconds)
+        control.act('probe_center')
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'P1500', 'STOP'])
+        self.assertEqual(waits, [0.2])
+        self.assertFalse(control.calibrated)
+        self.assertFalse(control.trim_valid)
+
+    def test_failed_probe_stops_without_replay(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.pulse_targets = True
+        wire.fail_command = 'P1500'
+        with self.assertRaises(RuntimeError):
+            control.act('probe_center')
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'P1500', 'STOP'])
+
+    def test_probe_needs_verified_target_capability(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        with self.assertRaises(ValueError):
+            control.act('probe_center')
+        self.assertEqual(wire.commands, ['STATUS'])
+
+    def test_probe_is_available_during_passive_setup_without_unlocking_cycles(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.setup_reset = True
+        control.pulse_targets = True
+        control.cancel.wait = lambda seconds: None
+        handler = Handler.__new__(Handler)
+        handler.path = '/move'
+        handler.server = SimpleNamespace(control=control, server_port=8892)
+        replies = []
+        handler.respond = lambda code, data: replies.append((code, data))
+        for action in ('probe_center', 'cycle45'):
+            body = json.dumps({'action': action}).encode()
+            handler.headers = {'Content-Length': str(len(body))}
+            handler.rfile = io.BytesIO(body)
+            handler.do_POST()
+            self.assertEqual(replies[-1][0], 200 if action == 'probe_center' else 409)
+        self.assertTrue(control.setup_reset)
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'P1500', 'STOP'])
+
+    def test_upper_probe_uses_one_distinct_target_then_stop(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.pulse_targets = True
+        control.cancel.wait = lambda seconds: self.assertEqual(seconds, 0.2)
+        control.act('probe_upper')
+        self.assertEqual(wire.commands, ['STATUS', 'STATUS', 'P1600', 'STOP'])
+        self.assertFalse(control.calibrated)
+
+    def test_lower_probe_uses_decreasing_target_then_stop(self):
+        wire = FakeSerial()
+        control = ServoControl(wire)
+        control.pulse_targets = True
+        control.cancel.wait = lambda seconds: self.assertEqual(seconds, 0.2)
+        control.act('probe_upper')
+        control.act('probe_lower')
+        self.assertEqual(wire.commands[-3:], ['STATUS', 'P1400', 'STOP'])
+        self.assertFalse(control.trim_valid)

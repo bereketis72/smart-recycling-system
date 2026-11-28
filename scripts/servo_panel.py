@@ -20,6 +20,7 @@ LID_ANGLES_CAPS = 'BTU_SERVO_LID angles=30,45,90 close_us=1000 pulses_us=1333,15
 LID_CYCLES.update(SMALL_LID_CYCLES)
 LID_RETURN = ('CLOSE', 1000)
 CALIBRATION_ACTIONS = ('trim_close', 'trim_open', 'save_closed')
+DIAGNOSTIC_ACTIONS = {'probe_center': (1500, 0.2), 'probe_upper': (1600, 0.2), 'probe_lower': (1400, 0.2)}
 PULSE_CAPS = 'BTU_SERVO_PULSE min_us=500 max_us=2000'
 LID_OPEN_WAIT_SECONDS = 1.5
 # Longer bounded return trial; same pulse target, not angle calibration.
@@ -98,7 +99,7 @@ class ServoControl:
             self.reconnect()
 
     def act(self, action):
-        if action not in (*TARGETS, *LID_CYCLES, *CALIBRATION_ACTIONS, 'stop'):
+        if action not in (*TARGETS, *LID_CYCLES, *CALIBRATION_ACTIONS, *DIAGNOSTIC_ACTIONS, 'stop'):
             raise ValueError('Geçersiz hareket.')
         if action == 'stop':
             self.cancel.set()
@@ -125,6 +126,8 @@ class ServoControl:
                 self.calibrated = True
                 self.last = f'Kapalı hedef {self.close_us} µs olarak kaydedildi; kaydetme hareket göndermez.'
                 return self.last
+            if action in DIAGNOSTIC_ACTIONS and not self.pulse_targets:
+                raise ValueError('Kısa tanılama için kart hedef desteği doğrulanmalı.')
             if action in ('trim_close', 'trim_open'):
                 if not self.pulse_targets:
                     raise ValueError('İnce ayar için kart yazılımı güncellenmeli.')
@@ -140,10 +143,15 @@ class ServoControl:
             primary_error = None
             try:
                 self.ensure_ready()
-                if action not in ('close', 'open') and action not in BIN_TARGETS and action not in LID_CYCLES and action not in CALIBRATION_ACTIONS:
+                if action not in ('close', 'open') and action not in BIN_TARGETS and action not in LID_CYCLES and action not in CALIBRATION_ACTIONS and action not in DIAGNOSTIC_ACTIONS:
                     self.exchange('ARM', armed=True, pulse=1500)
                 if not self.cancel.is_set():
-                    if action in ('trim_close', 'trim_open'):
+                    if action in DIAGNOSTIC_ACTIONS:
+                        pulse, duration = DIAGNOSTIC_ACTIONS[action]
+                        self.phase = 'probing'
+                        self.exchange(f'P{pulse}', armed=True, pulse=pulse)
+                        self.cancel.wait(duration)
+                    elif action in ('trim_close', 'trim_open'):
                         self.phase = 'adjusting'
                         self.exchange(f'P{candidate}', armed=True, pulse=candidate)
                         self.trim_us = candidate
@@ -194,6 +202,8 @@ class ServoControl:
                          'Kısa komut tamamlandı; kontrol sinyali kapalı. Hareketi gözle kontrol et.')
             if self.trim_valid:
                 self.last = f'İnce ayar hedefi {self.trim_us} µs. Kapak tamamen kapandıysa Bu konumu kapalı kaydet düğmesine bas.'
+            if action in DIAGNOSTIC_ACTIONS and not self.cancel.is_set():
+                self.last = f'Tek kısa {DIAGNOSTIC_ACTIONS[action][0]} µs hedef komutu ve STOP onaylandı; fiziksel hareket ve ses gözlemi bekleniyor.'
             return self.last
         finally:
             self.lock.release()
@@ -247,14 +257,14 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < length <= 128:
                 raise ValueError()
             body = json.loads(self.rfile.read(length))
-            if not isinstance(body, dict) or body.get('action') not in (*TARGETS, *LID_CYCLES, *CALIBRATION_ACTIONS, 'stop'):
+            if not isinstance(body, dict) or body.get('action') not in (*TARGETS, *LID_CYCLES, *CALIBRATION_ACTIONS, *DIAGNOSTIC_ACTIONS, 'stop'):
                 raise ValueError()
         except (ValueError, TypeError):
             return self.respond(400, {'error': 'Geçersiz hareket.'})
         try:
-            if self.server.control.setup_reset and body['action'] != 'stop':
+            if self.server.control.setup_reset and body['action'] not in ('stop', *DIAGNOSTIC_ACTIONS):
                 return self.respond(409, {'error': 'Ayara baştan başlandı. Hareket düğmeleri kapalı; önce fiziksel başlangıç doğrulanacak.'})
-            if (body['action'] in CALIBRATION_ACTIONS or (self.server.control.calibrated and body['action'] in (*LID_CYCLES, 'close', 'open'))) and not self.server.control.pulse_targets:
+            if (body['action'] in (*CALIBRATION_ACTIONS, *DIAGNOSTIC_ACTIONS) or (self.server.control.calibrated and body['action'] in (*LID_CYCLES, 'close', 'open'))) and not self.server.control.pulse_targets:
                 return self.respond(409, {'error': 'Kayıtlı kapalı hedef/ince ayar için kart yazılımı güncellenmeli.'})
             if body['action'] in SMALL_LID_CYCLES and not self.server.lid_small_steps:
                 return self.respond(409, {'error': '10/20/40 derece hedefleri için kart yazılımı güncellenmeli.'})
