@@ -2,11 +2,9 @@
 
 Bu klasör projenin ana çalışma alanıdır. İlk hazırlık: 4 Ekim 2026.
 
-## Servo kontrolü — 26 Kasım 2026
+## Servo bölümü sıfırlandı — 28 Kasım 2026
 
-`SERVO_KONTROL.cmd` → http://127.0.0.1:8892/ ile tek SG90/MG995 için kısa konum denemeleri yapılabilir. Beş kutu için nominal 16° aralıklı hedefler, kapak için iki referans ve USB bağlantısı toparlanması eklendi. Gerçek açı ve yük kalibrasyonu henüz tamamlanmadı. [Bağlantı, başlatma ve sınırlar](docs/SERVO_KULLANIMI.md).
-
-Hazne alt kapağı ve SG90 için [üç boyutlu montaj taslağı ve sınırları](docs/KAPAK_MONTAJ_TASLAGI.md) hazır; gerçek hazne üzerinde montaj/yük doğrulaması bekliyor.
+Kullanıcının isteğiyle eski servo ekranı, hareket yazılımı, açı ayarları, testler ve montaj görselleri kaldırıldı. Servo bölümüne sıfırdan başlanacak. Ana kontrol yazılımında fiziksel motor sürüşü ve otomatik ayırma kapalıdır. [Sıfırlama durumu](docs/MOTOR_SIFIRLAMA_2026_11_28.md).
 
 ## Güncel durum — 28 Ekim 2026
 

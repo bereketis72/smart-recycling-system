@@ -1,5 +1,7 @@
 # Gömülü yazılım hazırlığı
 
+**28 Kasım 2026 sıfırlama:** Servo sürücüleri, pin/açı sabitleri ve deneme ortamları kaldırıldı. `controller_dry` ve `controller_hardware` fiziksel motor sürmez; otomatik ayırma kapalıdır. `idle_reset` yalnız pasif kimlik bildirir. [Güncel sıfırlama durumu](../docs/MOTOR_SIFIRLAMA_2026_11_28.md). Aşağıdaki durum makinesi satırları projenin mantıksal tasarımıdır; fiziksel hareket uygulaması değildir.
+
 Kontrol ve kamera uygulama kaynakları artık `src/` altında; PlatformIO ortamları `platformio.ini` içinde hazır. Derleme doğrulamasının güncel durumu `docs/HAZIRLIK_DURUMU.md` içinde takip edilir. İlk INT8 model ve C++ model byte dizisi `ml/artifacts` altında hazır; bilgisayarda çıkarım doğrulandı. Malzeme seçimi önceki Btu sohbetinde tamamlandı: kontrol ESP-WROOM-32, kamera ESP32-CAM, servolar MG995 ve SG90. Fiziksel pin karşılaştırması, açı kalibrasyonu ve modelin cihaz uyumluluğu teslimde doğrulanacak. Simülatördeki karar kuralları C++ durum makinesinin referansıdır.
 
 ## Kontrol kartı durum makinesi
@@ -10,7 +12,7 @@ Hatalı sonuç: `VALIDATE → HOLD_GATE_CLOSED → WAIT_CLEAR`. Kamera zaman aş
 
 Uygulama kuralları:
 
-- Açılışta kapak kapalı komutu ve tanımlı başlangıç konumu; gerçek mekanik uygunluğu önce test edilecek.
+- Fiziksel motor çıkışı kaldırıldı; açılışta hareket komutu üretilmez.
 - `millis()` temelli durum süreleri; uzun bloklayan beklemeler yerine her durumun süre sınırı.
 - Ultrasonik okumalarda sınırlı yankı bekleme süresi, ardışık tetikleme ve geçerli okumaların filtrelenmesi.
 - Giriş algısı için ardışık kararlı ölçüm, girişin boşalması için ayrı eşik/histerezis; fiziksel değerler ölçülecek.
@@ -34,13 +36,13 @@ Kod hazırlığı fiziksel kalibrasyonu beklemeyecek. Pinler, açı ve süreler 
 ## Uygulanan modüller
 
 - `shared/control_core.h`: zaman sınırları, olay eşleştirme, kapak öncesi doluluk/tazelik kontrolü, tek bırakma ve giriş boşalma kilidi.
-- `src/controller.cpp`: altı sensörü sırayla okuma, girişte üç kararlı ölçüm, servo PWM, bounded UART, olay ve telemetri üretimi. Açılışta girişin boşalması beklenir.
+- `src/controller.cpp`: altı sensörü sırayla okuma, girişte üç kararlı ölçüm, bounded UART, olay ve telemetri üretimi. Açılışta girişin boşalması beklenir.
 - `shared/telemetry.h`: ayrı FreeRTOS görevinde Wi-Fi/HTTP, sınırlı RAM kuyrukları ve aynı kimlikle yeniden gönderim.
 - `src/camera.cpp`: AI Thinker kamera profili, JPEG capture, RGB dönüşümü/resize/INT8, model operatörleri, aynı istekte önbellekli yanıt ve hata yanıtları.
 - `shared/settings.h`: pin ve kalibrasyon taslakları; ölçülmüş değerler değildir.
 - `tests/`: donanımdan bağımsız gerçek C++ çekirdek ve resize kontrolü.
 
-PlatformIO espressif32 6.12.0, Arduino-ESP32 2.x LEDC API’sini kullanır (`ledcSetup/ledcAttachPin`). Arduino-ESP32 3.x API’sine gelişigüzel taşınmamalıdır. Kitaplık ve model sürümleri sabitlenmiştir. Model arena 2 MiB deneme bütçesidir; ölçülmüş minimum değildir.
+PlatformIO espressif32 6.12.0 ve Arduino-ESP32 2.x sabitlenmiştir. Kitaplık ve model sürümleri sabitlenmiştir. Model arena 2 MiB deneme bütçesidir; ölçülmüş minimum değildir.
 
 ## Derleme doğrulaması — 5 Ekim 2026
 

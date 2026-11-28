@@ -12,15 +12,8 @@ constexpr const char* LABELS[5]={"glass","metal","plastic","paper","other"};
 char frame[513]; size_t used=0; bool discard=false;
 uint32_t lastPing=0; int sensor=0, presentCount=0, clearCount=0;
 bool entryClear=false;
-bool startupComplete=false;uint32_t startupAt=0;
 char modelVersion[81]="unknown";
 
-void servoWrite(int channel,int angle) {
-#if !BTU_DRY_RUN
-  uint32_t pulse=500+uint32_t(constrain(angle,0,180))*2000/180;
-  ledcWrite(channel,pulse*65535/20000);
-#endif
-}
 void uuid(char* out) {
   uint8_t b[16]; esp_fill_random(b,sizeof(b)); b[6]=(b[6]&15)|64; b[8]=(b[8]&63)|128;
   snprintf(out,37,"%02x%02x%02x%02x-%02x%02x-%02x%02x-%02x%02x-%02x%02x%02x%02x%02x%02x",
@@ -28,10 +21,6 @@ void uuid(char* out) {
 }
 void apply() {
   auto a=control.actions;
-  if(a.close) servoWrite(1,GATE_CLOSED);
-  if(a.home) servoWrite(0,HOME_ANGLE);
-  if(a.route) servoWrite(0,ROUTE_ANGLES[control.category]);
-  if(a.open) servoWrite(1,GATE_OPEN);
   if(a.request) {
     JsonDocument request; request["type"]="classify_request"; request["schema_version"]=1; request["event_id"]=control.event;
     serializeJson(request,camera); camera.println();
@@ -116,21 +105,13 @@ void sample(uint32_t now) {
 }
 void setup() {
   Serial.begin(115200); camera.begin(UART_BAUD,SERIAL_8N1,UART_RX,UART_TX);
-  control.settings.calibrated=CALIBRATION_CONFIRMED;
+  // Physical actuation was reset; automatic sorting stays disabled.
+  control.settings.calibrated=false;
   for(int i=0;i<6;i++) { pinMode(TRIG[i],OUTPUT); digitalWrite(TRIG[i],LOW); pinMode(ECHO[i],INPUT); }
-#if !BTU_DRY_RUN
-  ledcSetup(0,50,16); ledcSetup(1,50,16); ledcAttachPin(ROUTE_PIN,0); ledcAttachPin(GATE_PIN,1);
-#endif
   control.state=btu::State::WaitClear;
-  servoWrite(1,GATE_CLOSED);startupAt=millis();
-  Serial.println(BTU_DRY_RUN ? "BTU dry run: motor output disabled" : "BTU hardware: calibration required for release");
+  Serial.println("BTU controller: motion configuration removed; sorting disabled");
   startNetwork();
 }
 void loop() {
-  if(!startupComplete) {
-    // Give the gate its configured closing time before moving the chute on boot.
-    if(millis()-startupAt<control.settings.closeMs) return;
-    servoWrite(0,HOME_ANGLE);startupComplete=true;
-  }
   receive(millis()); control.tick(millis(),entryClear); apply(); sample(millis());
 }
