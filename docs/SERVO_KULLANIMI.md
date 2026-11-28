@@ -92,3 +92,5 @@ Dört ayrı düğme doğrudan seçilen hedefe gider,1,5s sonra mevcut CLOSE1000�
 Bu sayılar1000µs/90° başlangıç modelinden türetilmiş nominal motor hedefleridir. Mevcut gerçek montajın kapak açısı değildir;90° açılıp45° geri gelme sorununun çözüldüğünü göstermez.28sahte seri test,JSsözdizimi ve servo firmware derlemesi geçti. Fiziksel açı ve tam kapanma sonucu ayrıca gözlenmelidir.
 
 Yeni uygulama kontrol kartına yazılıp flash hash doğrulandı. Panelin pasif LID_STEPS sorgusu ve HTTPhealth küçük hedef desteğini doğruladı; dört düğme HTTP200sayfasında mevcut. Bu doğrulamada hareket komutu gönderilmedi.
+
+Yeni görsel gözlemde açılmadan sonra kol ters yönde bir miktar dönüyor, ancak çevrim öncesindeki kol konumuna ulaşmıyor ve kapakta aralık kalıyor. Dolayısıyla eksik fiziksel geri dönüş var; yalnız komut onayı yeterli değil. İstenen sonuç önceki kapalı konuma dönmek. CLOSE1000µs mevcut yazılım referansıdır; gerçek başlangıç ölçümü veya yük altında bu konuma ulaşma doğrulaması değildir. Hedef uyumsuzluğu ile yük/servo konum tepkisi henüz ayrıştırılmadı; bu incelemede yeni hareket veya hedef değişimi yapılmadı.
