@@ -398,7 +398,7 @@ HTML_PAGE = """<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SG90 Kanal + MG995 Kapak — Yeni Görev Düzeni</title>
+<title>MG995 Büyük Servo — Kapak Kontrolü</title>
 <style>
   :root {
     --bg: #0b1120;
@@ -496,8 +496,8 @@ HTML_PAGE = """<!DOCTYPE html>
 </head>
 <body>
 <div class="container">
-  <h1>🧭 SG90 Kanal + MG995 Kapak — Yeni Görev Düzeni</h1>
-  <div class="subtitle">65 cm Kanal İçin Sarsıntısız Yumuşak Geçiş · Görerek Kutu Açısı Öğretme · Kalıcı Kayıt (gorev_ayarlari_v2.json)</div>
+  <h1>⚙️ MG995 Büyük Servo — Kapak Kontrolü</h1>
+  <div class="subtitle">Büyük MG995: kapak GPIO26 • Küçük SG90: kanal GPIO25</div>
 
   <!-- Firmware Uyarısı -->
   <div id="fwAlert" class="alert-box">
@@ -524,6 +524,17 @@ HTML_PAGE = """<!DOCTYPE html>
     </div>
   </div>
 
+  <div class="card"><h2>BÜYÜK SERVO MG995 — KAPAK AÇ / KAPAT</h2>
+  <p>MG995 kapak P26 • SG90 kanal P25. Eski SG90 kapak 126°/55° kaydı arşivde korunur. Buradaki 90°/90° başlangıcı kalibrasyon değildir; kutu açıları da taslaktır.</p>
+  <label>Kapalı hedef <input id="lidClosedNew" type="number" min="0" max="180" value="90"></label>
+  <label>Açık hedef <input id="lidOpenNew" type="number" min="0" max="180" value="90"></label>
+  <button class="btn btn-bin" onclick="saveMotorConfig()">Kapak ayarlarını kaydet</button>
+  <button class="btn btn-bin" onclick="sendCmd('LIDOPEN',true)">MG995 kapağı aç</button>
+  <button class="btn btn-bin" onclick="sendCmd('LIDCLOSE',true)">MG995 kapağı kapat</button>
+  <button class="btn btn-stop" onclick="sendCmd('STOP',false)">DURDUR</button>
+  <p>Açık ve kapalı hedefler farklı seçildikten sonra tam senaryo kullanılabilir. Gösterilen açılar komut hedefidir; fiziksel ölçüm değildir.</p></div>
+
+  <h2>KÜÇÜK SERVO SG90 — KANAL YÖNLENDİRME</h2>
   <!-- Üst Metrikler -->
   <div class="metrics">
     <div class="metric"><div class="label">Anlık Kanal Açısı</div><div class="val" id="mAngle">90°</div></div>
@@ -693,14 +704,6 @@ HTML_PAGE = """<!DOCTYPE html>
     </div>
   </div>
 
-  <div class="card"><h2>MG995 Kapak ayarı — yeni montajda doğrulanmalı</h2>
-  <p>MG995 kapak P26 • SG90 kanal P25. Eski SG90 kapak 126°/55° kaydı arşivde korunur. Buradaki 90°/90° başlangıcı kalibrasyon değildir; kutu açıları da taslaktır.</p>
-  <label>Kapalı hedef <input id="lidClosedNew" type="number" min="0" max="180" value="90"></label>
-  <label>Açık hedef <input id="lidOpenNew" type="number" min="0" max="180" value="90"></label>
-  <button onclick="saveMotorConfig()">Kapak ayarlarını kaydet</button>
-  <button onclick="sendCmd('LIDOPEN',true)">MG995 kapağı aç</button>
-  <button onclick="sendCmd('LIDCLOSE',true)">MG995 kapağı kapat</button>
-  <p>Açık ve kapalı hedefler farklı seçildikten sonra tam senaryo kullanılabilir. Gösterilen açılar komut hedefidir; fiziksel ölçüm değildir.</p></div>
   <!-- Sistem Günlüğü -->
   <div class="card">
     <h2>📋 Canlı Haberleşme ve İşlem Günlüğü</h2>
