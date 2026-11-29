@@ -1,3 +1,5 @@
+> 29 Kasım görev değişikliği: Bu MG995 kanal taslağı artık güncel montaj talimatı değildir. MG995 kapakta, SG90 kanalda kullanılacak; yeni destek/yük ve bağlantı doğrulaması gerekiyor. [Yeni görev yazılımı](../integrations/servo_roles/README.md).
+
 # Kanal ve MG995 — mevcut parçalara göre taslak
 
 29Kasım2026 kullanıcı büyük disk örneğini sorgulayıp Btu sohbetindeki siparişlere göre plan istedi. Asıl Btu sohbeti01a0f74c-e53f-75b1-a071-5b34719cfc1b sonsepet ve servolu düzenegeçiş mesajları okundu. Büyük dairesel döner tabla sipariş listesinde yok.10mmmil veUFL000eski stepmotor düzeninden çıkarılacak parçalar olarak belirtilmiş;26Kasımkullanıcımilalmadığınıdüzeltmişti. Bu parçalara sahiplik varsayılmayacak.
