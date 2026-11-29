@@ -1,11 +1,12 @@
-# Yeni servo görevleri — 29 Kasım 2026
+# Ayrı kapak ve kanal ekranları — 29 Kasım 2026
 
-MG995 büyük servo: kapak, GPIO26. SG90 küçük servo: kanal, GPIO25.
-Ekran http://127.0.0.1:8897/; python buyuk_servo_ekrani.py ile açılır.
-USB otomatik bağlanmaz, otomatik flash yoktur. Firmware kimliği BTU_SERVO_ROLES_V2; eski firmware ile hareket engellenir. Aynı USB portunu diğer ekranlarda açmayın.
+Başlatıcı: BASLAT.cmd veya python servo_siteleri.py. İki site tek süreçte tek seri bağlantıyı paylaşır; başlangıçta USB açılmaz ve otomatik flash yapılmaz.
 
-Eski integrations/servo_panel ve integrations/mg995_panel tarihsel kaynak olarak korunur; yeni düzende bu klasör kullanılır. Eski 126/55 profili silinmez ve yeni MG995 kalibrasyonu kabul edilmez. Yeni kapak başlangıcı 90/90, kanal kutuları 58/74/90/106/122 ölçülmemiş taslaktır. Kapak hedefleri eşitken SORT engellenir. Açık/kapalı hedefler arayüzden değiştirilip kaydedilebilir; görev ayarları ayrı gorev_ayarlari_v2.json dosyasına kaydolur.
+- http://127.0.0.1:8897/: yalnız MG995 büyük servo kapak kontrolü, GPIO26. Fotoğraftaki düzen: aç-bekle-kapat, yalnız aç/kapat, manuel açı, iki hedef kaydırıcısı, yön değişimi, bekleme, adım gecikmesi, kapalı torku ve pin seçimi.
+- http://127.0.0.1:8898/: yalnız SG90 küçük servo kanal kontrolü, GPIO25. Beş kutu hedefleri, manuel açı, kaydetme, hız ve kanal pini.
 
-Kapak hareket sonrası torkla tutulur; STOP iki sinyali de keser, adaptör elektriğini kesmez. Kanal mekanik desteği ve SG90 yük yeterliliği, açı eşlemesi, güç ve gerçek montaj henüz doğrulanmadı. Açılar fiziksel konum geri bildirimi değildir. Yazılım hazırlandı, karta yüklenmedi; fiziksel bağlantının değiştiği henüz bildirilmedi.
+Yeni firmware kimliği BTU_SERVO_ROLES_V3. Önceki firmware ile hareket engellenir; yeni kaynak derlendi ancak bu işlemde karta yüklenmedi. Yeni sürüm LIDGOTO/LIDCONFIG/LIDCYCLE komutlarıyla kapak ve kanal açı/hız alanlarını ayırır. Kanal ayarı kapak kalibrasyonunu değiştiremez. STOP iki motor sinyalini keser; elektriği kesmez.
 
-Ekran düzeni düzeltmesi: MG995 kapak hedefleri ve aç/kapat/durdur kontrolleri üstte, SG90 kanal kontrolleri altta. Tarayıcıda görünüm doğrulandı; hareket/yükleme yapılmadı.
+Yeni ayarlar yerel gorev_ayarlari_v2.json dosyasına kaydedilir; kapak hız ve kapalı tutma seçimi de korunur. Eski SG90 kapak126/55 profili özgün klasörde korunur; MG995 için ölçülmüş kalibrasyon değildir. Yeni kapak90/90 ve kanal58/74/90/106/122 varsayılanları fiziksel kalibrasyon değildir. Kapak hedefleri eşitken çevrim başlamaz. Anlık açı komut hedefidir, fiziksel geri bildirim değildir. Montaj, yük, güç ve gerçek açı doğrulaması bekler.
+
+Doğrulama: PythonAST, iki HTML içindeki JavaScript syntax, seri erişimi tamamen sahte modülle engellenmiş dört ayrım/komut testi ve ESP32 firmware derlemesi geçti. Her iki sitenin görünümü tarayıcıda doğrulandı. USB açılmadı, motor komutu veya flash gönderilmedi. İlk test başlatma denetimi seri erişim riski gerekçesiyle reddedildi; testlerde serial modülü sahte ve erişim yasak olacak şekilde düzenlenip testler tamamlandı.

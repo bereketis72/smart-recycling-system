@@ -34,6 +34,9 @@ int lidClosedAngle = 90;
 int lidOpenAngle   = 90;
 int lidHoldMs      = 3000;
 int lidAngle = 90;
+int lidStepMs = 20;
+bool lidHoldClose = true;
+int lidPulseUs = 0;
 
 String stateText = "HAZIR (BEKLEMEDE)";
 
@@ -58,6 +61,7 @@ void writeLidAngle(int angle) {
   lidAngle = constrain(angle, 0, 180);
   angle = constrain(angle, 0, 180);
   int us = map(angle, 0, 180, 500, 2400);
+  lidPulseUs = us;
   if (!lidArmed) {
     ledcAttachPin(lidPin, LID_CHANNEL);
     lidArmed = true;
@@ -72,6 +76,7 @@ void stopAll() {
   chutePulseUs = 0;
   chuteArmed = false;
   lidArmed = false;
+  lidPulseUs = 0;
   stateText = "DURDURULDU (SINYAL KAPALI)";
 }
 
@@ -82,7 +87,7 @@ void stopChuteOnly() {
 }
 
 void sendStatus() {
-  Serial.print("{\"type\":\"status\",\"fw\":\"BTU_SERVO_ROLES_V2\",\"pin\":");
+  Serial.print("{\"type\":\"status\",\"fw\":\"BTU_SERVO_ROLES_V3\",\"pin\":");
   Serial.print(chutePin);
   Serial.print(",\"lid_pin\":");
   Serial.print(lidPin);
@@ -113,6 +118,10 @@ void sendStatus() {
   Serial.print(lidOpenAngle);
   Serial.print(",\"lid_hold_ms\":");
   Serial.print(lidHoldMs);
+  Serial.print(",\"lid_angle\":"); Serial.print(lidAngle);
+  Serial.print(",\"lid_pulse_us\":"); Serial.print(lidPulseUs);
+  Serial.print(",\"lid_step_ms\":"); Serial.print(lidStepMs);
+  Serial.print(",\"lid_hold_close\":"); Serial.print(lidHoldClose ? "true" : "false");
   Serial.print(",\"state\":\"");
   Serial.print(stateText);
   Serial.println("\"}");
@@ -230,7 +239,7 @@ void runSortToBin(int binNum) {
 
   stateText = String("KUTU ") + String(binNum) + String(" HAZIR -> KAPAK ACILIYOR...");
   sendStatus();
-  if (!moveLidSmooth(lidAngle, lidOpenAngle, 20)) return;
+  if (!moveLidSmooth(lidAngle, lidOpenAngle, lidStepMs)) return;
 
   stateText = String("NESNE DUSUYOR (3 SN BEKLENIYOR)...");
   sendStatus();
@@ -242,8 +251,9 @@ void runSortToBin(int binNum) {
 
   stateText = "KAPAK KAPATILIYOR...";
   sendStatus();
-  if (!moveLidSmooth(lidOpenAngle, lidClosedAngle, 20)) return;
+  if (!moveLidSmooth(lidAngle, lidClosedAngle, lidStepMs)) return;
 
+  if (!lidHoldClose) { ledcWrite(LID_CHANNEL, 0); lidArmed = false; lidPulseUs = 0; }
   stateText = String("ISLEM TAMAMLANDI (KUTU ") + String(binNum) + String(")");
   sendStatus();
 }
@@ -259,10 +269,29 @@ void handleCommand(String line) {
     stopAll();
     sendStatus();
   }
-  else if (line == "LIDOPEN" || line == "LIDCLOSE") {
-    moveLidSmooth(lidAngle, line == "LIDOPEN" ? lidOpenAngle : lidClosedAngle, 20);
-    stateText = "MG995 KAPAK HEDEFI GONDERILDI";
-    sendStatus();
+  else if (line.startsWith("LIDCONFIG ")) {
+    int c,o,h,d,t;
+    if (sscanf(line.c_str(), "LIDCONFIG %d %d %d %d %d", &c,&o,&h,&d,&t)==5) {
+      lidClosedAngle=constrain(c,0,180); lidOpenAngle=constrain(o,0,180);
+      lidHoldMs=constrain(h,500,15000); lidStepMs=constrain(d,4,100); lidHoldClose=(t!=0);
+    }
+    stateText="KAPAK AYARLARI KAYDEDILDI"; sendStatus();
+  }
+  else if (line == "LIDCYCLE") {
+    if (lidClosedAngle==lidOpenAngle) { stateText="ONCE KAPAK HEDEFLERINI AYARLAYIN"; sendStatus(); return; }
+    if (!moveLidSmooth(lidAngle,lidOpenAngle,lidStepMs)) return;
+    uint32_t start=millis();
+    while(millis()-start<(uint32_t)lidHoldMs) { if(checkAbort()) return; delay(10); }
+    if (!moveLidSmooth(lidAngle,lidClosedAngle,lidStepMs)) return;
+    if (!lidHoldClose) { ledcWrite(LID_CHANNEL,0); lidArmed=false; lidPulseUs=0; }
+    stateText="KAPAK CEVRIMI TAMAMLANDI"; sendStatus();
+  }
+  else if (line == "LIDOPEN" || line == "LIDCLOSE" || line.startsWith("LIDGOTO ")) {
+    int target = line == "LIDOPEN" ? lidOpenAngle : lidClosedAngle;
+    if (line.startsWith("LIDGOTO ")) target=constrain(line.substring(8).toInt(),0,180);
+    if (!moveLidSmooth(lidAngle,target,lidStepMs)) return;
+    if (line=="LIDCLOSE" && !lidHoldClose) { ledcWrite(LID_CHANNEL,0); lidArmed=false; lidPulseUs=0; }
+    stateText="MG995 KAPAK HEDEFI GONDERILDI"; sendStatus();
   }
   else if (line.startsWith("BIN ")) {
     int b = line.substring(4).toInt();

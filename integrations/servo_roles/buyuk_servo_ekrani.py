@@ -44,6 +44,8 @@ DEFAULT_SETTINGS = {
     "lid_closed": 90,
     "lid_open": 90,
     "lid_hold_ms": 3000,
+    "lid_step_ms": 20,
+    "lid_hold_close": True,
 }
 
 
@@ -75,6 +77,8 @@ class MG995Controller:
             "lid_closed": self.saved["lid_closed"],
             "lid_open": self.saved["lid_open"],
             "lid_hold_ms": self.saved["lid_hold_ms"],
+            "lid_step_ms": self.saved["lid_step_ms"],
+            "lid_hold_close": self.saved["lid_hold_close"],
             "state": "ESP32 USB BAGLANTISI ARANIYOR...",
         }
         # Başlangıçta siteyi asla kilitlememek için bağlantı arka planda yapılır!
@@ -105,6 +109,8 @@ class MG995Controller:
             "lid_closed": int(self.status.get("lid_closed", 90)),
             "lid_open": int(self.status.get("lid_open", 90)),
             "lid_hold_ms": int(self.status.get("lid_hold_ms", 3000)),
+            "lid_step_ms": int(self.status.get("lid_step_ms", 20)),
+            "lid_hold_close": bool(self.status.get("lid_hold_close", True)),
         })
         try:
             SETTINGS_FILE.write_text(json.dumps(self.saved, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -205,6 +211,7 @@ class MG995Controller:
             f"SETBINS {b[0]} {b[1]} {b[2]} {b[3]} {b[4]}",
             f"CONFIG {s['step_ms']} {1 if s['hold_pos'] else 0} {s['min_us']} {s['max_us']} {s['lid_closed']} {s['lid_open']} {s['lid_hold_ms']}",
         ]
+        cmds.append(f"LIDCONFIG {s['lid_closed']} {s['lid_open']} {s['lid_hold_ms']} {s['lid_step_ms']} {int(s['lid_hold_close'])}")
         for c in cmds:
             try:
                 self.ser.write((c + "\n").encode("utf-8"))
@@ -245,7 +252,7 @@ class MG995Controller:
                     data = json.loads(line)
                     if data.get("type") == "status":
                         fw = data.get("fw", "")
-                        if fw == "BTU_SERVO_ROLES_V2":
+                        if fw == "BTU_SERVO_ROLES_V3":
                             self.status.update(data)
                             self.fw_ready = True
                         else:
@@ -298,7 +305,7 @@ class MG995Controller:
                     if line.startswith("{") and line.endswith("}"):
                         data = json.loads(line)
                         if data.get("type") == "status":
-                            if data.get("fw") != "BTU_SERVO_ROLES_V2":
+                            if data.get("fw") != "BTU_SERVO_ROLES_V3":
                                 self.fw_ready = False
                                 return {
                                     "ok": False,
@@ -1080,35 +1087,8 @@ class RequestHandler(BaseHTTPRequestHandler):
 
 
 def main():
-    import socket
-    url = f"http://{HOST}:{PORT}/"
-
-    # Eğer sunucu zaten açık bir pencereden çalışıyorsa doğrudan tarayıcıyı aç
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        s.settimeout(0.5)
-        if s.connect_ex((HOST, PORT)) == 0:
-            print(f"Site zaten acik! Tarayicida aciliyor: {url}", flush=True)
-            webbrowser.open(url)
-            return
-
-    server = ThreadingHTTPServer((HOST, PORT), RequestHandler)
-    print("=" * 65, flush=True)
-    print("MG995 BUYUK SERVO - 5 KUTU KANAL VE KALIBRASYON SITESI BASLATILDI", flush=True)
-    print(f"Site Adresi: {url}", flush=True)
-    print("Tarayici aciliyor. USB baglantisi ve yukleme yalniz dugmeyle baslatilir.", flush=True)
-    print("Kapatmak icin bu pencereyi kapatabilirsiniz.", flush=True)
-    print("=" * 65, flush=True)
-
-    # USB bağlantısı ve yükleme yalnız kullanıcı düğmesiyle başlatılır.
-    threading.Timer(0.4, lambda: webbrowser.open(url)).start()
-
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        controller.disconnect()
-
+    import runpy
+    runpy.run_path(str(BASE_DIR / "servo_siteleri.py"), run_name="__main__")
 
 if __name__ == "__main__":
     main()
