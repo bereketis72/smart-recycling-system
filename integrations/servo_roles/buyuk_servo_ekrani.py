@@ -45,7 +45,7 @@ DEFAULT_SETTINGS = {
     "lid_open": 90,
     "lid_hold_ms": 3000,
     "lid_step_ms": 20,
-    "lid_hold_close": True,
+    "lid_hold_close": False,
 }
 
 
@@ -110,7 +110,7 @@ class MG995Controller:
             "lid_open": int(self.status.get("lid_open", 90)),
             "lid_hold_ms": int(self.status.get("lid_hold_ms", 3000)),
             "lid_step_ms": int(self.status.get("lid_step_ms", 20)),
-            "lid_hold_close": bool(self.status.get("lid_hold_close", True)),
+            "lid_hold_close": bool(self.status.get("lid_hold_close", False)),
         })
         try:
             SETTINGS_FILE.write_text(json.dumps(self.saved, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -252,7 +252,7 @@ class MG995Controller:
                     data = json.loads(line)
                     if data.get("type") == "status":
                         fw = data.get("fw", "")
-                        if fw == "BTU_SERVO_ROLES_V3":
+                        if fw == "BTU_SERVO_ROLES_V4":
                             self.status.update(data)
                             self.fw_ready = True
                         else:
@@ -305,7 +305,7 @@ class MG995Controller:
                     if line.startswith("{") and line.endswith("}"):
                         data = json.loads(line)
                         if data.get("type") == "status":
-                            if data.get("fw") != "BTU_SERVO_ROLES_V3":
+                            if data.get("fw") != "BTU_SERVO_ROLES_V4":
                                 self.fw_ready = False
                                 return {
                                     "ok": False,
@@ -322,7 +322,7 @@ class MG995Controller:
                             if not wait_complete:
                                 break
 
-                            busy_words = ("YONLENIYOR", "GIDILIYOR", "ACILIYOR", "BEKLENIYOR", "KAPATILIYOR")
+                            busy_words = ("YONLENIYOR", "GIDILIYOR", "ACILIYOR", "BEKLENIYOR", "KAPATILIYOR", "TUTULUYOR")
                             if not any(w in st for w in busy_words):
                                 break
                 return {"ok": True, "status": self.status}

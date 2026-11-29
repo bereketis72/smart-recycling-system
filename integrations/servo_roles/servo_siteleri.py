@@ -13,7 +13,7 @@ def lid_status(status):
     return dict(status, pin=status.get('lid_pin',26), angle=status.get('lid_angle',90),
                 pulse_us=status.get('lid_pulse_us',0), closed_angle=status.get('lid_closed',90),
                 open_angle=status.get('lid_open',90), hold_ms=status.get('lid_hold_ms',3000),
-                step_ms=status.get('lid_step_ms',20), hold_close=status.get('lid_hold_close',True))
+                step_ms=status.get('lid_step_ms',20), hold_close=status.get('lid_hold_close',False))
 
 def translate(command, role):
     parts=command.strip().split()

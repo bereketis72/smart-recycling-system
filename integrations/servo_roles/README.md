@@ -12,3 +12,9 @@ Yeni ayarlar yerel gorev_ayarlari_v2.json dosyasına kaydedilir; kapak hız ve k
 Doğrulama: PythonAST, iki HTML içindeki JavaScript syntax, seri erişimi tamamen sahte modülle engellenmiş dört ayrım/komut testi ve ESP32 firmware derlemesi geçti. Her iki sitenin görünümü tarayıcıda doğrulandı. USB açılmadı, motor komutu veya flash gönderilmedi. İlk test başlatma denetimi seri erişim riski gerekçesiyle reddedildi; testlerde serial modülü sahte ve erişim yasak olacak şekilde düzenlenip testler tamamlandı.
 
 Geçici kullanıcı profili MG995_KAPAK_KAYIT_2026_11_29.json: kapalı180°, açık120°, bekleme2s, adım30ms, kapalıtutma açık, P26. Fotoğraftaki değerler ayrı korunur; canlı ayarlar bu kayıt sırasında değiştirilmedi. Bu profil otomatik yüklenmez ve fiziksel kalibrasyon doğrulaması değildir.
+
+## Kapanış sonrası 5 saniye — V4
+
+Kullanıcı kapanış komutundan sonra 5 saniye tutup PWM kesilmesini seçti. BTU_SERVO_ROLES_V4 bunu kartta uygular: kapanma rampası biter, kapalı hedef 5000ms tutulur, ardından yalnız kapak PWM sıfırlanır. STOP beklemeyi de iptal edip iki sinyali keser. CYCLE, CLOSE ve dahili SORT kapanışları aynı yordamı kullanır. Açma ve manuel GOTO sonrasında bu sayaç başlamaz. Mavi tik artık açıkça süresiz tutma istisnasıdır; varsayılan kapalıdır. Önceki fotoğraf profili tarihsel olarak değiştirilmedi.
+
+Açı, açık bekleme ve hız korunur; yalnız yeni davranış için yerel süresiz tutma seçimi kapatıldı. Canlı kullanıcı ayarları bu sırada170/180/2000/5 olarak görüldü; 180/120 fotoğraf profili üzerine uygulanmadı. Kaynak AST/JSsyntax, dört sahte-seri ayrım testi ve firmware derleme geçti. Fiziksel zamanlama/kapak kapanışı denenmedi. Karta V4 yüklenmedi. Mevcut servis üzerinden STOP sonrası web servisi yeniden açıldı; yeni firmware kimliği eski yazılıma yanlış hareket gönderilmesini engeller.

@@ -217,10 +217,11 @@
       </div>
 
       <div class="row" style="margin-top:10px;">
-        <input type="checkbox" id="holdClose" checked onchange="saveConfig()" style="width:18px; height:18px;">
-        <label for="holdClose" style="font-size:13.5px; cursor:pointer;">Kapandıktan sonra motor kapağı kapalı tutmaya devam etsin (Tork aktif)</label>
+        <input type="checkbox" id="holdClose" onchange="saveConfig()" style="width:18px; height:18px;">
+        <label for="holdClose" style="font-size:13.5px; cursor:pointer;">Kapandıktan sonra süresiz tut (Kapalıysa: 5 saniye tut, sonra sinyali kes)</label>
       </div>
 
+      <p>Kapanış sonrası: kapalı hedefte 5 saniye tut → PWM 0 µs. Sayaç kapanma komutu bittikten sonra başlar; gerçek kapak konumu ölçülmez.</p>
       <button class="btn btn-sm btn-outline" style="width:100%; margin-top:8px;" onclick="saveConfig()">💾 Ayarları ESP32'ye Uygula</button>
     </div>
   </div>
@@ -357,7 +358,7 @@ async function pollState() {
       document.getElementById('openAngle').value = st.open_angle ?? 90;
       document.getElementById('holdMs').value = st.hold_ms ?? 3000;
       document.getElementById('stepMs').value = st.step_ms ?? 20;
-      document.getElementById('holdClose').checked = st.hold_close !== false;
+      document.getElementById('holdClose').checked = st.hold_close === true;
       document.getElementById('pinSelect').value = String(st.pin ?? 26);
       updateLabels();
       uiInitialized = true;

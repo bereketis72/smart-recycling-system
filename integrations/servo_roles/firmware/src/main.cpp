@@ -35,7 +35,7 @@ int lidOpenAngle   = 90;
 int lidHoldMs      = 3000;
 int lidAngle = 90;
 int lidStepMs = 20;
-bool lidHoldClose = true;
+bool lidHoldClose = false;
 int lidPulseUs = 0;
 
 String stateText = "HAZIR (BEKLEMEDE)";
@@ -87,7 +87,7 @@ void stopChuteOnly() {
 }
 
 void sendStatus() {
-  Serial.print("{\"type\":\"status\",\"fw\":\"BTU_SERVO_ROLES_V3\",\"pin\":");
+  Serial.print("{\"type\":\"status\",\"fw\":\"BTU_SERVO_ROLES_V4\",\"pin\":");
   Serial.print(chutePin);
   Serial.print(",\"lid_pin\":");
   Serial.print(lidPin);
@@ -183,6 +183,22 @@ bool moveChuteSmooth(int targetAngle) {
   return true;
 }
 
+// Called only after closing ramp: hold target for 5 seconds, then release.
+bool finishLidClose() {
+  if (lidHoldClose) return true; // Explicit continuous-hold override.
+  stateText = "KAPALI HEDEFTE 5 SN TUTULUYOR";
+  sendStatus();
+  uint32_t started = millis();
+  while (millis() - started < 5000UL) {
+    if (checkAbort()) return false;
+    delay(10);
+  }
+  ledcWrite(LID_CHANNEL, 0);
+  lidArmed = false;
+  lidPulseUs = 0;
+  return true;
+}
+
 bool moveLidSmooth(int fromAngle, int toAngle, int dMs) {
   fromAngle = constrain(fromAngle, 0, 180);
   toAngle = constrain(toAngle, 0, 180);
@@ -253,7 +269,7 @@ void runSortToBin(int binNum) {
   sendStatus();
   if (!moveLidSmooth(lidAngle, lidClosedAngle, lidStepMs)) return;
 
-  if (!lidHoldClose) { ledcWrite(LID_CHANNEL, 0); lidArmed = false; lidPulseUs = 0; }
+  if (!finishLidClose()) return;
   stateText = String("ISLEM TAMAMLANDI (KUTU ") + String(binNum) + String(")");
   sendStatus();
 }
@@ -283,14 +299,14 @@ void handleCommand(String line) {
     uint32_t start=millis();
     while(millis()-start<(uint32_t)lidHoldMs) { if(checkAbort()) return; delay(10); }
     if (!moveLidSmooth(lidAngle,lidClosedAngle,lidStepMs)) return;
-    if (!lidHoldClose) { ledcWrite(LID_CHANNEL,0); lidArmed=false; lidPulseUs=0; }
+    if (!finishLidClose()) return;
     stateText="KAPAK CEVRIMI TAMAMLANDI"; sendStatus();
   }
   else if (line == "LIDOPEN" || line == "LIDCLOSE" || line.startsWith("LIDGOTO ")) {
     int target = line == "LIDOPEN" ? lidOpenAngle : lidClosedAngle;
     if (line.startsWith("LIDGOTO ")) target=constrain(line.substring(8).toInt(),0,180);
     if (!moveLidSmooth(lidAngle,target,lidStepMs)) return;
-    if (line=="LIDCLOSE" && !lidHoldClose) { ledcWrite(LID_CHANNEL,0); lidArmed=false; lidPulseUs=0; }
+    if (line=="LIDCLOSE" && !finishLidClose()) return;
     stateText="MG995 KAPAK HEDEFI GONDERILDI"; sendStatus();
   }
   else if (line.startsWith("BIN ")) {
