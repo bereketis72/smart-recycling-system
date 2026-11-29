@@ -157,6 +157,7 @@ class MG995Controller:
                 pass
         self.ser = None
         self.connected = False
+        self.fw_ready = False
 
     def connect(self, port_name=None):
         with self.lock:
@@ -228,6 +229,7 @@ class MG995Controller:
         self.add_log(f"Kayıtlı 5 kutu açıları ESP32'ye aktarıldı: {b}")
 
     def _query_status_locked(self):
+        self.fw_ready = False
         if not self.connected or not self.ser:
             return
         try:
@@ -261,7 +263,11 @@ class MG995Controller:
                             self.status["state"] = "ESP32'DE KUCUK SERVO KODU VAR -> BUYUK SERVO KODUNU YUKLEYIN"
                             self.add_log(f"ESP32'de farklı yazılım ({fw}) var. Büyük servo yazılımını yükleyin.")
                         return
+            self.last_error = "ESP32 durum sorgusuna yeni yanıt vermedi. USB açık olması firmware hazır demek değildir."
+            self.status["state"] = "KARTTAN YANIT ALINAMADI"
+            self.add_log(self.last_error)
         except Exception as e:
+            self.status["state"] = "SERI HABERLESME HATASI"
             self.last_error = f"Seri haberleşme hatası: {e}"
             self.add_log(self.last_error)
 
@@ -291,6 +297,7 @@ class MG995Controller:
                 self.ser.write((cmd.strip() + "\n").encode("utf-8"))
                 self.ser.flush()
 
+                received_status = False
                 timeout = 24.0 if wait_complete else 2.5
                 deadline = time.time() + timeout
                 while time.time() < deadline:
@@ -311,6 +318,7 @@ class MG995Controller:
                                     "ok": False,
                                     "error": "ESP32 içinde henüz Büyük Servo (MG995) kodu yüklü değil! Yukarıdaki mor 'ESP32'ye Büyük Servo Kodunu Yükle' butonuna tıklayın.",
                                 }
+                            received_status = True
                             self.status.update(data)
                             self.fw_ready = True
                             st = data.get("state", "")
@@ -325,12 +333,26 @@ class MG995Controller:
                             busy_words = ("YONLENIYOR", "GIDILIYOR", "ACILIYOR", "BEKLENIYOR", "KAPATILIYOR", "TUTULUYOR")
                             if not any(w in st for w in busy_words):
                                 break
+                if not received_status:
+                    self.fw_ready = False
+                    self.last_error = "Komuta yeni kart yanıtı alınamadı; eski durum başarı sayılmadı."
+                    self.status["state"] = "KARTTAN YANIT ALINAMADI"
+                    self.add_log(self.last_error)
+                    return {"ok": False, "error": self.last_error, "status": self.status}
                 return {"ok": True, "status": self.status}
             except Exception as e:
                 self.last_error = str(e)
                 self.add_log(f"Hata: {e}")
                 self.disconnect()
                 return {"ok": False, "error": str(e)}
+
+    def _finish_upload(self, target_port, upload_error):
+        self.connect(target_port)
+        if upload_error:
+            self.last_error = upload_error
+            self.status["state"] = "YUKLEME BASARISIZ - " + ("KART YANITI VAR" if self.fw_ready else "KART YANITI YOK")
+        elif not self.fw_ready:
+            self.status["state"] = "YUKLEME BITTI - KART YANITI DOGRULANMADI"
 
     def upload_firmware(self):
         if self.uploading:
@@ -346,6 +368,7 @@ class MG995Controller:
 
             # Türkçe karakter ('büyük servo') kaynaklı derleyici hatasını önlemek için ASCII temp klasöründe derle
             build_root = Path(tempfile.gettempdir()) / "btu_mg995_firmware_build"
+            upload_error = ""
             try:
                 if build_root.exists():
                     shutil.rmtree(build_root, ignore_errors=True)
@@ -384,15 +407,17 @@ class MG995Controller:
                     self.add_log("ESP32 Büyük Servo yazılım yüklemesi BAŞARILI!")
                     self.upload_log += "\n✅ YÜKLEME BAŞARILI! Kayıtlı kutu açıları aktarılıyor..."
                 else:
+                    upload_error = f"Yazılım yüklemesi başarısız (Kod: {proc.returncode}). Yükleme günlüğünü kontrol edin."
                     self.add_log(f"Yükleme hatası (Kod: {proc.returncode})")
                     self.upload_log += f"\n❌ YÜKLEME BAŞARISIZ (Kod: {proc.returncode})"
             except Exception as e:
+                upload_error = f"Yazılım yükleme hatası: {e}"
                 self.upload_log += f"\n❌ Hata: {e}"
                 self.add_log(f"Yükleme hatası: {e}")
             finally:
                 time.sleep(1.0)
                 self.uploading = False
-                self.connect(target_port)
+                self._finish_upload(target_port, upload_error)
 
         threading.Thread(target=_worker, daemon=True).start()
         return {"ok": True}
@@ -1077,7 +1102,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         elif self.path == "/api/connect":
             port = payload.get("port", controller.port_name)
             controller.connect(port)
-            self._send_json({"ok": controller.connected})
+            self._send_json({"ok": controller.connected and controller.fw_ready, "connected": controller.connected, "fw_ready": controller.fw_ready, "error": controller.last_error})
         elif self.path == "/api/upload":
             res = controller.upload_firmware()
             self._send_json(res)

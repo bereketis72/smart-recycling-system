@@ -107,10 +107,10 @@
   <!-- Firmware Uyarısı -->
   <div id="fwAlert" class="alert-box">
     <div style="font-weight:700; color:#e9d5ff; margin-bottom:6px;">
-      Yeni ortak kart yazılımı gerekli. Bu sayfa yalnız SG90 kanalı kontrol eder.
+      Kart yazılımı kimliği henüz doğrulanmadı. USB bağlantısı tek başına kartın hazır olduğunu göstermez.
     </div>
     <div style="font-size:13px; color:#cbd5e1; margin-bottom:10px;">
-      Aşağıdaki butona tıklayın; 20-30 saniye içinde büyük servo kontrol yazılımı ESP32'ye otomatik yüklenecektir. (Not: Küçük servo penceresi açıksa COM8 çakışmaması için önce onu kapatın.)
+      Önce bağlantı ve yükleme günlüğünü kontrol edin. Bu iki servo sayfası tek USB bağlantısını paylaşır; yeniden yükleme yalnız yükleme düğmesiyle başlar.
     </div>
     <button class="btn btn-upload" style="width:100%;" onclick="uploadFirmware()">⚡ 1. Adım: ESP32'ye Büyük Servo Kodunu Şimdi Yükle</button>
   </div>
@@ -531,7 +531,7 @@ async function pollState() {
       badge.innerText = '✅ ' + data.port + ' Bağlı (Yeni Görevler Hazır)';
     } else if (data.connected && !data.fw_ready) {
       badge.className = 'badge badge-warn';
-      badge.innerText = '⚠️ ' + data.port + ' Bağlı (Kod Yüklenmeli)';
+      badge.innerText = '⚠️ ' + data.port + ' USB açık (Kart yanıtı doğrulanmadı)';
     } else {
       badge.className = 'badge badge-err';
       badge.innerText = '🔌 ESP32 USB Bekleniyor (' + data.port + ')';
