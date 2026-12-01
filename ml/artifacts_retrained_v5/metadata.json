@@ -1,0 +1,45 @@
+{
+  "model_version": "btu-mixed-mnv1-192-retrained-v5",
+  "architecture": "v1",
+  "alpha": 1.0,
+  "labels": [
+    "glass",
+    "metal",
+    "plastic",
+    "paper",
+    "other"
+  ],
+  "input_shape": [
+    1,
+    192,
+    192,
+    3
+  ],
+  "color": "RGB",
+  "resize": "full-frame bilinear stretch 192x192; EXIF corrected for uploaded photos",
+  "normalization": "pixel / 127.5 - 1.0",
+  "input_dtype": "int8",
+  "input_quantization": {
+    "scale": 0.007843137718737125,
+    "zero_point": -1
+  },
+  "output_dtype": "int8",
+  "output_quantization": {
+    "scale": 0.00390625,
+    "zero_point": -128
+  },
+  "operator_names": [
+    "CONV_2D",
+    "DEPTHWISE_CONV_2D",
+    "FULLY_CONNECTED",
+    "MEAN",
+    "SOFTMAX"
+  ],
+  "model_bytes": 3781600,
+  "parameter_count": 3492549,
+  "device_validated": false,
+  "tensor_arena_bytes": null,
+  "score_threshold": 0.8,
+  "threshold_status": "provisional; not calibrated to hardware or guaranteed accuracy",
+  "tensorflow_version": "2.20.0"
+}

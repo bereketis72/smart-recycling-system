@@ -14,8 +14,6 @@ def main():
     args=parser.parse_args()
     new=ROOT/args.artifacts
     baseline=ROOT/args.baseline if args.baseline else ROOT/'ml/artifacts'
-    if not (baseline/'expanded_holdout_predictions.npz').exists() and args.baseline is None:
-        baseline=ROOT/'ml/artifacts_before_retraining_v3'
     with (ROOT/'ml/retraining_manifest.csv').open(encoding='utf-8') as f:
         rows=[r for r in csv.DictReader(f) if r['split']!='train']
     with (ROOT/'ml/expanded_manifest.csv').open(encoding='utf-8') as f:
@@ -23,11 +21,16 @@ def main():
     if rows!=old_rows:
         raise ValueError('Holdout rows/order changed; cached baseline cannot be used')
     y=np.array([LABELS.index(r['category']) for r in rows])
-    cached=np.load(baseline/'expanded_holdout_predictions.npz')
-    if not np.array_equal(cached['true'],y):raise ValueError('Cached baseline labels mismatch')
+    cache_file=baseline/'expanded_holdout_predictions.npz'
+    if cache_file.exists():
+        cached=np.load(cache_file)
+        if not np.array_equal(cached['true'],y):raise ValueError('Cached baseline labels mismatch')
+        base_scores=cached['scores']
+    else:
+        base_scores=scores_for(baseline/'btu_int8.tflite',rows)
     new_scores=scores_for(new/'btu_int8.tflite',rows)
     result={}
-    for name,scores in [('current',cached['scores']),('retrained',new_scores)]:
+    for name,scores in [('current',base_scores),('retrained',new_scores)]:
         result[name]={}
         for split in ['validation','test']:
             for source in ['all']+sorted(set(r['source'] for r in rows)):

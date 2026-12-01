@@ -1,9 +1,9 @@
 {
   "seed": 20261010,
-  "training_cap_per_source_class": 1200,
+  "training_cap_per_source_class": 2600,
   "split_counts": {
     "test": 3104,
-    "train": 11477,
+    "train": 12955,
     "validation": 3089
   },
   "counts": {
@@ -29,7 +29,7 @@
     "train:garbage_dataset:glass": 959,
     "train:garbage_dataset:metal": 380,
     "train:garbage_dataset:other": 785,
-    "train:garbage_dataset:paper": 1200,
+    "train:garbage_dataset:paper": 1278,
     "train:garbage_dataset:plastic": 818,
     "train:realwaste:glass": 300,
     "train:realwaste:metal": 563,
@@ -44,7 +44,7 @@
     "train:warp:glass": 319,
     "train:warp:metal": 400,
     "train:warp:paper": 464,
-    "train:warp:plastic": 1200,
+    "train:warp:plastic": 2600,
     "validation:garbage_dataset:glass": 192,
     "validation:garbage_dataset:metal": 76,
     "validation:garbage_dataset:other": 157,
@@ -69,14 +69,14 @@
   "cross_split_exact_groups": 0,
   "all_images_decoded": true,
   "camera_images_in_training": false,
+  "manually_reviewed_training_samples": 76,
+  "visual_review_quarantine": {
+    "data/external/garbage_dataset/images/other/2c81883442b4d2f9.jpg": "Receipt-like paper mislabeled as other in visual sample.",
+    "data/external/realwaste/images/other/fabcd4d2fda34527.jpg": "Red spoon with ambiguous material; other label not sufficiently clear."
+  },
   "limits": [
     "Publisher labels inherited; sample montage reviewed, not all labels manually verified.",
     "Similarity and scene groups cannot guarantee physical object independence.",
     "Existing validation/test splits frozen; camera bottle frames only diagnostic, not independent accuracy test."
-  ],
-  "visual_review_quarantine": [
-    "data/external/garbage_dataset/images/other/2c81883442b4d2f9.jpg",
-    "data/external/realwaste/images/other/fabcd4d2fda34527.jpg"
-  ],
-  "manually_reviewed_training_samples": 76
+  ]
 }

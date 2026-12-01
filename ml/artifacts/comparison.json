@@ -1,918 +1,6 @@
 {
   "current": {
     "validation:all": {
-      "accuracy": 0.6474587245063127,
-      "classification_report": {
-        "glass": {
-          "precision": 0.5080321285140562,
-          "recall": 0.6537467700258398,
-          "f1-score": 0.5717514124293785,
-          "support": 387.0
-        },
-        "metal": {
-          "precision": 0.41398865784499056,
-          "recall": 0.6697247706422018,
-          "f1-score": 0.5116822429906542,
-          "support": 327.0
-        },
-        "plastic": {
-          "precision": 0.7927756653992395,
-          "recall": 0.6047860768672951,
-          "f1-score": 0.686137392019745,
-          "support": 1379.0
-        },
-        "paper": {
-          "precision": 0.6531204644412192,
-          "recall": 0.7165605095541401,
-          "f1-score": 0.683371298405467,
-          "support": 628.0
-        },
-        "other": {
-          "precision": 0.7601246105919003,
-          "recall": 0.6630434782608695,
-          "f1-score": 0.7082728592162555,
-          "support": 368.0
-        },
-        "accuracy": 0.6474587245063127,
-        "macro avg": {
-          "precision": 0.6256083053582813,
-          "recall": 0.6615723210700692,
-          "f1-score": 0.6322430410123001,
-          "support": 3089.0
-        },
-        "weighted avg": {
-          "precision": 0.6847218762715144,
-          "recall": 0.6474587245063127,
-          "f1-score": 0.655413707107011,
-          "support": 3089.0
-        }
-      },
-      "confusion_matrix": [
-        [
-          253,
-          46,
-          60,
-          14,
-          14
-        ],
-        [
-          37,
-          219,
-          38,
-          22,
-          11
-        ],
-        [
-          159,
-          189,
-          834,
-          164,
-          33
-        ],
-        [
-          28,
-          57,
-          74,
-          450,
-          19
-        ],
-        [
-          21,
-          18,
-          46,
-          39,
-          244
-        ]
-      ],
-      "threshold_0_8": {
-        "accepted_count": 592,
-        "total_count": 3089,
-        "coverage": 0.19164778245386857,
-        "accepted_accuracy": 0.9087837837837838
-      }
-    },
-    "validation:garbage_dataset": {
-      "accuracy": 0.7191943127962085,
-      "classification_report": {
-        "glass": {
-          "precision": 0.7393617021276596,
-          "recall": 0.7239583333333334,
-          "f1-score": 0.7315789473684211,
-          "support": 192.0
-        },
-        "metal": {
-          "precision": 0.5360824742268041,
-          "recall": 0.6842105263157895,
-          "f1-score": 0.6011560693641619,
-          "support": 76.0
-        },
-        "plastic": {
-          "precision": 0.6123595505617978,
-          "recall": 0.6646341463414634,
-          "f1-score": 0.6374269005847953,
-          "support": 164.0
-        },
-        "paper": {
-          "precision": 0.7915057915057915,
-          "recall": 0.803921568627451,
-          "f1-score": 0.7976653696498055,
-          "support": 255.0
-        },
-        "other": {
-          "precision": 0.8360655737704918,
-          "recall": 0.6496815286624203,
-          "f1-score": 0.7311827956989247,
-          "support": 157.0
-        },
-        "accuracy": 0.7191943127962085,
-        "macro avg": {
-          "precision": 0.703075018438509,
-          "recall": 0.7052812206560914,
-          "f1-score": 0.6998020165332217,
-          "support": 844.0
-        },
-        "weighted avg": {
-          "precision": 0.7301219822960031,
-          "recall": 0.7191943127962085,
-          "f1-score": 0.7214329372603687,
-          "support": 844.0
-        }
-      },
-      "confusion_matrix": [
-        [
-          139,
-          12,
-          25,
-          8,
-          8
-        ],
-        [
-          10,
-          52,
-          5,
-          7,
-          2
-        ],
-        [
-          22,
-          11,
-          109,
-          20,
-          2
-        ],
-        [
-          5,
-          14,
-          23,
-          205,
-          8
-        ],
-        [
-          12,
-          8,
-          16,
-          19,
-          102
-        ]
-      ],
-      "threshold_0_8": {
-        "accepted_count": 235,
-        "total_count": 844,
-        "coverage": 0.278436018957346,
-        "accepted_accuracy": 0.9361702127659575
-      }
-    },
-    "validation:realwaste": {
-      "accuracy": 0.65086887835703,
-      "classification_report": {
-        "glass": {
-          "precision": 0.4482758620689655,
-          "recall": 0.43333333333333335,
-          "f1-score": 0.4406779661016949,
-          "support": 60.0
-        },
-        "metal": {
-          "precision": 0.572463768115942,
-          "recall": 0.6991150442477876,
-          "f1-score": 0.6294820717131474,
-          "support": 113.0
-        },
-        "plastic": {
-          "precision": 0.5297619047619048,
-          "recall": 0.6742424242424242,
-          "f1-score": 0.5933333333333334,
-          "support": 132.0
-        },
-        "paper": {
-          "precision": 0.7878787878787878,
-          "recall": 0.5693430656934306,
-          "f1-score": 0.6610169491525424,
-          "support": 137.0
-        },
-        "other": {
-          "precision": 0.8235294117647058,
-          "recall": 0.7329842931937173,
-          "f1-score": 0.775623268698061,
-          "support": 191.0
-        },
-        "accuracy": 0.65086887835703,
-        "macro avg": {
-          "precision": 0.6323819469180612,
-          "recall": 0.6218036321421386,
-          "f1-score": 0.6200267177997558,
-          "support": 633.0
-        },
-        "weighted avg": {
-          "precision": 0.6741659408155821,
-          "recall": 0.65086887835703,
-          "f1-score": 0.6549692234200875,
-          "support": 633.0
-        }
-      },
-      "confusion_matrix": [
-        [
-          26,
-          11,
-          17,
-          3,
-          3
-        ],
-        [
-          10,
-          79,
-          16,
-          2,
-          6
-        ],
-        [
-          4,
-          20,
-          89,
-          6,
-          13
-        ],
-        [
-          9,
-          20,
-          22,
-          78,
-          8
-        ],
-        [
-          9,
-          8,
-          24,
-          10,
-          140
-        ]
-      ],
-      "threshold_0_8": {
-        "accepted_count": 151,
-        "total_count": 633,
-        "coverage": 0.23854660347551343,
-        "accepted_accuracy": 0.9205298013245033
-      }
-    },
-    "validation:trashnet": {
-      "accuracy": 0.6434540389972145,
-      "classification_report": {
-        "glass": {
-          "precision": 0.5853658536585366,
-          "recall": 0.676056338028169,
-          "f1-score": 0.6274509803921569,
-          "support": 71.0
-        },
-        "metal": {
-          "precision": 0.5344827586206896,
-          "recall": 0.5344827586206896,
-          "f1-score": 0.5344827586206896,
-          "support": 58.0
-        },
-        "plastic": {
-          "precision": 0.5774647887323944,
-          "recall": 0.6119402985074627,
-          "f1-score": 0.5942028985507246,
-          "support": 67.0
-        },
-        "paper": {
-          "precision": 0.8320610687022901,
-          "recall": 0.7622377622377622,
-          "f1-score": 0.7956204379562044,
-          "support": 143.0
-        },
-        "other": {
-          "precision": 0.11764705882352941,
-          "recall": 0.1,
-          "f1-score": 0.10810810810810811,
-          "support": 20.0
-        },
-        "accuracy": 0.6434540389972145,
-        "macro avg": {
-          "precision": 0.529404305707488,
-          "recall": 0.5369434314788167,
-          "f1-score": 0.5319730367255767,
-          "support": 359.0
-        },
-        "weighted avg": {
-          "precision": 0.6478796391524361,
-          "recall": 0.6434540389972145,
-          "f1-score": 0.6442799403917578,
-          "support": 359.0
-        }
-      },
-      "confusion_matrix": [
-        [
-          48,
-          16,
-          3,
-          2,
-          2
-        ],
-        [
-          13,
-          31,
-          6,
-          5,
-          3
-        ],
-        [
-          8,
-          6,
-          41,
-          5,
-          7
-        ],
-        [
-          13,
-          3,
-          15,
-          109,
-          3
-        ],
-        [
-          0,
-          2,
-          6,
-          10,
-          2
-        ]
-      ],
-      "threshold_0_8": {
-        "accepted_count": 49,
-        "total_count": 359,
-        "coverage": 0.13649025069637882,
-        "accepted_accuracy": 0.9591836734693877
-      }
-    },
-    "validation:warp": {
-      "accuracy": 0.5985634477254589,
-      "classification_report": {
-        "glass": {
-          "precision": 0.23529411764705882,
-          "recall": 0.625,
-          "f1-score": 0.3418803418803419,
-          "support": 64.0
-        },
-        "metal": {
-          "precision": 0.24152542372881355,
-          "recall": 0.7125,
-          "f1-score": 0.36075949367088606,
-          "support": 80.0
-        },
-        "plastic": {
-          "precision": 0.937007874015748,
-          "recall": 0.5856299212598425,
-          "f1-score": 0.7207752877044216,
-          "support": 1016.0
-        },
-        "paper": {
-          "precision": 0.29,
-          "recall": 0.6236559139784946,
-          "f1-score": 0.39590443686006827,
-          "support": 93.0
-        },
-        "other": {
-          "precision": 0.0,
-          "recall": 0.0,
-          "f1-score": 0.0,
-          "support": 0.0
-        },
-        "accuracy": 0.5985634477254589,
-        "macro avg": {
-          "precision": 0.3407654830783241,
-          "recall": 0.5093571670476674,
-          "f1-score": 0.3638639120231436,
-          "support": 1253.0
-        },
-        "weighted avg": {
-          "precision": 0.8087397106366455,
-          "recall": 0.5985634477254589,
-          "f1-score": 0.6543239475735765,
-          "support": 1253.0
-        }
-      },
-      "confusion_matrix": [
-        [
-          40,
-          7,
-          15,
-          1,
-          1
-        ],
-        [
-          4,
-          57,
-          11,
-          8,
-          0
-        ],
-        [
-          125,
-          152,
-          595,
-          133,
-          11
-        ],
-        [
-          1,
-          20,
-          14,
-          58,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
-      ],
-      "threshold_0_8": {
-        "accepted_count": 157,
-        "total_count": 1253,
-        "coverage": 0.12529928172386273,
-        "accepted_accuracy": 0.8407643312101911
-      }
-    },
-    "test:all": {
-      "accuracy": 0.6639819587628866,
-      "classification_report": {
-        "glass": {
-          "precision": 0.5168986083499006,
-          "recall": 0.6718346253229974,
-          "f1-score": 0.5842696629213483,
-          "support": 387.0
-        },
-        "metal": {
-          "precision": 0.4359504132231405,
-          "recall": 0.647239263803681,
-          "f1-score": 0.5209876543209877,
-          "support": 326.0
-        },
-        "plastic": {
-          "precision": 0.8062157221206582,
-          "recall": 0.632258064516129,
-          "f1-score": 0.7087183607874649,
-          "support": 1395.0
-        },
-        "paper": {
-          "precision": 0.6594516594516594,
-          "recall": 0.7277070063694268,
-          "f1-score": 0.691900075700227,
-          "support": 628.0
-        },
-        "other": {
-          "precision": 0.7606060606060606,
-          "recall": 0.6820652173913043,
-          "f1-score": 0.7191977077363897,
-          "support": 368.0
-        },
-        "accuracy": 0.6639819587628866,
-        "macro avg": {
-          "precision": 0.6358244927502839,
-          "recall": 0.6722208354807078,
-          "f1-score": 0.6450146922932836,
-          "support": 3104.0
-        },
-        "weighted avg": {
-          "precision": 0.6961563147355496,
-          "recall": 0.6639819587628866,
-          "f1-score": 0.6713255322630319,
-          "support": 3104.0
-        }
-      },
-      "confusion_matrix": [
-        [
-          260,
-          33,
-          56,
-          26,
-          12
-        ],
-        [
-          31,
-          211,
-          52,
-          24,
-          8
-        ],
-        [
-          175,
-          160,
-          882,
-          151,
-          27
-        ],
-        [
-          21,
-          51,
-          67,
-          457,
-          32
-        ],
-        [
-          16,
-          29,
-          37,
-          35,
-          251
-        ]
-      ],
-      "threshold_0_8": {
-        "accepted_count": 557,
-        "total_count": 3104,
-        "coverage": 0.1794458762886598,
-        "accepted_accuracy": 0.9084380610412927
-      }
-    },
-    "test:garbage_dataset": {
-      "accuracy": 0.7239336492890995,
-      "classification_report": {
-        "glass": {
-          "precision": 0.7712765957446809,
-          "recall": 0.7552083333333334,
-          "f1-score": 0.7631578947368421,
-          "support": 192.0
-        },
-        "metal": {
-          "precision": 0.5108695652173914,
-          "recall": 0.6266666666666667,
-          "f1-score": 0.562874251497006,
-          "support": 75.0
-        },
-        "plastic": {
-          "precision": 0.632768361581921,
-          "recall": 0.6829268292682927,
-          "f1-score": 0.656891495601173,
-          "support": 164.0
-        },
-        "paper": {
-          "precision": 0.7859922178988327,
-          "recall": 0.7890625,
-          "f1-score": 0.7875243664717348,
-          "support": 256.0
-        },
-        "other": {
-          "precision": 0.8076923076923077,
-          "recall": 0.6687898089171974,
-          "f1-score": 0.7317073170731707,
-          "support": 157.0
-        },
-        "accuracy": 0.7239336492890995,
-        "macro avg": {
-          "precision": 0.7017198096270267,
-          "recall": 0.7045308276370981,
-          "f1-score": 0.7004310650759853,
-          "support": 844.0
-        },
-        "weighted avg": {
-          "precision": 0.7324597573027387,
-          "recall": 0.7239336492890995,
-          "f1-score": 0.7262516309568643,
-          "support": 844.0
-        }
-      },
-      "confusion_matrix": [
-        [
-          145,
-          8,
-          20,
-          12,
-          7
-        ],
-        [
-          6,
-          47,
-          10,
-          12,
-          0
-        ],
-        [
-          23,
-          10,
-          112,
-          14,
-          5
-        ],
-        [
-          6,
-          17,
-          18,
-          202,
-          13
-        ],
-        [
-          8,
-          10,
-          17,
-          17,
-          105
-        ]
-      ],
-      "threshold_0_8": {
-        "accepted_count": 208,
-        "total_count": 844,
-        "coverage": 0.24644549763033174,
-        "accepted_accuracy": 0.9471153846153846
-      }
-    },
-    "test:realwaste": {
-      "accuracy": 0.660347551342812,
-      "classification_report": {
-        "glass": {
-          "precision": 0.5384615384615384,
-          "recall": 0.4666666666666667,
-          "f1-score": 0.5,
-          "support": 60.0
-        },
-        "metal": {
-          "precision": 0.5671641791044776,
-          "recall": 0.672566371681416,
-          "f1-score": 0.6153846153846154,
-          "support": 113.0
-        },
-        "plastic": {
-          "precision": 0.5141242937853108,
-          "recall": 0.6946564885496184,
-          "f1-score": 0.5909090909090909,
-          "support": 131.0
-        },
-        "paper": {
-          "precision": 0.8080808080808081,
-          "recall": 0.583941605839416,
-          "f1-score": 0.6779661016949152,
-          "support": 137.0
-        },
-        "other": {
-          "precision": 0.8362573099415205,
-          "recall": 0.7447916666666666,
-          "f1-score": 0.7878787878787878,
-          "support": 192.0
-        },
-        "accuracy": 0.660347551342812,
-        "macro avg": {
-          "precision": 0.652817625874731,
-          "recall": 0.6325245598807567,
-          "f1-score": 0.6344277191734818,
-          "support": 633.0
-        },
-        "weighted avg": {
-          "precision": 0.687229069902396,
-          "recall": 0.660347551342812,
-          "f1-score": 0.665247449687967,
-          "support": 633.0
-        }
-      },
-      "confusion_matrix": [
-        [
-          28,
-          7,
-          20,
-          1,
-          4
-        ],
-        [
-          10,
-          76,
-          21,
-          1,
-          5
-        ],
-        [
-          9,
-          16,
-          91,
-          6,
-          9
-        ],
-        [
-          3,
-          18,
-          26,
-          80,
-          10
-        ],
-        [
-          2,
-          17,
-          19,
-          11,
-          143
-        ]
-      ],
-      "threshold_0_8": {
-        "accepted_count": 141,
-        "total_count": 633,
-        "coverage": 0.22274881516587677,
-        "accepted_accuracy": 0.9361702127659575
-      }
-    },
-    "test:trashnet": {
-      "accuracy": 0.6577540106951871,
-      "classification_report": {
-        "glass": {
-          "precision": 0.5102040816326531,
-          "recall": 0.704225352112676,
-          "f1-score": 0.591715976331361,
-          "support": 71.0
-        },
-        "metal": {
-          "precision": 0.5714285714285714,
-          "recall": 0.5517241379310345,
-          "f1-score": 0.5614035087719298,
-          "support": 58.0
-        },
-        "plastic": {
-          "precision": 0.6949152542372882,
-          "recall": 0.4880952380952381,
-          "f1-score": 0.5734265734265734,
-          "support": 84.0
-        },
-        "paper": {
-          "precision": 0.851063829787234,
-          "recall": 0.8450704225352113,
-          "f1-score": 0.8480565371024735,
-          "support": 142.0
-        },
-        "other": {
-          "precision": 0.15,
-          "recall": 0.15789473684210525,
-          "f1-score": 0.15384615384615385,
-          "support": 19.0
-        },
-        "accuracy": 0.6577540106951871,
-        "macro avg": {
-          "precision": 0.5555223474171493,
-          "recall": 0.549401977503253,
-          "f1-score": 0.5456897498956983,
-          "support": 374.0
-        },
-        "weighted avg": {
-          "precision": 0.6723029201189704,
-          "recall": 0.6577540106951871,
-          "f1-score": 0.6579897732293019,
-          "support": 374.0
-        }
-      },
-      "confusion_matrix": [
-        [
-          50,
-          11,
-          7,
-          2,
-          1
-        ],
-        [
-          11,
-          32,
-          7,
-          5,
-          3
-        ],
-        [
-          22,
-          8,
-          41,
-          7,
-          6
-        ],
-        [
-          9,
-          3,
-          3,
-          120,
-          7
-        ],
-        [
-          6,
-          2,
-          1,
-          7,
-          3
-        ]
-      ],
-      "threshold_0_8": {
-        "accepted_count": 30,
-        "total_count": 374,
-        "coverage": 0.08021390374331551,
-        "accepted_accuracy": 1.0
-      }
-    },
-    "test:warp": {
-      "accuracy": 0.627294493216281,
-      "classification_report": {
-        "glass": {
-          "precision": 0.22424242424242424,
-          "recall": 0.578125,
-          "f1-score": 0.3231441048034934,
-          "support": 64.0
-        },
-        "metal": {
-          "precision": 0.27722772277227725,
-          "recall": 0.7,
-          "f1-score": 0.3971631205673759,
-          "support": 80.0
-        },
-        "plastic": {
-          "precision": 0.9368575624082232,
-          "recall": 0.6279527559055118,
-          "f1-score": 0.7519151443724219,
-          "support": 1016.0
-        },
-        "paper": {
-          "precision": 0.28061224489795916,
-          "recall": 0.5913978494623656,
-          "f1-score": 0.3806228373702422,
-          "support": 93.0
-        },
-        "other": {
-          "precision": 0.0,
-          "recall": 0.0,
-          "f1-score": 0.0,
-          "support": 0.0
-        },
-        "accuracy": 0.627294493216281,
-        "macro avg": {
-          "precision": 0.3437879908641767,
-          "recall": 0.49949512107357547,
-          "f1-score": 0.3705690414227067,
-          "support": 1253.0
-        },
-        "weighted avg": {
-          "precision": 0.809636037634128,
-          "recall": 0.627294493216281,
-          "f1-score": 0.6798068498887684,
-          "support": 1253.0
-        }
-      },
-      "confusion_matrix": [
-        [
-          37,
-          7,
-          9,
-          11,
-          0
-        ],
-        [
-          4,
-          56,
-          14,
-          6,
-          0
-        ],
-        [
-          121,
-          126,
-          638,
-          124,
-          7
-        ],
-        [
-          3,
-          13,
-          20,
-          55,
-          2
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
-      ],
-      "threshold_0_8": {
-        "accepted_count": 178,
-        "total_count": 1253,
-        "coverage": 0.1420590582601756,
-        "accepted_accuracy": 0.8258426966292135
-      }
-    }
-  },
-  "retrained": {
-    "validation:all": {
       "accuracy": 0.8132081579799287,
       "classification_report": {
         "glass": {
@@ -1823,86 +911,924 @@
       }
     }
   },
+  "retrained": {
+    "validation:all": {
+      "accuracy": 0.9158303658141793,
+      "classification_report": {
+        "glass": {
+          "precision": 0.8678756476683938,
+          "recall": 0.8656330749354005,
+          "f1-score": 0.8667529107373868,
+          "support": 387.0
+        },
+        "metal": {
+          "precision": 0.8376068376068376,
+          "recall": 0.8990825688073395,
+          "f1-score": 0.8672566371681416,
+          "support": 327.0
+        },
+        "plastic": {
+          "precision": 0.9368191721132898,
+          "recall": 0.9354604786076868,
+          "f1-score": 0.9361393323657474,
+          "support": 1379.0
+        },
+        "paper": {
+          "precision": 0.9290322580645162,
+          "recall": 0.9171974522292994,
+          "f1-score": 0.9230769230769231,
+          "support": 628.0
+        },
+        "other": {
+          "precision": 0.9408450704225352,
+          "recall": 0.907608695652174,
+          "f1-score": 0.9239280774550485,
+          "support": 368.0
+        },
+        "accuracy": 0.9158303658141793,
+        "macro avg": {
+          "precision": 0.9024357971751146,
+          "recall": 0.90499645404638,
+          "f1-score": 0.9034307761606495,
+          "support": 3089.0
+        },
+        "weighted avg": {
+          "precision": 0.9165756535672839,
+          "recall": 0.9158303658141793,
+          "f1-score": 0.9160441166518233,
+          "support": 3089.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          335,
+          14,
+          35,
+          2,
+          1
+        ],
+        [
+          7,
+          294,
+          15,
+          8,
+          3
+        ],
+        [
+          36,
+          24,
+          1290,
+          17,
+          12
+        ],
+        [
+          3,
+          16,
+          28,
+          576,
+          5
+        ],
+        [
+          5,
+          3,
+          9,
+          17,
+          334
+        ]
+      ],
+      "threshold_0_8": {
+        "accepted_count": 2380,
+        "total_count": 3089,
+        "coverage": 0.7704758821625122,
+        "accepted_accuracy": 0.9815126050420168
+      }
+    },
+    "validation:garbage_dataset": {
+      "accuracy": 0.9490521327014217,
+      "classification_report": {
+        "glass": {
+          "precision": 0.9476439790575916,
+          "recall": 0.9427083333333334,
+          "f1-score": 0.9451697127937336,
+          "support": 192.0
+        },
+        "metal": {
+          "precision": 0.96,
+          "recall": 0.9473684210526315,
+          "f1-score": 0.9536423841059603,
+          "support": 76.0
+        },
+        "plastic": {
+          "precision": 0.9107142857142857,
+          "recall": 0.9329268292682927,
+          "f1-score": 0.9216867469879518,
+          "support": 164.0
+        },
+        "paper": {
+          "precision": 0.9613899613899614,
+          "recall": 0.9764705882352941,
+          "f1-score": 0.9688715953307393,
+          "support": 255.0
+        },
+        "other": {
+          "precision": 0.9668874172185431,
+          "recall": 0.9299363057324841,
+          "f1-score": 0.948051948051948,
+          "support": 157.0
+        },
+        "accuracy": 0.9490521327014217,
+        "macro avg": {
+          "precision": 0.9493271286760763,
+          "recall": 0.9458820955244072,
+          "f1-score": 0.9474844774540667,
+          "support": 844.0
+        },
+        "weighted avg": {
+          "precision": 0.9493134496373837,
+          "recall": 0.9490521327014217,
+          "f1-score": 0.9490668782084931,
+          "support": 844.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          181,
+          0,
+          9,
+          1,
+          1
+        ],
+        [
+          0,
+          72,
+          2,
+          2,
+          0
+        ],
+        [
+          5,
+          2,
+          153,
+          2,
+          2
+        ],
+        [
+          2,
+          1,
+          1,
+          249,
+          2
+        ],
+        [
+          3,
+          0,
+          3,
+          5,
+          146
+        ]
+      ],
+      "threshold_0_8": {
+        "accepted_count": 724,
+        "total_count": 844,
+        "coverage": 0.8578199052132701,
+        "accepted_accuracy": 0.9903314917127072
+      }
+    },
+    "validation:realwaste": {
+      "accuracy": 0.8878357030015798,
+      "classification_report": {
+        "glass": {
+          "precision": 0.847457627118644,
+          "recall": 0.8333333333333334,
+          "f1-score": 0.8403361344537815,
+          "support": 60.0
+        },
+        "metal": {
+          "precision": 0.8031496062992126,
+          "recall": 0.9026548672566371,
+          "f1-score": 0.85,
+          "support": 113.0
+        },
+        "plastic": {
+          "precision": 0.8760330578512396,
+          "recall": 0.803030303030303,
+          "f1-score": 0.8379446640316206,
+          "support": 132.0
+        },
+        "paper": {
+          "precision": 0.9191176470588235,
+          "recall": 0.9124087591240876,
+          "f1-score": 0.9157509157509157,
+          "support": 137.0
+        },
+        "other": {
+          "precision": 0.9421052631578948,
+          "recall": 0.93717277486911,
+          "f1-score": 0.9396325459317585,
+          "support": 191.0
+        },
+        "accuracy": 0.8878357030015798,
+        "macro avg": {
+          "precision": 0.8775726402971629,
+          "recall": 0.8777200075226942,
+          "f1-score": 0.8767328520336152,
+          "support": 633.0
+        },
+        "weighted avg": {
+          "precision": 0.8895749600087046,
+          "recall": 0.8878357030015798,
+          "f1-score": 0.8878460591630997,
+          "support": 633.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          50,
+          7,
+          3,
+          0,
+          0
+        ],
+        [
+          2,
+          102,
+          6,
+          0,
+          3
+        ],
+        [
+          5,
+          11,
+          106,
+          4,
+          6
+        ],
+        [
+          1,
+          6,
+          3,
+          125,
+          2
+        ],
+        [
+          1,
+          1,
+          3,
+          7,
+          179
+        ]
+      ],
+      "threshold_0_8": {
+        "accepted_count": 425,
+        "total_count": 633,
+        "coverage": 0.6714060031595577,
+        "accepted_accuracy": 0.9835294117647059
+      }
+    },
+    "validation:trashnet": {
+      "accuracy": 0.871866295264624,
+      "classification_report": {
+        "glass": {
+          "precision": 0.8591549295774648,
+          "recall": 0.8591549295774648,
+          "f1-score": 0.8591549295774648,
+          "support": 71.0
+        },
+        "metal": {
+          "precision": 0.7910447761194029,
+          "recall": 0.9137931034482759,
+          "f1-score": 0.848,
+          "support": 58.0
+        },
+        "plastic": {
+          "precision": 0.8688524590163934,
+          "recall": 0.7910447761194029,
+          "f1-score": 0.828125,
+          "support": 67.0
+        },
+        "paper": {
+          "precision": 0.9319727891156463,
+          "recall": 0.958041958041958,
+          "f1-score": 0.9448275862068966,
+          "support": 143.0
+        },
+        "other": {
+          "precision": 0.6923076923076923,
+          "recall": 0.45,
+          "f1-score": 0.5454545454545454,
+          "support": 20.0
+        },
+        "accuracy": 0.871866295264624,
+        "macro avg": {
+          "precision": 0.8286665292273199,
+          "recall": 0.7944069534374203,
+          "f1-score": 0.8051124122477813,
+          "support": 359.0
+        },
+        "weighted avg": {
+          "precision": 0.86967123804656,
+          "recall": 0.871866295264624,
+          "f1-score": 0.86821117196846,
+          "support": 359.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          61,
+          6,
+          3,
+          1,
+          0
+        ],
+        [
+          4,
+          53,
+          0,
+          1,
+          0
+        ],
+        [
+          5,
+          3,
+          53,
+          3,
+          3
+        ],
+        [
+          0,
+          3,
+          2,
+          137,
+          1
+        ],
+        [
+          1,
+          2,
+          3,
+          5,
+          9
+        ]
+      ],
+      "threshold_0_8": {
+        "accepted_count": 250,
+        "total_count": 359,
+        "coverage": 0.6963788300835655,
+        "accepted_accuracy": 0.98
+      }
+    },
+    "validation:warp": {
+      "accuracy": 0.9201915403032721,
+      "classification_report": {
+        "glass": {
+          "precision": 0.6615384615384615,
+          "recall": 0.671875,
+          "f1-score": 0.6666666666666666,
+          "support": 64.0
+        },
+        "metal": {
+          "precision": 0.8170731707317073,
+          "recall": 0.8375,
+          "f1-score": 0.8271604938271605,
+          "support": 80.0
+        },
+        "plastic": {
+          "precision": 0.952288218111003,
+          "recall": 0.9625984251968503,
+          "f1-score": 0.9574155653450808,
+          "support": 1016.0
+        },
+        "paper": {
+          "precision": 0.8333333333333334,
+          "recall": 0.6989247311827957,
+          "f1-score": 0.7602339181286549,
+          "support": 93.0
+        },
+        "other": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 0.0
+        },
+        "accuracy": 0.9201915403032721,
+        "macro avg": {
+          "precision": 0.6528466367429011,
+          "recall": 0.6341796312759292,
+          "f1-score": 0.6422953287935125,
+          "support": 1253.0
+        },
+        "weighted avg": {
+          "precision": 0.9199753749383696,
+          "recall": 0.9201915403032721,
+          "f1-score": 0.9196133080202764,
+          "support": 1253.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          43,
+          1,
+          20,
+          0,
+          0
+        ],
+        [
+          1,
+          67,
+          7,
+          5,
+          0
+        ],
+        [
+          21,
+          8,
+          978,
+          8,
+          1
+        ],
+        [
+          0,
+          6,
+          22,
+          65,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "threshold_0_8": {
+        "accepted_count": 981,
+        "total_count": 1253,
+        "coverage": 0.7829209896249002,
+        "accepted_accuracy": 0.9745158002038736
+      }
+    },
+    "test:all": {
+      "accuracy": 0.9001288659793815,
+      "classification_report": {
+        "glass": {
+          "precision": 0.856020942408377,
+          "recall": 0.8449612403100775,
+          "f1-score": 0.8504551365409623,
+          "support": 387.0
+        },
+        "metal": {
+          "precision": 0.8495575221238938,
+          "recall": 0.8834355828220859,
+          "f1-score": 0.8661654135338346,
+          "support": 326.0
+        },
+        "plastic": {
+          "precision": 0.9202012940330697,
+          "recall": 0.9175627240143369,
+          "f1-score": 0.9188801148600143,
+          "support": 1395.0
+        },
+        "paper": {
+          "precision": 0.9,
+          "recall": 0.9028662420382165,
+          "f1-score": 0.9014308426073132,
+          "support": 628.0
+        },
+        "other": {
+          "precision": 0.9171270718232044,
+          "recall": 0.9021739130434783,
+          "f1-score": 0.9095890410958904,
+          "support": 368.0
+        },
+        "accuracy": 0.9001288659793815,
+        "macro avg": {
+          "precision": 0.8885813660777091,
+          "recall": 0.890199940445639,
+          "f1-score": 0.8893041097276029,
+          "support": 3104.0
+        },
+        "weighted avg": {
+          "precision": 0.9003284228516439,
+          "recall": 0.9001288659793815,
+          "f1-score": 0.9001807858130744,
+          "support": 3104.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          327,
+          11,
+          38,
+          5,
+          6
+        ],
+        [
+          7,
+          288,
+          22,
+          6,
+          3
+        ],
+        [
+          44,
+          28,
+          1280,
+          33,
+          10
+        ],
+        [
+          4,
+          7,
+          39,
+          567,
+          11
+        ],
+        [
+          0,
+          5,
+          12,
+          19,
+          332
+        ]
+      ],
+      "threshold_0_8": {
+        "accepted_count": 2363,
+        "total_count": 3104,
+        "coverage": 0.7612757731958762,
+        "accepted_accuracy": 0.9741853575962759
+      }
+    },
+    "test:garbage_dataset": {
+      "accuracy": 0.9300947867298578,
+      "classification_report": {
+        "glass": {
+          "precision": 0.9444444444444444,
+          "recall": 0.8854166666666666,
+          "f1-score": 0.9139784946236559,
+          "support": 192.0
+        },
+        "metal": {
+          "precision": 0.8888888888888888,
+          "recall": 0.96,
+          "f1-score": 0.9230769230769231,
+          "support": 75.0
+        },
+        "plastic": {
+          "precision": 0.8963414634146342,
+          "recall": 0.8963414634146342,
+          "f1-score": 0.8963414634146342,
+          "support": 164.0
+        },
+        "paper": {
+          "precision": 0.95703125,
+          "recall": 0.95703125,
+          "f1-score": 0.95703125,
+          "support": 256.0
+        },
+        "other": {
+          "precision": 0.9263803680981595,
+          "recall": 0.9617834394904459,
+          "f1-score": 0.94375,
+          "support": 157.0
+        },
+        "accuracy": 0.9300947867298578,
+        "macro avg": {
+          "precision": 0.9226172829692253,
+          "recall": 0.9321145639143493,
+          "f1-score": 0.9268356262230426,
+          "support": 844.0
+        },
+        "weighted avg": {
+          "precision": 0.9306181490419563,
+          "recall": 0.9300947867298578,
+          "f1-score": 0.9299566234579517,
+          "support": 844.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          170,
+          5,
+          9,
+          3,
+          5
+        ],
+        [
+          1,
+          72,
+          0,
+          2,
+          0
+        ],
+        [
+          7,
+          3,
+          147,
+          4,
+          3
+        ],
+        [
+          2,
+          1,
+          4,
+          245,
+          4
+        ],
+        [
+          0,
+          0,
+          4,
+          2,
+          151
+        ]
+      ],
+      "threshold_0_8": {
+        "accepted_count": 693,
+        "total_count": 844,
+        "coverage": 0.8210900473933649,
+        "accepted_accuracy": 0.987012987012987
+      }
+    },
+    "test:realwaste": {
+      "accuracy": 0.8830963665086888,
+      "classification_report": {
+        "glass": {
+          "precision": 0.859375,
+          "recall": 0.9166666666666666,
+          "f1-score": 0.8870967741935484,
+          "support": 60.0
+        },
+        "metal": {
+          "precision": 0.85,
+          "recall": 0.9026548672566371,
+          "f1-score": 0.8755364806866953,
+          "support": 113.0
+        },
+        "plastic": {
+          "precision": 0.8583333333333333,
+          "recall": 0.7862595419847328,
+          "f1-score": 0.8207171314741036,
+          "support": 131.0
+        },
+        "paper": {
+          "precision": 0.8620689655172413,
+          "recall": 0.9124087591240876,
+          "f1-score": 0.8865248226950354,
+          "support": 137.0
+        },
+        "other": {
+          "precision": 0.9456521739130435,
+          "recall": 0.90625,
+          "f1-score": 0.925531914893617,
+          "support": 192.0
+        },
+        "accuracy": 0.8830963665086888,
+        "macro avg": {
+          "precision": 0.8750858945527238,
+          "recall": 0.8848479670064249,
+          "f1-score": 0.8790814247885999,
+          "support": 633.0
+        },
+        "weighted avg": {
+          "precision": 0.8842382817280144,
+          "recall": 0.8830963665086888,
+          "f1-score": 0.8828300179480433,
+          "support": 633.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          55,
+          2,
+          3,
+          0,
+          0
+        ],
+        [
+          4,
+          102,
+          5,
+          1,
+          1
+        ],
+        [
+          5,
+          9,
+          103,
+          10,
+          4
+        ],
+        [
+          0,
+          2,
+          5,
+          125,
+          5
+        ],
+        [
+          0,
+          5,
+          4,
+          9,
+          174
+        ]
+      ],
+      "threshold_0_8": {
+        "accepted_count": 440,
+        "total_count": 633,
+        "coverage": 0.6951026856240127,
+        "accepted_accuracy": 0.9772727272727273
+      }
+    },
+    "test:trashnet": {
+      "accuracy": 0.8582887700534759,
+      "classification_report": {
+        "glass": {
+          "precision": 0.8,
+          "recall": 0.8450704225352113,
+          "f1-score": 0.821917808219178,
+          "support": 71.0
+        },
+        "metal": {
+          "precision": 0.9285714285714286,
+          "recall": 0.896551724137931,
+          "f1-score": 0.9122807017543859,
+          "support": 58.0
+        },
+        "plastic": {
+          "precision": 0.8648648648648649,
+          "recall": 0.7619047619047619,
+          "f1-score": 0.810126582278481,
+          "support": 84.0
+        },
+        "paper": {
+          "precision": 0.8961038961038961,
+          "recall": 0.971830985915493,
+          "f1-score": 0.9324324324324325,
+          "support": 142.0
+        },
+        "other": {
+          "precision": 0.4666666666666667,
+          "recall": 0.3684210526315789,
+          "f1-score": 0.4117647058823529,
+          "support": 19.0
+        },
+        "accuracy": 0.8582887700534759,
+        "macro avg": {
+          "precision": 0.7912413712413713,
+          "recall": 0.7687557894249952,
+          "f1-score": 0.777704446113366,
+          "support": 374.0
+        },
+        "weighted avg": {
+          "precision": 0.8540620626182124,
+          "recall": 0.8582887700534759,
+          "f1-score": 0.8544064513740067,
+          "support": 374.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          60,
+          3,
+          5,
+          2,
+          1
+        ],
+        [
+          2,
+          52,
+          0,
+          2,
+          2
+        ],
+        [
+          12,
+          1,
+          64,
+          4,
+          3
+        ],
+        [
+          1,
+          0,
+          1,
+          138,
+          2
+        ],
+        [
+          0,
+          0,
+          4,
+          8,
+          7
+        ]
+      ],
+      "threshold_0_8": {
+        "accepted_count": 245,
+        "total_count": 374,
+        "coverage": 0.6550802139037433,
+        "accepted_accuracy": 0.9714285714285714
+      }
+    },
+    "test:warp": {
+      "accuracy": 0.9010375099760575,
+      "classification_report": {
+        "glass": {
+          "precision": 0.6666666666666666,
+          "recall": 0.65625,
+          "f1-score": 0.6614173228346457,
+          "support": 64.0
+        },
+        "metal": {
+          "precision": 0.7560975609756098,
+          "recall": 0.775,
+          "f1-score": 0.7654320987654321,
+          "support": 80.0
+        },
+        "plastic": {
+          "precision": 0.9351403678606002,
+          "recall": 0.9507874015748031,
+          "f1-score": 0.9428989751098097,
+          "support": 1016.0
+        },
+        "paper": {
+          "precision": 0.7866666666666666,
+          "recall": 0.6344086021505376,
+          "f1-score": 0.7023809523809523,
+          "support": 93.0
+        },
+        "other": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 0.0
+        },
+        "accuracy": 0.9010375099760575,
+        "macro avg": {
+          "precision": 0.6289142524339086,
+          "recall": 0.6032892007450681,
+          "f1-score": 0.614425869818168,
+          "support": 1253.0
+        },
+        "weighted avg": {
+          "precision": 0.8989761255315926,
+          "recall": 0.9010375099760575,
+          "f1-score": 0.8993392369079388,
+          "support": 1253.0
+        }
+      },
+      "confusion_matrix": [
+        [
+          42,
+          1,
+          21,
+          0,
+          0
+        ],
+        [
+          0,
+          62,
+          17,
+          1,
+          0
+        ],
+        [
+          20,
+          15,
+          966,
+          15,
+          0
+        ],
+        [
+          1,
+          4,
+          29,
+          59,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "threshold_0_8": {
+        "accepted_count": 985,
+        "total_count": 1253,
+        "coverage": 0.7861133280127693,
+        "accepted_accuracy": 0.9644670050761421
+      }
+    }
+  },
   "promotion": {
     "eligible": true,
     "criterion": "Frozen validation INT8 accuracy, macro F1, plastic F1 must each meet baseline. Test/camera diagnostic not promotion criteria."
   },
   "camera_diagnostics": {
     "current": {
-      "model_plastic_trial.jpg": {
-        "source": "desktop_model_prediction",
-        "model_version": "btu-mixed-mnv1-96-prototype-v2",
-        "category": "paper",
-        "label": "Kağıt",
-        "score": 0.42578125,
-        "decision": "uncertain",
-        "scores": {
-          "glass": 0.234375,
-          "metal": 0.0078125,
-          "plastic": 0.15234375,
-          "paper": 0.42578125,
-          "other": 0.17578125
-        },
-        "inference_ms_pc": 0.22270006593316793,
-        "inference_variant": "int8",
-        "device_validated": false
-      },
-      "model_plastic_clean_trial.jpg": {
-        "source": "desktop_model_prediction",
-        "model_version": "btu-mixed-mnv1-96-prototype-v2",
-        "category": "paper",
-        "label": "Kağıt",
-        "score": 0.41796875,
-        "decision": "uncertain",
-        "scores": {
-          "glass": 0.14453125,
-          "metal": 0.01953125,
-          "plastic": 0.37890625,
-          "paper": 0.41796875,
-          "other": 0.0390625
-        },
-        "inference_ms_pc": 0.18350000027567148,
-        "inference_variant": "int8",
-        "device_validated": false
-      },
-      "model_plastic_full_trial.jpg": {
-        "source": "desktop_model_prediction",
-        "model_version": "btu-mixed-mnv1-96-prototype-v2",
-        "category": "paper",
-        "label": "Kağıt",
-        "score": 0.546875,
-        "decision": "uncertain",
-        "scores": {
-          "glass": 0.21484375,
-          "metal": 0.00390625,
-          "plastic": 0.21484375,
-          "paper": 0.546875,
-          "other": 0.015625
-        },
-        "inference_ms_pc": 0.18500001169741154,
-        "inference_variant": "int8",
-        "device_validated": false
-      },
-      "model_plastic_retry.jpg": {
-        "source": "desktop_model_prediction",
-        "model_version": "btu-mixed-mnv1-96-prototype-v2",
-        "category": "paper",
-        "label": "Kağıt",
-        "score": 0.7890625,
-        "decision": "uncertain",
-        "scores": {
-          "glass": 0.12890625,
-          "metal": 0.0078125,
-          "plastic": 0.05859375,
-          "paper": 0.7890625,
-          "other": 0.015625
-        },
-        "inference_ms_pc": 0.29880006331950426,
-        "inference_variant": "int8",
-        "device_validated": false
-      }
-    },
-    "retrained": {
       "model_plastic_trial.jpg": {
         "source": "desktop_model_prediction",
         "model_version": "btu-mixed-mnv1-128-retrained-v4",
@@ -1917,7 +1843,7 @@
           "paper": 0.01171875,
           "other": 0.03125
         },
-        "inference_ms_pc": 0.3733000485226512,
+        "inference_ms_pc": 0.3584000514820218,
         "inference_variant": "int8",
         "device_validated": false
       },
@@ -1935,7 +1861,7 @@
           "paper": 0.0,
           "other": 0.0
         },
-        "inference_ms_pc": 0.3451999509707093,
+        "inference_ms_pc": 0.3504999913275242,
         "inference_variant": "int8",
         "device_validated": false
       },
@@ -1953,7 +1879,7 @@
           "paper": 0.1328125,
           "other": 0.01953125
         },
-        "inference_ms_pc": 0.28719997499138117,
+        "inference_ms_pc": 0.328000052832067,
         "inference_variant": "int8",
         "device_validated": false
       },
@@ -1971,7 +1897,81 @@
           "paper": 0.06640625,
           "other": 0.015625
         },
-        "inference_ms_pc": 0.283299945294857,
+        "inference_ms_pc": 0.2847999567165971,
+        "inference_variant": "int8",
+        "device_validated": false
+      }
+    },
+    "retrained": {
+      "model_plastic_trial.jpg": {
+        "source": "desktop_model_prediction",
+        "model_version": "btu-mixed-mnv1-192-retrained-v5",
+        "category": "plastic",
+        "label": "Plastik",
+        "score": 0.94140625,
+        "decision": "candidate",
+        "scores": {
+          "glass": 0.02734375,
+          "metal": 0.00390625,
+          "plastic": 0.94140625,
+          "paper": 0.0078125,
+          "other": 0.01171875
+        },
+        "inference_ms_pc": 1.1352000292390585,
+        "inference_variant": "int8",
+        "device_validated": false
+      },
+      "model_plastic_clean_trial.jpg": {
+        "source": "desktop_model_prediction",
+        "model_version": "btu-mixed-mnv1-192-retrained-v5",
+        "category": "plastic",
+        "label": "Plastik",
+        "score": 0.89453125,
+        "decision": "candidate",
+        "scores": {
+          "glass": 0.08203125,
+          "metal": 0.00390625,
+          "plastic": 0.89453125,
+          "paper": 0.0078125,
+          "other": 0.0078125
+        },
+        "inference_ms_pc": 1.1422999668866396,
+        "inference_variant": "int8",
+        "device_validated": false
+      },
+      "model_plastic_full_trial.jpg": {
+        "source": "desktop_model_prediction",
+        "model_version": "btu-mixed-mnv1-192-retrained-v5",
+        "category": "plastic",
+        "label": "Plastik",
+        "score": 0.875,
+        "decision": "candidate",
+        "scores": {
+          "glass": 0.08984375,
+          "metal": 0.0078125,
+          "plastic": 0.875,
+          "paper": 0.01171875,
+          "other": 0.015625
+        },
+        "inference_ms_pc": 1.109899953007698,
+        "inference_variant": "int8",
+        "device_validated": false
+      },
+      "model_plastic_retry.jpg": {
+        "source": "desktop_model_prediction",
+        "model_version": "btu-mixed-mnv1-192-retrained-v5",
+        "category": "plastic",
+        "label": "Plastik",
+        "score": 0.71484375,
+        "decision": "uncertain",
+        "scores": {
+          "glass": 0.22265625,
+          "metal": 0.015625,
+          "plastic": 0.71484375,
+          "paper": 0.01953125,
+          "other": 0.03125
+        },
+        "inference_ms_pc": 1.0586000280454755,
         "inference_variant": "int8",
         "device_validated": false
       }

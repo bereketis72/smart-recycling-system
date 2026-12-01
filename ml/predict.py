@@ -1,6 +1,7 @@
 """Run a validated desktop export on a photo; no servo action."""
 from pathlib import Path
 import os
+os.environ.setdefault('KERAS_HOME',str(Path(__file__).resolve().parents[1]/'data'/'keras-cache'))
 os.environ.setdefault('TF_CPP_MIN_LOG_LEVEL','2')
 import argparse
 import json

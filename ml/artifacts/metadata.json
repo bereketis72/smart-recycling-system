@@ -1,6 +1,7 @@
 {
-  "model_version": "btu-mixed-mnv1-128-retrained-v4",
+  "model_version": "btu-mixed-mnv1-192-retrained-v5",
   "architecture": "v1",
+  "alpha": 1.0,
   "labels": [
     "glass",
     "metal",
@@ -10,12 +11,12 @@
   ],
   "input_shape": [
     1,
-    128,
-    128,
+    192,
+    192,
     3
   ],
   "color": "RGB",
-  "resize": "full-frame bilinear stretch 128x128; EXIF corrected for uploaded photos",
+  "resize": "full-frame bilinear stretch 192x192; EXIF corrected for uploaded photos",
   "normalization": "pixel / 127.5 - 1.0",
   "input_dtype": "int8",
   "input_quantization": {
@@ -34,8 +35,8 @@
     "MEAN",
     "SOFTMAX"
   ],
-  "model_bytes": 985312,
-  "parameter_count": 832101,
+  "model_bytes": 3781600,
+  "parameter_count": 3492549,
   "device_validated": false,
   "tensor_arena_bytes": null,
   "score_threshold": 0.8,

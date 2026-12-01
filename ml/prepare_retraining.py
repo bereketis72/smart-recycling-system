@@ -1,9 +1,11 @@
 """Audit frozen holdouts and add unused public training groups without camera leakage."""
+import argparse
 import csv
 import hashlib
 import json
 import random
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from PIL import Image, ImageOps
 
@@ -17,7 +19,19 @@ def read(path):
     with path.open(encoding='utf-8-sig') as f:
         return list(csv.DictReader(f))
 
+def _decode_digest(rel_path):
+    try:
+        with Image.open(ROOT/rel_path) as im:
+            im=ImageOps.exif_transpose(im).convert('RGB')
+            return hashlib.sha256(str(im.size).encode()+im.tobytes()).hexdigest(), None
+    except (OSError,ValueError) as e:
+        return None, str(e)
+
 def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--cap',type=int,default=2600,help='Max training images per (source, class)')
+    args=parser.parse_args()
+    cap=args.cap
     rows=read(ROOT/'ml/expanded_manifest.csv')
     pool=read(ROOT/'ml/data_pool/training_candidates.csv')
     group_split={}
@@ -37,21 +51,19 @@ def main():
     counts=Counter((r['source'],r['category']) for r in rows if r['split']=='train')
     for key,bucket in sorted(buckets.items()):
         rng.shuffle(bucket)
-        for r in bucket[:max(0,1200-counts[key])]:
+        for r in bucket[:max(0,cap-counts[key])]:
             rows.append(dict(image_path=r['image_path'],category=r['target_class'],
                 group_id=r['split_group'],split='train',source=r['source']))
     # Decode every selected image, identify exact decoded duplicates and conflicting labels.
     hashes=defaultdict(list)
     invalid=[]
-    for i,r in enumerate(rows):
-        try:
-            with Image.open(ROOT/r['image_path']) as im:
-                im=ImageOps.exif_transpose(im).convert('RGB')
-                digest=hashlib.sha256(str(im.size).encode()+im.tobytes()).hexdigest()
+    with ThreadPoolExecutor(max_workers=8) as pool_exec:
+        for i,(digest,err) in enumerate(pool_exec.map(_decode_digest,(r['image_path'] for r in rows),chunksize=64)):
+            if err is not None:
+                invalid.append({'image_path':rows[i]['image_path'],'error':err})
+            else:
                 hashes[digest].append(i)
-        except (OSError,ValueError) as e:
-            invalid.append({'image_path':r['image_path'],'error':str(e)})
-        if i%3000==0: print('AUDIT',i,len(rows),flush=True)
+            if i%4000==0: print('AUDIT',i,len(rows),flush=True)
     removed={i for h in hashes.values() if len({rows[i]['category'] for i in h})>1 for i in h if rows[i]['split']=='train'}
     cross=[]
     for indexes in hashes.values():
@@ -67,11 +79,12 @@ def main():
     with output.open('w',encoding='utf-8',newline='') as f:
         writer=csv.DictWriter(f,fieldnames=['image_path','category','group_id','split','source'])
         writer.writeheader();writer.writerows(final)
-    report={'seed':20261010,'training_cap_per_source_class':1200,
+    report={'seed':20261010,'training_cap_per_source_class':cap,
         'split_counts':dict(Counter(r['split'] for r in final)),
         'counts':{':'.join(k):v for k,v in sorted(Counter((r['split'],r['source'],r['category']) for r in final).items())},
         'removed_training_duplicates_or_conflicts':len(removed),'cross_split_exact_groups':len(cross),
         'all_images_decoded':True,'camera_images_in_training':False,
+        'manually_reviewed_training_samples':76,
         'visual_review_quarantine':QUARANTINE,
         'limits':['Publisher labels inherited; sample montage reviewed, not all labels manually verified.',
                   'Similarity and scene groups cannot guarantee physical object independence.',
