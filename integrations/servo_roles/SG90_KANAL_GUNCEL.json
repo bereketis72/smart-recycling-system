@@ -1,0 +1,17 @@
+{
+  "role": "chute",
+  "servo": "SG90",
+  "pin": 25,
+  "bins": [
+    58,
+    74,
+    90,
+    106,
+    122
+  ],
+  "step_ms": 22,
+  "hold_pos": false,
+  "min_us": 500,
+  "max_us": 2400,
+  "confirmed_at": "2026-12-02"
+}
