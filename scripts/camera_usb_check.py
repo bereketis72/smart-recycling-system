@@ -5,11 +5,13 @@ import sys
 import io
 import time
 from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+_PIO_TOOLS = ROOT / 'data/pio_tools'
+if _PIO_TOOLS.exists() and str(_PIO_TOOLS) not in sys.path:
+    sys.path.insert(0, str(_PIO_TOOLS))
 import serial
 from contextlib import contextmanager
 from scripts.camera_errors import CameraConnectionError, MARKER
-
-ROOT = Path(__file__).resolve().parents[1]
 
 def read_ack(port,prefix):
     deadline=time.monotonic()+3
