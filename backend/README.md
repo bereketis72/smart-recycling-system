@@ -35,3 +35,13 @@ Demo çevrimleri yalnız `btu-presentation` kimliğine, `simulation` kaynak etik
 Örnek senaryolar: başarılı ayırma, düşük skor, dolu kutu, geçersiz sensör, kamera zaman aşımı.
 Ölçümler 15 saniye sonra güncelliğini kaybeder; geçmiş kayıtlar kalır. Gerçek veri akışı mevcut olay/telemetri POST uçlarına bağlanmalıdır.
 Yeni sorgular SQLite ve mevcut MSSQL depolama yolunu destekler; bu değişiklikte canlı MSSQL testi yapılmadı.
+
+
+### Sunum panelini MSSQL ile açma
+
+`python -m scripts.start_presentation --mssql`
+
+Bağlantı sırasıyla `BTU_SQLSERVER_CONNECTION` veya Git dışında tutulan `data/mssql_dev_config.json` üzerinden okunur. Bağlantı yoksa hata verir, sessizce SQLite'a dönmez. Var olan proje tabloları kullanılır; otomatik DDL yoktur.
+İsteğe bağlı, kaynağı koruyan aktarım: `python -m scripts.start_presentation --mssql --import-sqlite data/presentation.sqlite3`. Yalnız `btu-presentation` simülasyon kayıtları aktarılır. Aynı kimlikler yeniden eklenmez; çelişkili içerik hata verir. Özgün olay zamanı korunur; sunucunun alınma zamanı aktarım anıdır. Aktarım kayıt başına commit eder; kesinti halinde yeniden çalıştırılabilir.
+
+SSMS içinde yapılandırılmış proje veritabanı → Tables → `dbo.BtuApiEvents` ve `dbo.BtuApiTelemetry` tablolarını açın. JSON alanlarını okunur görmek için [sunum sorguları](../database/presentation_queries.sql) kullanılabilir. Bu değişiklikle canlı MSSQL üzerinde aktarım, filtreleme, özet, CSV ve durum sorguları doğrulandı.

@@ -47,3 +47,15 @@ class PresentationTests(unittest.TestCase):
         self.assertEqual(self.client.get(self.base+'/events?category=invalid',headers=self.h).status_code,422)
         for path in ['/','/dashboard.js','/dashboard.css','/monitor-state.js']:
             self.assertEqual(self.client.get(path).status_code,200)
+
+    def test_presentation_import_is_idempotent_and_preserves_timestamp(self):
+        from scripts.start_presentation import import_presentation
+        from backend.store import Store
+        event=self.seed()['event']
+        destination=Store(':memory:')
+        try:
+            self.assertEqual(import_presentation(self.path,destination),{'events':1,'telemetry':5})
+            self.assertEqual(import_presentation(self.path,destination),{'events':0,'telemetry':0})
+            self.assertEqual(destination.list('events','btu-presentation')[0]['timestamp'],event['timestamp'])
+            self.assertEqual(destination.list('events','btu-simulator'),[])
+        finally:destination.close()
