@@ -20,6 +20,11 @@ Kullanıcı her geliştirme ve fiziksel deneme adımının korunmasını istedi.
 - Ölçüm kaybını dolu/boş veya 0 cm sayma; eski ölçümü güncel gibi sunma. Kalibrasyon ve otomatik fiziksel hareketi doğrulama olmadan tamamlandı işaretleme.
 - Aynı denemeyi yeni bir soru veya gerekçe olmadan tekrarlatma. Kullanıcı uzun tekrarlar yerine somut montaj adımları istiyor.
 
+## Kota ve arka plan görev kuralı
+
+- **3 Aralık 2026 talimatı:** Arka planda kota harcayacak otomatik zamanlayıcı açma; yerel web/seri sunucularını yalnızca gerektiğinde başlat ve adım bittiğinde kapat.
+- Yanıtları kısa tut; aktif sohbet uzadığında (özellikle çok sayıda tur veya fotoğraf biriktiğinde ya da Pazar günü aktif çalışmada) kullanıcıya tek satırla `/compact` yapmasını veya yeni sohbet açmasını hatırlat.
+
 ## GitHub hazırlığı
 
 - `docs/GITHUB_HAZIRLIK.md` dosyasını takip et. Kişisel fotoğraflar, erişim anahtarları, gerçek Wi-Fi/veritabanı ayarları, çalışma günlükleri ve yerel araç kurulumlarını sürüme ekleme.
