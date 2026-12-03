@@ -58,3 +58,9 @@ class Telemetry(Record):
         if not self.sensor_ok and (self.distance_cm is not None or self.fill_pct is not None):
             raise ValueError('invalid sensor readings must be null')
         return self
+
+
+class DemoScenario(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    category: Category='plastic'
+    scenario: Literal['accepted','low_score','bin_full','sensor_invalid','camera_timeout']='accepted'

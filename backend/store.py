@@ -60,6 +60,45 @@ class Store:
                 rows=cursor.execute(f'SELECT payload,received FROM {table} WHERE device=? ORDER BY seq DESC LIMIT ? OFFSET ?',(device,limit,offset)).fetchall()
             return [dict(json.loads(row[0]),received_at=row[1]) for row in rows]
 
+    def event_filter(self,device,category=None,status=None,source=None):
+        filters=["device=?"]; params=[device]
+        for key,value,allowed in (
+            ('category',category,('glass','metal','plastic','paper','other')),
+            ('status',status,('sorted','blocked','error')),
+            ('source',source,('hardware','simulation'))):
+            if value is not None:
+                if value not in allowed: raise ValueError('invalid event filter')
+                expr=f"JSON_VALUE(payload,'$.{key}')" if self.mssql else f"json_extract(payload,'$.{key}')"
+                filters.append(expr+'=?');params.append(value)
+        return ' AND '.join(filters),params
+
+    def query_events(self,device,limit=50,offset=0,category=None,status=None,source=None):
+        where,params=self.event_filter(device,category,status,source)
+        table=self.table('events')
+        with self.lock:
+            cursor=self.db.cursor()
+            total=cursor.execute(f'SELECT COUNT(*) FROM {table} WHERE {where}',*params).fetchone()[0] if self.mssql else cursor.execute(f'SELECT COUNT(*) FROM {table} WHERE {where}',params).fetchone()[0]
+            query=f'SELECT payload,received FROM {table} WHERE {where} ORDER BY seq DESC'
+            if self.mssql:rows=cursor.execute(query+' OFFSET ? ROWS FETCH NEXT ? ROWS ONLY',*(params+[offset,limit])).fetchall()
+            else:rows=cursor.execute(query+' LIMIT ? OFFSET ?',params+[limit,offset]).fetchall()
+            return [dict(json.loads(row[0]),received_at=row[1]) for row in rows],total
+
+    def event_summary(self,device):
+        table=self.table('events')
+        category="JSON_VALUE(payload,'$.category')" if self.mssql else "json_extract(payload,'$.category')"
+        status="JSON_VALUE(payload,'$.status')" if self.mssql else "json_extract(payload,'$.status')"
+        source="JSON_VALUE(payload,'$.source')" if self.mssql else "json_extract(payload,'$.source')"
+        with self.lock:
+            cursor=self.db.cursor();query=f'SELECT {category},{status},{source},COUNT(*) FROM {table} WHERE device=? GROUP BY {category},{status},{source}'
+            rows=cursor.execute(query,device).fetchall() if self.mssql else cursor.execute(query,(device,)).fetchall()
+        result={'total':0,'sorted':0,'blocked':0,'error':0,'simulation':0,'hardware':0,'categories':{c:0 for c in ('glass','metal','plastic','paper','other')}}
+        for cat,state,origin,count in rows:
+            result['total']+=count
+            if state in ('sorted','blocked','error'):result[state]+=count
+            if origin in ('simulation','hardware'):result[origin]+=count
+            if cat in result['categories']:result['categories'][cat]+=count
+        return result
+
     def latest_bins(self,device):
         # Rank all history by category, so frequent readings from one bin cannot hide another.
         table=self.table('telemetry')

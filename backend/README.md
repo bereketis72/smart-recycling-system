@@ -18,3 +18,20 @@ Bir kimlik aynı içerikle tekrar gelirse başarılı ve `duplicate=true` döner
 Bu sürümde uzaktan motor çalıştırma API'si bulunmaz. Donanım çevrimi kart üzerinde yürütülür; sunucu izleme ve kayıt işini yapar.
 
 Doğrulanan MSSQL bağlantısını otomatik kullanan yerel başlatıcı: `python -m scripts.start_demo`. SQL Server entegrasyonunu yeniden sınamak için `python -m scripts.check_mssql`.
+
+
+## Sunum paneli (3 Aralık 2026)
+
+Proje kökünde `python -m scripts.start_presentation` çalıştırın; adres `http://127.0.0.1:8870`.
+Bağımlılıklar: `python -m pip install -r backend/requirements.txt`.
+Bu başlatıcı yerel SQLite `data/presentation.sqlite3` kullanır; gerçek MSSQL ayarını otomatik okumaz ve seri port açmaz.
+`--port` ve `--database` seçenekleriyle değiştirilebilir. Örnek kimlik `btu-presentation`, yalnız demo erişimi için açık örnek anahtar `local-presentation-demo`.
+Gerçek cihaz modunda kendi kimlik ve anahtarlarınızı `BTU_DEVICE_KEYS` üzerinden tanımlayın; örnek anahtarları üretimde kullanmayın.
+
+Panel beş doluluk kartı, son sınıflandırma, tüm kayıtların özeti, malzeme/sonuç/kaynak filtreleri, 25 kayıtlık sayfalama ve CSV indirme içerir.
+CSV seçili filtrelere uyar, en yeni 5000 kayıtla sınırlıdır; sınır aşılırsa panel bildirir. Formül başlangıçları kaçırılır.
+Özet seçili filtrelerden bağımsız olarak cihazın tüm geçmişini sayar. Model skoru ölçülmüş doğruluk oranı değildir.
+Demo çevrimleri yalnız `btu-presentation` kimliğine, `simulation` kaynak etiketiyle yazılır. Fiziksel hareket veya kamera çıkarımı yapılmaz.
+Örnek senaryolar: başarılı ayırma, düşük skor, dolu kutu, geçersiz sensör, kamera zaman aşımı.
+Ölçümler 15 saniye sonra güncelliğini kaybeder; geçmiş kayıtlar kalır. Gerçek veri akışı mevcut olay/telemetri POST uçlarına bağlanmalıdır.
+Yeni sorgular SQLite ve mevcut MSSQL depolama yolunu destekler; bu değişiklikte canlı MSSQL testi yapılmadı.
