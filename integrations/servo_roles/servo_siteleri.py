@@ -26,7 +26,7 @@ def translate(command, role):
         if name=='PIN' and len(parts)==2: return f"PINS {controller.status['pin']} {int(parts[1])}"
         if name in ('STATUS','STOP') and len(parts)==1: return name
     else:
-        if name in ('BIN','GOTO','SAVEBIN','SETBINS','CONFIG','PINS','SWEEP','STATUS','STOP'):
+        if name in ('BIN','SORT','GOTO','SAVEBIN','SETBINS','CONFIG','PINS','SWEEP','STATUS','STOP','MEASURE','MEASURESET'):
             # Channel configuration may never overwrite lid calibration.
             if name=='CONFIG':
                 if len(parts)!=5: raise ValueError('Kanal ayarı dört değer bekler')

@@ -298,8 +298,9 @@ class MG995Controller:
                 self.ser.flush()
 
                 received_status = False
-                timeout = 24.0 if wait_complete else 2.5
+                timeout = 35.0 if wait_complete else 2.5
                 deadline = time.time() + timeout
+                cmd_upper = cmd.strip().upper()
                 while time.time() < deadline:
                     raw = self.ser.readline()
                     if not raw:
@@ -329,6 +330,19 @@ class MG995Controller:
 
                             if not wait_complete:
                                 break
+
+                            if cmd_upper.startswith("BIN "):
+                                if "HIZALANDI" in st or "DURDURULDU" in st:
+                                    break
+                                continue
+                            if cmd_upper == "LIDCYCLE":
+                                if any(w in st for w in ("KAPAK CEVRIMI TAMAMLANDI", "DURDURULDU", "ONCE ")):
+                                    break
+                                continue
+                            if cmd_upper.startswith("SORT "):
+                                if any(w in st for w in ("ISLEM TAMAMLANDI", "DURDURULDU", "ONCE ")):
+                                    break
+                                continue
 
                             busy_words = ("YONLENIYOR", "GIDILIYOR", "ACILIYOR", "BEKLENIYOR", "KAPATILIYOR", "TUTULUYOR")
                             if not any(w in st for w in busy_words):

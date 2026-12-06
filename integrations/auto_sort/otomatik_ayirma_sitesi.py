@@ -257,6 +257,9 @@ class AutoSortOrchestrator:
         self._cached_servo_state: dict = {}
         self._cached_camera_health: dict = {}
         self._last_health_check = 0.0
+        # Sensör durumları (0: Giriş, 1..5: Kutu 1..5) — 24 cm boş referans, <=4 cm 3 ardışık okumada uyarı
+        self._sensor_states: dict[str, dict] = {}
+        self._warn_streaks: dict[str, tuple[int, int]] = {}  # (low_streak, high_streak)
         self.active_run: dict = {
             "phase": "idle",
             "message": "Hazır — Çek, Tanı ve Otomatik Ayır komutunu bekliyor.",
@@ -327,13 +330,98 @@ class AutoSortOrchestrator:
         with self._lock:
             active = json.loads(json.dumps(self.active_run))
             running = self._running
+            sensors = json.loads(json.dumps(self._sensor_states))
         return {
             "running": running,
             "health": snapshot,
+            "sensors": sensors,
             "active_run": active,
             "summary": self.store.summary(),
             "recent": self.store.recent(30),
         }
+
+    def _ingest_firmware_sensors(self, raw_sensors: dict) -> dict:
+        EMPTY_CM = 24.0
+        WARN_CM = 4.0
+        now_iso = _utc_now_iso()
+        with self._lock:
+            for key, item in (raw_sensors or {}).items():
+                s_key = str(key)
+                prev_seq = (self._sensor_states.get(s_key) or {}).get("seq")
+                new_seq = item.get("seq")
+                valid = bool(item.get("valid"))
+                cm = float(item["cm"]) if (valid and item.get("cm") is not None) else None
+                echo_us = int(item.get("echo_us") or 0)
+
+                low_s, high_s = self._warn_streaks.get(s_key, (0, 0))
+                prev_warn = bool((self._sensor_states.get(s_key) or {}).get("warning", False))
+                warning = prev_warn
+
+                if new_seq != prev_seq:
+                    if valid and cm is not None:
+                        if cm <= WARN_CM:
+                            low_s += 1
+                            high_s = 0
+                            if low_s >= 3:
+                                warning = True
+                        else:
+                            high_s += 1
+                            low_s = 0
+                            if high_s >= 3:
+                                warning = False
+                        self._warn_streaks[s_key] = (low_s, high_s)
+
+                fill_pct = (
+                    round(max(0.0, min(100.0, (EMPTY_CM - cm) / EMPTY_CM * 100.0)), 1)
+                    if (valid and cm is not None)
+                    else None
+                )
+                self._sensor_states[s_key] = {
+                    "sensor": int(s_key),
+                    "valid": valid,
+                    "distance_cm": round(cm, 1) if cm is not None else None,
+                    "echo_us": echo_us,
+                    "fill_pct": fill_pct,
+                    "warning": warning if valid else prev_warn,
+                    "status": "ok" if valid else "no_echo",
+                    "seq": new_seq,
+                    "updated_at": now_iso if new_seq != prev_seq else (self._sensor_states.get(s_key) or {}).get("updated_at", now_iso),
+                }
+            return json.loads(json.dumps(self._sensor_states))
+
+    def measure_sensors(self, mask: int) -> dict:
+        mask = int(mask) & 0x3F
+        if mask <= 0:
+            raise ValueError("En az bir sensör seçilmelidir.")
+        if self.is_running():
+            return {"ok": False, "busy": True, "error": "Servo işlemi sürerken sensör ölçümü bekletiliyor."}
+
+        # Tek sensörse MEASURE <idx>, birden fazlaysa MEASURESET <mask>
+        single_idx = None
+        for i in range(6):
+            if mask == (1 << i):
+                single_idx = i
+                break
+        cmd = f"MEASURE {single_idx}" if single_idx is not None else f"MEASURESET {mask}"
+
+        resp = self.http.post_json(
+            f"{self.chute_url}/api/command",
+            {"cmd": cmd, "wait_complete": False},
+            timeout=5.0,
+        )
+        if not resp.get("ok"):
+            self._ensure_servo_live()
+            resp = self.http.post_json(
+                f"{self.chute_url}/api/command",
+                {"cmd": cmd, "wait_complete": False},
+                timeout=5.0,
+            )
+        if not resp.get("ok"):
+            return {"ok": False, "error": resp.get("error", "Sensör ölçümü alınamadı.")}
+
+        st = resp.get("status") or {}
+        sensors = self._ingest_firmware_sensors(st.get("sensors") or {})
+        return {"ok": True, "sensors": sensors}
 
     def stop_all(self) -> dict:
         with self._lock:
@@ -629,7 +717,8 @@ class AutoSortOrchestrator:
                 self.store.save(record)
                 return
 
-            # 3. MG995 Hazne Kapağı Aç -> 3 sn Bekle -> Kapat -> 5 sn Tut
+            # 3. MG995 Hazne Kapağı Aç -> Bekle -> Kapat -> 5 sn Tut (kanal hareketi bittikten sonra kısa sönümleme)
+            time.sleep(0.2)
             self._update_active(
                 phase="cycling_lid",
                 message=(
@@ -851,6 +940,24 @@ class AutoSortRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(400, {"ok": False, "error": str(exc)})
             except RuntimeError as exc:
                 self._send_json(409, {"ok": False, "error": str(exc)})
+            return
+
+        if parsed.path == "/api/measure":
+            try:
+                if "sensor" in body:
+                    idx = int(body["sensor"])
+                    if idx < 0 or idx > 5:
+                        raise ValueError("Sensör numarası 0..5 arasında olmalıdır.")
+                    mask = 1 << idx
+                else:
+                    mask = int(body.get("mask", 2))
+                res = self.server.orchestrator.measure_sensors(mask)
+                code = 200 if res.get("ok") or res.get("busy") else 503
+                self._send_json(code, res)
+            except ValueError as exc:
+                self._send_json(400, {"ok": False, "error": str(exc)})
+            except Exception as exc:
+                self._send_json(503, {"ok": False, "error": str(exc)})
             return
 
         self._send_json(404, {"ok": False, "error": "Adres bulunamadı."})

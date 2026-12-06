@@ -40,6 +40,67 @@ int lidPulseUs = 0;
 
 String stateText = "HAZIR (BEKLEMEDE)";
 
+// HC-SR04 Pin Eşlemesi (0: Giriş, 1..5: Kutu 1..5)
+static const int SENSOR_TRIG[6] = {13, 14, 18, 19, 21, 22};
+static const int SENSOR_ECHO[6] = {34, 35, 36, 39, 32, 33};
+bool sensorMeasured[6] = {false, false, false, false, false, false};
+bool sensorValid[6] = {false, false, false, false, false, false};
+float sensorCm[6] = {0, 0, 0, 0, 0, 0};
+unsigned long sensorEchoUs[6] = {0, 0, 0, 0, 0, 0};
+uint32_t sensorSeq[6] = {0, 0, 0, 0, 0, 0};
+
+void measureOneSensor(int idx) {
+  if (idx < 0 || idx > 5) return;
+  float vals[3];
+  unsigned long echoes[3];
+  int okCount = 0;
+  for (int attempt = 0; attempt < 3; ++attempt) {
+    digitalWrite(SENSOR_TRIG[idx], LOW);
+    delayMicroseconds(3);
+    digitalWrite(SENSOR_TRIG[idx], HIGH);
+    delayMicroseconds(10);
+    digitalWrite(SENSOR_TRIG[idx], LOW);
+    unsigned long dur = pulseIn(SENSOR_ECHO[idx], HIGH, 30000UL);
+    if (dur > 0) {
+      float cm = dur * 0.0343f / 2.0f;
+      if (cm >= 2.0f && cm <= 400.0f) {
+        vals[okCount] = cm;
+        echoes[okCount] = dur;
+        okCount++;
+      }
+    }
+    if (attempt < 2) delay(35);
+  }
+  sensorMeasured[idx] = true;
+  sensorSeq[idx]++;
+  if (okCount == 0) {
+    sensorValid[idx] = false;
+    sensorCm[idx] = 0.0f;
+    sensorEchoUs[idx] = 0;
+  } else if (okCount == 1) {
+    sensorValid[idx] = true;
+    sensorCm[idx] = vals[0];
+    sensorEchoUs[idx] = echoes[0];
+  } else if (okCount == 2) {
+    sensorValid[idx] = true;
+    sensorCm[idx] = (vals[0] + vals[1]) * 0.5f;
+    sensorEchoUs[idx] = (echoes[0] + echoes[1]) / 2UL;
+  } else {
+    // 3 okumanın ortancası (median)
+    for (int i = 0; i < 2; ++i) {
+      for (int j = i + 1; j < 3; ++j) {
+        if (vals[j] < vals[i]) {
+          float tc = vals[i]; vals[i] = vals[j]; vals[j] = tc;
+          unsigned long te = echoes[i]; echoes[i] = echoes[j]; echoes[j] = te;
+        }
+      }
+    }
+    sensorValid[idx] = true;
+    sensorCm[idx] = vals[1];
+    sensorEchoUs[idx] = echoes[1];
+  }
+}
+
 int angleToUs(int angle) {
   angle = constrain(angle, 0, 180);
   return map(angle, 0, 180, minPulseUs, maxPulseUs);
@@ -122,7 +183,22 @@ void sendStatus() {
   Serial.print(",\"lid_pulse_us\":"); Serial.print(lidPulseUs);
   Serial.print(",\"lid_step_ms\":"); Serial.print(lidStepMs);
   Serial.print(",\"lid_hold_close\":"); Serial.print(lidHoldClose ? "true" : "false");
-  Serial.print(",\"state\":\"");
+  Serial.print(",\"sensors\":{");
+  bool firstSens = true;
+  for (int i = 0; i < 6; ++i) {
+    if (!sensorMeasured[i]) continue;
+    if (!firstSens) Serial.print(",");
+    firstSens = false;
+    Serial.print("\""); Serial.print(i); Serial.print("\":{\"valid\":");
+    Serial.print(sensorValid[i] ? "true" : "false");
+    Serial.print(",\"cm\":");
+    if (sensorValid[i]) Serial.print(sensorCm[i], 1);
+    else Serial.print("null");
+    Serial.print(",\"echo_us\":"); Serial.print(sensorEchoUs[i]);
+    Serial.print(",\"seq\":"); Serial.print(sensorSeq[i]);
+    Serial.print("}");
+  }
+  Serial.print("},\"state\":\"");
   Serial.print(stateText);
   Serial.println("\"}");
 }
@@ -295,9 +371,12 @@ void handleCommand(String line) {
   }
   else if (line == "LIDCYCLE") {
     if (lidClosedAngle==lidOpenAngle) { stateText="ONCE KAPAK HEDEFLERINI AYARLAYIN"; sendStatus(); return; }
+    stateText="KAPAK ACILIYOR..."; sendStatus();
     if (!moveLidSmooth(lidAngle,lidOpenAngle,lidStepMs)) return;
+    stateText="NESNE DUSUYOR (BEKLENIYOR)..."; sendStatus();
     uint32_t start=millis();
     while(millis()-start<(uint32_t)lidHoldMs) { if(checkAbort()) return; delay(10); }
+    stateText="KAPAK KAPATILIYOR..."; sendStatus();
     if (!moveLidSmooth(lidAngle,lidClosedAngle,lidStepMs)) return;
     if (!finishLidClose()) return;
     stateText="KAPAK CEVRIMI TAMAMLANDI"; sendStatus();
@@ -399,10 +478,36 @@ void handleCommand(String line) {
     int b = line.substring(5).toInt();
     runSortToBin(b);
   }
+  else if (line.startsWith("MEASURE ")) {
+    int idx = line.substring(8).toInt();
+    if (idx >= 0 && idx <= 5) {
+      measureOneSensor(idx);
+      stateText = String("SENSOR ") + String(idx) + (sensorValid[idx] ? " OLCULDU" : " YANKI YOK");
+    }
+    sendStatus();
+  }
+  else if (line.startsWith("MEASURESET ")) {
+    int mask = line.substring(11).toInt();
+    bool first = true;
+    for (int i = 0; i <= 5; ++i) {
+      if (mask & (1 << i)) {
+        if (!first) delay(65);
+        first = false;
+        measureOneSensor(i);
+      }
+    }
+    stateText = "SENSORLER OLCULDU";
+    sendStatus();
+  }
 }
 
 void setup() {
   Serial.begin(115200);
+  for (int i = 0; i < 6; ++i) {
+    pinMode(SENSOR_TRIG[i], OUTPUT);
+    digitalWrite(SENSOR_TRIG[i], LOW);
+    pinMode(SENSOR_ECHO[i], INPUT);
+  }
   ledcSetup(CHUTE_CHANNEL, PWM_FREQ, PWM_RES);
   ledcSetup(LID_CHANNEL, PWM_FREQ, PWM_RES);
   ledcAttachPin(chutePin, CHUTE_CHANNEL);

@@ -425,11 +425,28 @@
     </div>
   </div>
 
-  <!-- 5 Kutu Eşleme ve Canlı Konum Kartları -->
+  <!-- 5 Kutu Eşleme, Canlı Sensör Ölçümü ve Kanal Açıları -->
   <div class="card">
-    <div class="card-title">
-      <span>📦 5 Kutu Atık Eşlemesi ve Kanal Açıları</span>
-      <span id="activeChuteText" style="font-size:0.78rem;color:var(--cyan);">Aktif Kutu: —</span>
+    <div class="card-title" style="flex-wrap:wrap;gap:8px;">
+      <span>📦 5 Kutu Atık Eşlemesi, Ultrasonik Doluluk (HC-SR04) ve Kanal Açıları</span>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <label style="font-size:0.78rem;color:var(--text);display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+          <input type="checkbox" id="chkLiveSensor" onchange="toggleLiveSensor()">
+          Canlı Ölçüm (1.5 sn)
+        </label>
+        <button class="mini-btn" onclick="measureSelectedNow()">📏 Seçili Kutuları Şimdi Ölç</button>
+        <span id="activeChuteText" style="font-size:0.78rem;color:var(--cyan);">Aktif Kutu: —</span>
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border);font-size:0.79rem;color:var(--muted);align-items:center;">
+      <strong style="color:var(--text);">Bağlı Sensörler:</strong>
+      <label style="cursor:pointer;color:var(--text);"><input type="checkbox" class="sens-chk" value="1" checked> Kutu 1 · Kağıt (P14/P35)</label>
+      <label style="cursor:pointer;"><input type="checkbox" class="sens-chk" value="2"> Kutu 2 · Plastik (P18/VP)</label>
+      <label style="cursor:pointer;"><input type="checkbox" class="sens-chk" value="3"> Kutu 3 · Cam (P19/VN)</label>
+      <label style="cursor:pointer;"><input type="checkbox" class="sens-chk" value="4"> Kutu 4 · Metal (P21/P32)</label>
+      <label style="cursor:pointer;"><input type="checkbox" class="sens-chk" value="5"> Kutu 5 · Diğer (P22/P33)</label>
+      <label style="cursor:pointer;"><input type="checkbox" class="sens-chk" value="0"> Giriş (P13/P34)</label>
+      <span id="entrySensorText" style="margin-left:auto;color:var(--cyan);font-weight:700;"></span>
     </div>
     <div id="binsGrid" class="bins-grid"></div>
   </div>
@@ -495,6 +512,7 @@ const BIN_ORDER = [
 ];
 
 let pollTimer = null;
+let sensorTimer = null;
 let lastShownCaptureId = null;
 
 function fmtSec(ms) {
@@ -561,11 +579,44 @@ function renderPipeline(active, running) {
     (phase === 'cycling_lid' ? 'Aç-Bekle-Kapat çalışıyor...' : 'Bekliyor');
 }
 
-function renderBins(binsInfo, perBinCounts, highlightBin, running) {
+function renderBins(binsInfo, perBinCounts, highlightBin, running, sensorsMap) {
   const grid = document.getElementById('binsGrid');
+  const entrySens = sensorsMap && sensorsMap['0'];
+  const entryEl = document.getElementById('entrySensorText');
+  if (entryEl) {
+    entryEl.textContent = entrySens
+      ? (entrySens.valid ? `Giriş Mesafesi: ${entrySens.distance_cm} cm` : 'Giriş: Yankı yok')
+      : '';
+  }
   grid.innerHTML = (binsInfo || BIN_ORDER).map(b => {
     const cnt = (perBinCounts && perBinCounts[String(b.bin)]) || 0;
     const isTarget = highlightBin === b.bin;
+    const sens = sensorsMap && sensorsMap[String(b.bin)];
+    let sensHtml = '<div style="margin-top:7px;font-size:0.75rem;color:var(--muted);">Sensör: Henüz ölçülmedi</div>';
+    if (sens) {
+      if (sens.valid) {
+        const pct = sens.fill_pct ?? 0;
+        const barCol = sens.warning ? '#ef4444' : (pct > 65 ? '#f59e0b' : '#10b981');
+        sensHtml = `
+          <div style="margin-top:7px;padding:6px 8px;border-radius:8px;background:#090d16;border:1px solid ${sens.warning ? '#ef4444' : '#1e293b'};">
+            <div style="display:flex;justify-content:space-between;font-size:0.76rem;font-weight:700;">
+              <span>📏 ${sens.distance_cm} cm</span>
+              <span style="color:${barCol};">%${pct.toFixed(1)} Dolu</span>
+            </div>
+            <div class="bar-track" style="height:7px;margin-top:4px;">
+              <div class="bar-fill" style="width:${pct}%;background:${barCol};"></div>
+            </div>
+            ${sens.warning ? '<div style="color:#fca5a5;font-size:0.71rem;font-weight:800;margin-top:3px;">⚠️ Kutu Dolmak Üzere (≤4 cm)</div>' : ''}
+          </div>
+        `;
+      } else {
+        sensHtml = `
+          <div style="margin-top:7px;padding:6px 8px;border-radius:8px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.4);font-size:0.74rem;color:#fcd34d;">
+            ⚠️ Yankı yok (Kabloyu / hedefi kontrol et)
+          </div>
+        `;
+      }
+    }
     return `
       <div class="bin-card ${isTarget ? 'target' : ''}">
         <div class="bin-top">
@@ -574,8 +625,9 @@ function renderBins(binsInfo, perBinCounts, highlightBin, running) {
         </div>
         <div class="bin-label" style="color:${b.color};">${b.label}</div>
         <div style="font-size:0.78rem;color:var(--muted);">Ayrılan: <strong style="color:var(--text);">${cnt}</strong> adet</div>
+        ${sensHtml}
         <div class="bin-footer">
-          <span>${isTarget ? '● Seçili Hedef' : 'Hazır'}</span>
+          <button class="mini-btn" ${running ? 'disabled' : ''} onclick="measureSingle(${b.bin})">📏 Ölç</button>
           <button class="mini-btn" ${running ? 'disabled' : ''} onclick="manualBin(${b.bin})">Kanalla Git</button>
         </div>
       </div>
@@ -710,7 +762,7 @@ async function refreshState() {
 
     // Bins & Summary & History
     const sum = data.summary || {};
-    renderBins(data.health && data.health.bins, sum.per_bin_counts, active.target_bin || srv.active_bin, running);
+    renderBins(data.health && data.health.bins, sum.per_bin_counts, active.target_bin || srv.active_bin, running, data.sensors || {});
 
     document.getElementById('kpiTotal').textContent = sum.total_runs ?? 0;
     document.getElementById('kpiCompleted').textContent = sum.completed_runs ?? 0;
@@ -783,6 +835,60 @@ async function reconnectServo() {
     });
   } catch (e) {}
   refreshState();
+}
+
+function getSelectedSensorMask() {
+  let mask = 0;
+  document.querySelectorAll('.sens-chk:checked').forEach(el => {
+    mask |= (1 << parseInt(el.value, 10));
+  });
+  return mask;
+}
+
+async function measureSelectedNow() {
+  const mask = getSelectedSensorMask();
+  if (!mask) { alert('Önce en az bir bağlı sensör kutucuğunu işaretle.'); return; }
+  try {
+    const res = await fetch('/api/measure', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mask })
+    });
+    const out = await res.json();
+    if (!res.ok && !out.busy) alert(out.error || 'Sensör ölçülemedi.');
+    refreshState();
+  } catch (e) {}
+}
+
+async function measureSingle(idx) {
+  try {
+    const res = await fetch('/api/measure', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sensor: idx })
+    });
+    const out = await res.json();
+    if (!res.ok && !out.busy) alert(out.error || 'Sensör ölçülemedi.');
+    refreshState();
+  } catch (e) {}
+}
+
+function toggleLiveSensor() {
+  clearInterval(sensorTimer);
+  sensorTimer = null;
+  if (document.getElementById('chkLiveSensor').checked) {
+    measureSelectedNow();
+    sensorTimer = setInterval(() => {
+      const mask = getSelectedSensorMask();
+      if (mask > 0) {
+        fetch('/api/measure', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mask })
+        }).then(() => refreshState()).catch(() => {});
+      }
+    }, 1500);
+  }
 }
 
 renderScoreBars({}, null);
