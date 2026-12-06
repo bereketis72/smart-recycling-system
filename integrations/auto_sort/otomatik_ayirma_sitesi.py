@@ -417,6 +417,71 @@ class AutoSortOrchestrator:
         with self._lock:
             return self._abort_requested
 
+    def _ensure_servo_live(self) -> list[int]:
+        """Verify live serial handle with passive STATUS; reconnect once if USB handle went stale."""
+        bins_angles = [30, 60, 90, 120, 150]
+        servo_state = self.http.get_json(f"{self.chute_url}/api/state", timeout=2.5)
+        port_name = servo_state.get("port") or "COM8"
+        ports = servo_state.get("ports") or []
+        if not any(str(p.get("device", "")).upper() == str(port_name).upper() for p in ports):
+            cp210x = [
+                p["device"]
+                for p in ports
+                if "CP210" in str(p.get("description", "")).upper()
+                or "SILICON LABS" in str(p.get("description", "")).upper()
+            ]
+            if len(cp210x) == 1:
+                port_name = cp210x[0]
+
+        live_ok = False
+        if servo_state.get("connected") and servo_state.get("fw_ready"):
+            probe = self.http.post_json(
+                f"{self.chute_url}/api/command",
+                {"cmd": "STATUS", "wait_complete": False},
+                timeout=3.5,
+            )
+            live_ok = bool(probe.get("ok"))
+
+        if not live_ok:
+            time.sleep(0.35)
+            self.http.post_json(
+                f"{self.chute_url}/api/connect",
+                {"port": port_name},
+                timeout=8.0,
+            )
+            servo_state = self.http.get_json(f"{self.chute_url}/api/state", timeout=2.5)
+            if not servo_state.get("connected") or not servo_state.get("fw_ready"):
+                raise RuntimeError(
+                    f"Servo kartı ({port_name} / BTU_SERVO_ROLES_V4) yeniden bağlanamadı. "
+                    "USB kablosunu kontrol edin."
+                )
+
+        st = (self.http.get_json(f"{self.chute_url}/api/state", timeout=2.5).get("status")) or {}
+        if st.get("pin") != 25:
+            self.http.post_json(
+                f"{self.chute_url}/api/command",
+                {"cmd": "PINS 25", "wait_complete": True},
+                timeout=4.0,
+            )
+            st["pin"] = 25
+        bins_angles = st.get("bins") or bins_angles
+        with self._lock:
+            self._cached_servo_state.update(
+                {
+                    "ok": True,
+                    "connected": True,
+                    "fw_ready": True,
+                    "port": port_name,
+                    "chute_pin": st.get("pin", 25),
+                    "lid_pin": st.get("lid_pin", 26),
+                    "bins": bins_angles,
+                    "lid_closed": st.get("lid_closed", 180),
+                    "lid_open": st.get("lid_open", 130),
+                    "lid_hold_ms": st.get("lid_hold_ms", 3000),
+                }
+            )
+        return bins_angles
+
     def _execute_run(
         self,
         run_id: str,
@@ -435,44 +500,10 @@ class AutoSortOrchestrator:
             "error": "",
         }
         try:
-            # 0. Motorlu kipte başlamadan önce servo bağlantısını doğrula (CP210x kopması varsa 1 kez otomatik bağlan)
             bins_angles = [30, 60, 90, 120, 150]
             if actuate:
-                servo_state = self.http.get_json(f"{self.chute_url}/api/state", timeout=2.5)
-                if not servo_state.get("connected") or not servo_state.get("fw_ready"):
-                    port_name = servo_state.get("port") or "COM8"
-                    self.http.post_json(
-                        f"{self.chute_url}/api/connect",
-                        {"port": port_name},
-                        timeout=6.0,
-                    )
-                    servo_state = self.http.get_json(f"{self.chute_url}/api/state", timeout=2.5)
-                if not servo_state.get("connected") or not servo_state.get("fw_ready"):
-                    raise RuntimeError(
-                        "Servo kartı (COM8 / BTU_SERVO_ROLES_V4) bağlı veya hazır değil. "
-                        "USB kablosunu ve COM8 bağlantısını kontrol edin."
-                    )
-                st = servo_state.get("status") or {}
-                if st.get("pin") != 25:
-                    self.http.post_json(
-                        f"{self.chute_url}/api/command",
-                        {"cmd": "PINS 25", "wait_complete": True},
-                        timeout=4.0,
-                    )
-                bins_angles = st.get("bins") or bins_angles
-                with self._lock:
-                    self._cached_servo_state.update(
-                        {
-                            "ok": True,
-                            "connected": True,
-                            "fw_ready": True,
-                            "port": servo_state.get("port", "COM8"),
-                            "bins": bins_angles,
-                            "lid_closed": st.get("lid_closed", 180),
-                            "lid_open": st.get("lid_open", 135),
-                            "lid_hold_ms": st.get("lid_hold_ms", 3000),
-                        }
-                    )
+                s0 = self.http.get_json(f"{self.chute_url}/api/state", timeout=2.5)
+                bins_angles = ((s0.get("status") or {}).get("bins")) or bins_angles
 
             # 1. Kamera çekimi + v5 model analizi
             t_cam0 = time.perf_counter()
@@ -552,7 +583,13 @@ class AutoSortOrchestrator:
                 self.store.save(record)
                 return
 
-            # 2. SG90 Kanal Yönlendirme (Kutu 1..5)
+            # 2. Kamera flaşı USB sıfırlaması yapmış olabileceğinden hareket öncesi pasif STATUS ile COM8'i doğrula/tazelenmiş tanıtıcı aç
+            bins_angles = self._ensure_servo_live()
+            target_angle = bins_angles[target_bin - 1] if len(bins_angles) >= target_bin else target_angle
+            record["target_angle"] = target_angle
+            self._update_active(target_angle=target_angle)
+
+            # 2b. SG90 Kanal Yönlendirme (Kutu 1..5)
             self._update_active(
                 phase="rotating_chute",
                 message=(

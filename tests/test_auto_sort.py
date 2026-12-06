@@ -13,10 +13,17 @@ from integrations.auto_sort.otomatik_ayirma_sitesi import (
 
 
 class FakeHttpClient:
-    def __init__(self, category: str = "glass", score: float = 0.91, fail_chute: bool = False):
+    def __init__(
+        self,
+        category: str = "glass",
+        score: float = 0.91,
+        fail_chute: bool = False,
+        stale_status_once: bool = False,
+    ):
         self.category = category
         self.score = score
         self.fail_chute = fail_chute
+        self.stale_status_once = stale_status_once
         self.calls: list[tuple[str, str, dict | None]] = []
 
     def get_json(self, url: str, timeout: float = 1.5) -> dict:
@@ -63,7 +70,14 @@ class FakeHttpClient:
                     },
                 },
             }
+        if url.endswith("8898/api/connect"):
+            return {"ok": True, "connected": True, "fw_ready": True}
         if url.endswith("8898/api/command"):
+            if payload and payload.get("cmd") == "STATUS":
+                if self.stale_status_once:
+                    self.stale_status_once = False
+                    return {"ok": False, "error": "WriteFile failed (PermissionError 13)"}
+                return {"ok": True, "status": {"state": "HAZIR"}}
             if self.fail_chute:
                 return {"ok": False, "error": "Seri hata"}
             return {"ok": True, "status": {"state": "KUTU HIZALANDI"}}
@@ -99,12 +113,13 @@ class AutoSortOrchestratorTests(unittest.TestCase):
                 self.assertEqual(result["target_angle"], expected_angles[expected_bin])
 
                 post_calls = [(u, p) for m, u, p in fake.calls if m == "POST"]
-                self.assertEqual(len(post_calls), 3)
+                self.assertEqual(len(post_calls), 4)
                 self.assertTrue(post_calls[0][0].endswith("8890/capture"))
-                self.assertTrue(post_calls[1][0].endswith("8898/api/command"))
-                self.assertEqual(post_calls[1][1], {"cmd": f"BIN {expected_bin}", "wait_complete": True})
-                self.assertTrue(post_calls[2][0].endswith("8897/api/command"))
-                self.assertEqual(post_calls[2][1], {"cmd": "CYCLE", "wait_complete": True})
+                self.assertEqual(post_calls[1][1], {"cmd": "STATUS", "wait_complete": False})
+                self.assertTrue(post_calls[2][0].endswith("8898/api/command"))
+                self.assertEqual(post_calls[2][1], {"cmd": f"BIN {expected_bin}", "wait_complete": True})
+                self.assertTrue(post_calls[3][0].endswith("8897/api/command"))
+                self.assertEqual(post_calls[3][1], {"cmd": "CYCLE", "wait_complete": True})
 
             summary = store.summary()
             self.assertEqual(summary["completed_runs"], 5)
@@ -122,6 +137,18 @@ class AutoSortOrchestratorTests(unittest.TestCase):
             post_urls = [u for m, u, _ in fake.calls if m == "POST"]
             self.assertIn("http://127.0.0.1:8898/api/command", post_urls)
             self.assertNotIn("http://127.0.0.1:8897/api/command", post_urls)
+
+    def test_recovers_stale_usb_handle_after_camera_flash_before_bin_move(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = SortRunStore(Path(tmp))
+            fake = FakeHttpClient(category="plastic", stale_status_once=True)
+            orch = AutoSortOrchestrator(store=store, http_client=fake)
+            result = orch.start_run(actuate=True, flash_capture=True, run_sync=True)
+
+            self.assertEqual(result["phase"], "completed")
+            self.assertEqual(result["target_bin"], 2)
+            post_urls = [u for m, u, _ in fake.calls if m == "POST"]
+            self.assertIn("http://127.0.0.1:8898/api/connect", post_urls)
 
     def test_analyze_only_mode_does_not_move_motors(self):
         with tempfile.TemporaryDirectory() as tmp:
