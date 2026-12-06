@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BTU · Otomatik Tanıma ve Ayırma Analiz Paneli</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --panel-alt: #1e293b;
+    --border: #283548;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --green: #10b981;
+    --green-dark: #059669;
+    --blue: #3b82f6;
+    --amber: #f59e0b;
+    --purple: #a855f7;
+    --red: #ef4444;
+    --cyan: #06b6d4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.45;
+    padding: 16px;
+  }
+  .container { max-width: 1220px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .header {
+    background: linear-gradient(135deg, #111827 0%, #172554 100%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .header h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; }
+  .header p { font-size: 0.84rem; color: var(--muted); margin-top: 3px; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .badge {
+    font-size: 0.78rem;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--panel-alt);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .badge.ok { border-color: rgba(16,185,129,0.45); color: #6ee7b7; background: rgba(16,185,129,0.12); }
+  .badge.err { border-color: rgba(239,68,68,0.45); color: #fca5a5; background: rgba(239,68,68,0.12); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+  .grid-top {
+    display: grid;
+    grid-template-columns: 1.05fr 1.35fr;
+    gap: 14px;
+  }
+  @media (max-width: 860px) { .grid-top { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .card-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #cbd5e1;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .btn-primary {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 16px 18px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    cursor: pointer;
+    color: #fff;
+    background: linear-gradient(135deg, var(--green) 0%, var(--green-dark) 100%);
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.28);
+    transition: transform 0.1s, opacity 0.15s;
+  }
+  .btn-primary:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .btn-sec, .btn-stop {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--text);
+    background: var(--panel-alt);
+  }
+  .btn-sec:hover:not(:disabled) { border-color: var(--blue); }
+  .btn-sec:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-stop {
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fca5a5;
+  }
+  .btn-stop:hover { background: rgba(239, 68, 68, 0.28); }
+
+  .options-row {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.84rem;
+    color: var(--muted);
+  }
+  .options-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text); }
+  select {
+    background: var(--panel-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 0.83rem;
+  }
+
+  /* Live Status Banner & 3-Step Pipeline */
+  .status-banner {
+    margin-top: 12px;
+    padding: 11px 13px;
+    border-radius: 10px;
+    background: #0f172a;
+    border-left: 4px solid var(--cyan);
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  .status-banner.error { border-left-color: var(--red); color: #fca5a5; }
+  .status-banner.completed { border-left-color: var(--green); color: #6ee7b7; }
+
+  .pipeline {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .step-box {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+    font-size: 0.78rem;
+    transition: all 0.2s;
+  }
+  .step-box .st-num { font-weight: 800; color: var(--muted); display: block; margin-bottom: 2px; }
+  .step-box .st-name { font-weight: 700; color: var(--text); display: block; }
+  .step-box .st-time { color: var(--cyan); font-size: 0.75rem; margin-top: 3px; display: block; }
+  .step-box.active {
+    border-color: var(--amber);
+    background: rgba(245, 158, 11, 0.12);
+    box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+  }
+  .step-box.active .st-num { color: #fcd34d; }
+  .step-box.done {
+    border-color: rgba(16, 185, 129, 0.5);
+    background: rgba(16, 185, 129, 0.09);
+  }
+  .step-box.done .st-num { color: #6ee7b7; }
+
+  /* Analysis Card (Photo + Bars) */
+  .analysis-layout {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  @media (max-width: 600px) { .analysis-layout { grid-template-columns: 1fr; } }
+
+  .photo-frame {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #090d16;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 0.8rem;
+    text-align: center;
+    padding: 8px;
+  }
+  .photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .pred-headline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .pred-main { font-size: 1.15rem; font-weight: 800; }
+  .pred-meta { font-size: 0.78rem; color: var(--muted); }
+
+  .score-rows { display: flex; flex-direction: column; gap: 7px; }
+  .score-row {
+    display: grid;
+    grid-template-columns: 128px 1fr 54px;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.81rem;
+  }
+  .score-row.winner { font-weight: 800; color: #6ee7b7; }
+  .bar-track {
+    height: 10px;
+    background: #090d16;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid #1e293b;
+  }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+  /* 5 Bins Strip */
+  .bins-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 780px) { .bins-grid { grid-template-columns: repeat(2, 1fr); } }
+  .bin-card {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    position: relative;
+    transition: all 0.2s;
+  }
+  .bin-card.target {
+    border-color: var(--green);
+    background: rgba(16, 185, 129, 0.11);
+    box-shadow: 0 0 16px rgba(16, 185, 129, 0.18);
+  }
+  .bin-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .bin-num { font-size: 0.76rem; font-weight: 800; text-transform: uppercase; color: var(--muted); }
+  .bin-angle { font-size: 0.76rem; color: var(--cyan); font-weight: 700; }
+  .bin-label { font-size: 1.05rem; font-weight: 800; margin-bottom: 6px; }
+  .bin-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.77rem;
+    color: var(--muted);
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #1e293b;
+  }
+  .mini-btn {
+    background: var(--panel-alt);
+    color: #cbd5e1;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 7px;
+    font-size: 0.72rem;
+    cursor: pointer;
+  }
+  .mini-btn:hover:not(:disabled) { border-color: var(--cyan); color: #fff; }
+
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 780px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .kpi .k-label { font-size: 0.76rem; color: var(--muted); }
+  .kpi .k-val { font-size: 1.25rem; font-weight: 800; margin-top: 3px; }
+
+  /* History Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid #1e293b; vertical-align: middle; }
+  th { color: var(--muted); font-weight: 700; font-size: 0.76rem; text-transform: uppercase; }
+  .thumb {
+    width: 52px;
+    height: 39px;
+    border-radius: 6px;
+    object-fit: cover;
+    background: #090d16;
+    border: 1px solid var(--border);
+    display: block;
+  }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.73rem;
+    font-weight: 700;
+  }
+  .pill.completed { background: rgba(16,185,129,0.16); color: #6ee7b7; }
+  .pill.analyze_only { background: rgba(59,130,246,0.16); color: #93c5fd; }
+  .pill.error, .pill.aborted { background: rgba(239,68,68,0.16); color: #fca5a5; }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- Üst Başlık ve Bağlantı Rozetleri -->
+  <div class="header">
+    <div>
+      <h1>♻️ BTU · Otomatik Tanıma, Yönlendirme ve Ayırma Analiz Paneli</h1>
+      <p>1: Kağıt • 2: Plastik • 3: Cam • 4: Metal • 5: Diğer — Kamera (v5) → SG90 Kanal → MG995 Kapak</p>
+    </div>
+    <div class="badges">
+      <span id="camBadge" class="badge"><span class="dot"></span>Kamera kontrol ediliyor...</span>
+      <span id="servoBadge" class="badge"><span class="dot"></span>Servolar kontrol ediliyor...</span>
+      <button class="mini-btn" onclick="reconnectServo()">COM8 Bağla</button>
+      <button class="mini-btn" onclick="forceHealth()">Durumu Yenile</button>
+    </div>
+  </div>
+
+  <!-- Üst İkili Alan: Kontrol + Son Analiz -->
+  <div class="grid-top">
+    <!-- Sol: Tek Tuş Otomatik Akış ve Canlı 3 Adım -->
+    <div class="card">
+      <div class="card-title">
+        <span>🎯 Otomatik Çekim ve Ayırma Kontrolü</span>
+        <span id="lidProfileText" style="font-size:0.76rem;color:var(--muted);">Kapak: 180°→135°</span>
+      </div>
+
+      <button id="btnAutoSort" class="btn-primary" onclick="triggerRun(true)">
+        🚀 ÇEK, TANI VE OTOMATİK AYIR
+      </button>
+
+      <div class="btn-row">
+        <button id="btnAnalyzeOnly" class="btn-sec" onclick="triggerRun(false)">
+          🔍 Yalnız Çek & Analiz Et (Motorsuz)
+        </button>
+        <button id="btnStop" class="btn-stop" onclick="stopAll()">
+          🛑 ACİL DURDUR (STOP)
+        </button>
+      </div>
+
+      <div class="options-row">
+        <label>
+          <input type="checkbox" id="chkFlash" checked>
+          Çekim flaşı kullan
+        </label>
+        <div>
+          <span style="margin-right:4px;">Gerçek etiket (opsiyonel):</span>
+          <select id="selExpected">
+            <option value="">Belirtilmedi</option>
+            <option value="paper">1 · Kağıt</option>
+            <option value="plastic">2 · Plastik</option>
+            <option value="glass">3 · Cam</option>
+            <option value="metal">4 · Metal</option>
+            <option value="other">5 · Diğer</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="statusBanner" class="status-banner">
+        Hazır — Çek, Tanı ve Otomatik Ayır komutunu bekliyor.
+      </div>
+
+      <div class="pipeline">
+        <div id="step1" class="step-box">
+          <span class="st-num">ADIM 1</span>
+          <span class="st-name">Kamera & v5 Model</span>
+          <span id="step1Time" class="st-time">Bekliyor</span>
+        </div>
+        <div id="step2" class="step-box">
+          <span class="st-num">ADIM 2</span>
+          <span class="st-name">SG90 Kanal Hizalama</span>
+          <span id="step2Time" class="st-time">Bekliyor</span>
+        </div>
+        <div id="step3" class="step-box">
+          <span class="st-num">ADIM 3</span>
+          <span class="st-name">MG995 Kapak Çevrimi</span>
+          <span id="step3Time" class="st-time">Bekliyor</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sağ: Son Çekim Görüntüsü + 5 Sınıf Olasılık Çubukları -->
+    <div class="card">
+      <div class="card-title">
+        <span>🧠 Son Görüntü ve Yapay Zekâ Sınıf Analizi</span>
+        <span id="modelVerText" style="font-size:0.75rem;color:var(--muted);">v5 INT8</span>
+      </div>
+      <div class="analysis-layout">
+        <div id="photoBox" class="photo-frame">
+          Henüz çekim yapılmadı.<br>Çekim yapıldığında görüntü burada görünür.
+        </div>
+        <div>
+          <div class="pred-headline">
+            <div id="predMain" class="pred-main">Sonuç bekleniyor...</div>
+            <div id="predMeta" class="pred-meta">—</div>
+          </div>
+          <div id="scoreBars" class="score-rows"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5 Kutu Eşleme ve Canlı Konum Kartları -->
+  <div class="card">
+    <div class="card-title">
+      <span>📦 5 Kutu Atık Eşlemesi ve Kanal Açıları</span>
+      <span id="activeChuteText" style="font-size:0.78rem;color:var(--cyan);">Aktif Kutu: —</span>
+    </div>
+    <div id="binsGrid" class="bins-grid"></div>
+  </div>
+
+  <!-- KPI Özet Kartları -->
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="k-label">Toplam Deneme</div>
+      <div id="kpiTotal" class="k-val">0</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Tamamlanan Otomatik Ayırma</div>
+      <div id="kpiCompleted" class="k-val" style="color:var(--green);">0</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Ortalama Güven Skoru</div>
+      <div id="kpiAvgScore" class="k-val">—</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Ortalama Model Süresi (PC)</div>
+      <div id="kpiAvgInf" class="k-val">—</div>
+    </div>
+    <div class="kpi">
+      <div class="k-label">Etiketli Doğruluk</div>
+      <div id="kpiAccuracy" class="k-val" style="color:var(--cyan);">—</div>
+    </div>
+  </div>
+
+  <!-- Analiz ve Ayırma Geçmişi Tablosu -->
+  <div class="card">
+    <div class="card-title">
+      <span>📊 Otomatik Tanıma ve Ayırma Geçmişi (Son 30 Kayıt)</span>
+      <span style="font-size:0.76rem;color:var(--muted);">Yerel SQLite kalıcı kayıt</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Görüntü</th>
+            <th>Saat</th>
+            <th>Tahmin & Güven</th>
+            <th>Hedef Kutu</th>
+            <th>5 Sınıf Dağılımı</th>
+            <th>Süreler (Kamera / Kanal / Kapak / Toplam)</th>
+            <th>Durum</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">Henüz kayıt yok.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const BIN_ORDER = [
+  { bin: 1, category: 'paper',   label: 'Kağıt',   color: '#f59e0b' },
+  { bin: 2, category: 'plastic', label: 'Plastik', color: '#3b82f6' },
+  { bin: 3, category: 'glass',   label: 'Cam',     color: '#10b981' },
+  { bin: 4, category: 'metal',   label: 'Metal',   color: '#a855f7' },
+  { bin: 5, category: 'other',   label: 'Diğer',   color: '#64748b' }
+];
+
+let pollTimer = null;
+let lastShownCaptureId = null;
+
+function fmtSec(ms) {
+  if (ms === null || ms === undefined) return '—';
+  return (ms / 1000).toFixed(2) + ' sn';
+}
+
+function fmtPct(v) {
+  if (v === null || v === undefined) return '—';
+  return '%' + (v * 100).toFixed(1);
+}
+
+function renderScoreBars(scores, winnerCategory) {
+  const wrap = document.getElementById('scoreBars');
+  wrap.innerHTML = BIN_ORDER.map(item => {
+    const val = scores && typeof scores[item.category] === 'number' ? scores[item.category] : 0;
+    const pct = Math.max(0, Math.min(100, val * 100));
+    const isWin = winnerCategory === item.category;
+    return `
+      <div class="score-row ${isWin ? 'winner' : ''}">
+        <span>Kutu ${item.bin} · ${item.label}</span>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${item.color};"></div>
+        </div>
+        <span style="text-align:right;">%${pct.toFixed(1)}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderPipeline(active, running) {
+  const s1 = document.getElementById('step1');
+  const s2 = document.getElementById('step2');
+  const s3 = document.getElementById('step3');
+  [s1, s2, s3].forEach(el => el.className = 'step-box');
+
+  const phase = active.phase || 'idle';
+  const actuated = active.actuated !== false;
+
+  if (phase === 'capturing') {
+    s1.classList.add('active');
+  } else if (phase === 'rotating_chute') {
+    s1.classList.add('done');
+    s2.classList.add('active');
+  } else if (phase === 'cycling_lid') {
+    s1.classList.add('done');
+    s2.classList.add('done');
+    s3.classList.add('active');
+  } else if (phase === 'completed') {
+    if (active.capture_id) s1.classList.add('done');
+    if (actuated && active.chute_ms != null) s2.classList.add('done');
+    if (actuated && active.lid_ms != null) s3.classList.add('done');
+  }
+
+  document.getElementById('step1Time').textContent =
+    active.camera_ms != null ? `${fmtSec(active.camera_ms)} (model ${active.inference_ms || 0} ms)` : (phase === 'capturing' ? 'Çekiliyor...' : 'Bekliyor');
+  document.getElementById('step2Time').textContent =
+    !actuated ? 'Motorsuz kip' :
+    active.chute_ms != null ? `Kutu ${active.target_bin} (${active.target_angle}°) · ${fmtSec(active.chute_ms)}` :
+    (phase === 'rotating_chute' ? `Kutu ${active.target_bin}'e dönüyor...` : 'Bekliyor');
+  document.getElementById('step3Time').textContent =
+    !actuated ? 'Motorsuz kip' :
+    active.lid_ms != null ? `Tamamlandı · ${fmtSec(active.lid_ms)}` :
+    (phase === 'cycling_lid' ? 'Aç-Bekle-Kapat çalışıyor...' : 'Bekliyor');
+}
+
+function renderBins(binsInfo, perBinCounts, highlightBin, running) {
+  const grid = document.getElementById('binsGrid');
+  grid.innerHTML = (binsInfo || BIN_ORDER).map(b => {
+    const cnt = (perBinCounts && perBinCounts[String(b.bin)]) || 0;
+    const isTarget = highlightBin === b.bin;
+    return `
+      <div class="bin-card ${isTarget ? 'target' : ''}">
+        <div class="bin-top">
+          <span class="bin-num">KUTU ${b.bin}</span>
+          <span class="bin-angle">${b.angle ?? '—'}°</span>
+        </div>
+        <div class="bin-label" style="color:${b.color};">${b.label}</div>
+        <div style="font-size:0.78rem;color:var(--muted);">Ayrılan: <strong style="color:var(--text);">${cnt}</strong> adet</div>
+        <div class="bin-footer">
+          <span>${isTarget ? '● Seçili Hedef' : 'Hazır'}</span>
+          <button class="mini-btn" ${running ? 'disabled' : ''} onclick="manualBin(${b.bin})">Kanalla Git</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderHistory(rows) {
+  const tbody = document.getElementById('historyBody');
+  if (!rows || !rows.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:18px;">Henüz kayıt yok.</td></tr>';
+    return;
+  }
+  const statusLabels = {
+    completed: 'Ayrıldı',
+    analyze_only: 'Yalnız Analiz',
+    aborted: 'Durduruldu',
+    error: 'Hata'
+  };
+  tbody.innerHTML = rows.map(r => {
+    const dt = r.recorded_at ? new Date(r.recorded_at).toLocaleTimeString('tr-TR') : '—';
+    const imgHtml = r.capture_id
+      ? `<img class="thumb" src="/api/image?id=${encodeURIComponent(r.capture_id)}" alt="çekim">`
+      : '<div class="thumb"></div>';
+    const expNote = r.expected ? `<div style="font-size:0.72rem;color:${r.expected === r.predicted_category ? '#6ee7b7' : '#fca5a5'};">Gerçek: ${r.expected}</div>` : '';
+    const scoresSummary = BIN_ORDER.map(b => {
+      const s = r.scores && typeof r.scores[b.category] === 'number' ? (r.scores[b.category] * 100).toFixed(0) : '0';
+      return `${b.label[0]}:%${s}`;
+    }).join(' · ');
+    const timings = `${fmtSec(r.camera_ms)} / ${fmtSec(r.chute_ms)} / ${fmtSec(r.lid_ms)} / <strong>${fmtSec(r.total_ms)}</strong>`;
+    const stClass = r.status || 'error';
+    const stText = statusLabels[stClass] || stClass;
+    const errTip = r.error ? `<div style="font-size:0.72rem;color:#fca5a5;margin-top:2px;">${r.error}</div>` : '';
+    return `
+      <tr>
+        <td>${imgHtml}</td>
+        <td>${dt}</td>
+        <td><strong>${r.predicted_label || '—'}</strong> (${fmtPct(r.score)})${expNote}</td>
+        <td>${r.target_bin ? `<strong>Kutu ${r.target_bin}</strong> (${r.target_angle ?? '—'}°)` : '—'}</td>
+        <td style="font-size:0.75rem;color:var(--muted);">${scoresSummary}</td>
+        <td style="font-size:0.76rem;">${timings}</td>
+        <td><span class="pill ${stClass}">${stText}</span>${errTip}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+async function refreshState() {
+  try {
+    const res = await fetch('/api/state', { cache: 'no-store' });
+    const data = await res.json();
+    const running = Boolean(data.running);
+
+    document.getElementById('btnAutoSort').disabled = running;
+    document.getElementById('btnAnalyzeOnly').disabled = running;
+
+    // Health badges
+    const cam = (data.health && data.health.camera) || {};
+    const srv = (data.health && data.health.servo) || {};
+    const camBadge = document.getElementById('camBadge');
+    if (cam.ok) {
+      camBadge.className = 'badge ok';
+      camBadge.innerHTML = `<span class="dot"></span>Kamera Hazır (${cam.serial_port || 'COM5'} · 8890)`;
+    } else {
+      camBadge.className = 'badge err';
+      camBadge.innerHTML = `<span class="dot"></span>Kamera Yok (8890)`;
+    }
+
+    const servoBadge = document.getElementById('servoBadge');
+    if (srv.ok && srv.connected && srv.fw_ready) {
+      servoBadge.className = 'badge ok';
+      servoBadge.innerHTML = `<span class="dot"></span>Servolar Hazır (${srv.port || 'COM8'} · P${srv.chute_pin}/P${srv.lid_pin})`;
+      document.getElementById('lidProfileText').textContent =
+        `Kapak: ${srv.lid_closed}° → ${srv.lid_open}° (${((srv.lid_hold_ms || 3000)/1000).toFixed(1)} sn)`;
+      document.getElementById('activeChuteText').textContent =
+        `Son Kanal Konumu: Kutu ${srv.active_bin || '—'} (${srv.chute_angle ?? '—'}°)`;
+    } else {
+      servoBadge.className = 'badge err';
+      servoBadge.innerHTML = `<span class="dot"></span>Servo Bağlı Değil (8897/8898)`;
+    }
+
+    // Banner & Pipeline
+    const active = data.active_run || {};
+    const banner = document.getElementById('statusBanner');
+    banner.textContent = active.message || 'Hazır';
+    banner.className = 'status-banner ' + (active.phase === 'error' || active.phase === 'aborted' ? 'error' : active.phase === 'completed' ? 'completed' : '');
+    renderPipeline(active, running);
+
+    // Display latest prediction (from active_run if available, else most recent history row)
+    let displayCaptureId = active.capture_id;
+    let displayPred = active.prediction;
+    let displayBin = active.target_bin;
+    let displayAngle = active.target_angle;
+    let displayTotalMs = active.total_ms;
+
+    if (!displayPred && data.recent && data.recent.length > 0) {
+      const latest = data.recent[0];
+      displayCaptureId = latest.capture_id;
+      displayBin = latest.target_bin;
+      displayAngle = latest.target_angle;
+      displayTotalMs = latest.total_ms;
+      if (latest.predicted_category) {
+        displayPred = {
+          category: latest.predicted_category,
+          label: latest.predicted_label,
+          score: latest.score,
+          scores: latest.scores,
+          model_version: latest.model_version,
+          inference_ms_pc: latest.inference_ms
+        };
+      }
+    }
+
+    if (displayCaptureId && displayCaptureId !== lastShownCaptureId) {
+      lastShownCaptureId = displayCaptureId;
+      document.getElementById('photoBox').innerHTML =
+        `<img src="/api/image?id=${encodeURIComponent(displayCaptureId)}" alt="Son Çekim">`;
+    }
+
+    if (displayPred) {
+      document.getElementById('predMain').textContent =
+        `${displayPred.label} (${fmtPct(displayPred.score)}) → Kutu ${displayBin} (${displayAngle ?? '—'}°)`;
+      document.getElementById('predMeta').textContent =
+        `Model: ${(displayPred.inference_ms_pc || 0).toFixed(1)} ms` + (displayTotalMs ? ` · Toplam: ${fmtSec(displayTotalMs)}` : '');
+      if (displayPred.model_version) {
+        document.getElementById('modelVerText').textContent = displayPred.model_version;
+      }
+      renderScoreBars(displayPred.scores || {}, displayPred.category);
+    } else {
+      renderScoreBars({}, null);
+    }
+
+    // Bins & Summary & History
+    const sum = data.summary || {};
+    renderBins(data.health && data.health.bins, sum.per_bin_counts, active.target_bin || srv.active_bin, running);
+
+    document.getElementById('kpiTotal').textContent = sum.total_runs ?? 0;
+    document.getElementById('kpiCompleted').textContent = sum.completed_runs ?? 0;
+    document.getElementById('kpiAvgScore').textContent = sum.avg_score != null ? fmtPct(sum.avg_score) : '—';
+    document.getElementById('kpiAvgInf').textContent = sum.avg_inference_ms != null ? `${sum.avg_inference_ms} ms` : '—';
+    document.getElementById('kpiAccuracy').textContent =
+      sum.labeled_total ? `%${(sum.labeled_accuracy * 100).toFixed(1)} (${sum.labeled_correct}/${sum.labeled_total})` : '—';
+
+    renderHistory(data.recent || []);
+
+    // Poll faster while running so user sees step transitions immediately
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(refreshState, running ? 380 : 1800);
+  } catch (err) {
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(refreshState, 2500);
+  }
+}
+
+async function triggerRun(actuate) {
+  const flash_capture = document.getElementById('chkFlash').checked;
+  const expected = document.getElementById('selExpected').value || null;
+  try {
+    const res = await fetch('/api/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ actuate, flash_capture, expected })
+    });
+    const out = await res.json();
+    if (!res.ok || !out.ok) {
+      alert(out.error || 'İşlem başlatılamadı.');
+    }
+    refreshState();
+  } catch (e) {
+    alert('Sunucuya ulaşılamadı: ' + e);
+  }
+}
+
+async function stopAll() {
+  try {
+    await fetch('/api/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    refreshState();
+  } catch (e) {}
+}
+
+async function manualBin(binNum) {
+  try {
+    const res = await fetch('/api/manual-bin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bin: binNum, cycle_lid: false })
+    });
+    const out = await res.json();
+    if (!res.ok || !out.ok) alert(out.error || 'Kanal hareket ettirilemedi.');
+    refreshState();
+  } catch (e) {}
+}
+
+async function forceHealth() {
+  try { await fetch('/api/health', { cache: 'no-store' }); } catch (e) {}
+  refreshState();
+}
+
+async function reconnectServo() {
+  try {
+    await fetch('/api/reconnect-servo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ port: 'COM8' })
+    });
+  } catch (e) {}
+  refreshState();
+}
+
+renderScoreBars({}, null);
+refreshState();
+</script>
+</body>
+</html>
