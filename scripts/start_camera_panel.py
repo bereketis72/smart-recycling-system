@@ -31,10 +31,10 @@ class Trials:
         return [dict(id=r[0],recorded_at=r[1],expected=r[2],source=r[3],prediction=json.loads(r[4])) for r in rows]
 
 class PanelServer(ThreadingHTTPServer):
-    def __init__(self,port,serial_port,store,test_image=None,calibration_path=None,wb_mode=1,lenc=0):
+    def __init__(self,port,serial_port,store,test_image=None,calibration_path=None,wb_mode=1,lenc=0,auto_ch340=False):
         if type(wb_mode) is not int or wb_mode not in range(5) or type(lenc) is not int or lenc not in (0,1):
             raise ValueError('Invalid camera WB/LENC configuration')
-        self.wb_mode=wb_mode;self.lenc=lenc
+        self.wb_mode=wb_mode;self.lenc=lenc;self.auto_ch340=bool(auto_ch340)
         self.serial_port=serial_port;self.trials=Trials(store);self.test_image=test_image
         self.lock=threading.Lock();self.classifier=None
         self.flash_until=0
@@ -59,30 +59,50 @@ class PanelServer(ThreadingHTTPServer):
     def flash_active(self):
         return time.monotonic()<self.flash_until
 
+    def resolve_serial_port(self):
+        if not self.auto_ch340 or self.test_image:
+            return self.serial_port
+        try:
+            pio_tools = ROOT / 'data/pio_tools'
+            if pio_tools.exists() and str(pio_tools) not in sys.path:
+                sys.path.insert(0, str(pio_tools))
+            import serial.tools.list_ports as lp
+            ports = list(lp.comports())
+            if any(p.device.upper() == str(self.serial_port).upper() for p in ports):
+                return self.serial_port
+            ch340 = [p.device for p in ports if 'CH340' in (p.description or '').upper()]
+            if len(ch340) == 1:
+                self.serial_port = ch340[0]
+        except Exception:
+            pass
+        return self.serial_port
+
     def set_flash(self,enabled):
+        port_name = self.resolve_serial_port()
         if not self.test_image:
-            try:result=subprocess.run([sys.executable,'-m','scripts.camera_usb_check','--port',self.serial_port,'--flash',str(int(enabled)),'--control-only'],cwd=ROOT,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=20)
-            except subprocess.TimeoutExpired as exc:raise CameraConnectionError('capture_timeout',self.serial_port) from exc
+            try:result=subprocess.run([sys.executable,'-m','scripts.camera_usb_check','--port',port_name,'--flash',str(int(enabled)),'--control-only'],cwd=ROOT,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=20)
+            except subprocess.TimeoutExpired as exc:raise CameraConnectionError('capture_timeout',port_name) from exc
             if result.returncode or f'BTU_FLASH enabled={int(enabled)}' not in result.stdout:
                 print(result.stdout+result.stderr,flush=True)
-                raise from_helper(result.stdout,result.stderr,self.serial_port) if result.returncode else CameraConnectionError('protocol_mismatch',self.serial_port)
+                raise from_helper(result.stdout,result.stderr,port_name) if result.returncode else CameraConnectionError('protocol_mismatch',port_name)
         self.flash_until=time.monotonic()+15 if enabled else 0
         return {'enabled':enabled,'timeout_seconds':15 if enabled else 0,'test_mode':bool(self.test_image)}
 
     def capture_raw(self,identifier,flash_capture=False):
+        port_name = self.resolve_serial_port()
         flash=int(flash_capture or self.flash_active())
         dest=self.trials.folder/(identifier+'.jpg')
         if self.test_image:
             shutil.copyfile(self.test_image,dest);source='test_fixture'
             settings={'sensor_pid':'fixture','wb_mode':self.wb_mode,'lenc':self.lenc,'colorbar':0,'orientation':'native','flash':flash}
         else:
-            command=[sys.executable,'-m','scripts.camera_usb_check','--port',self.serial_port,'--mode',str(self.wb_mode),'--lenc',str(self.lenc),'--bars','0','--flash',str(flash),'--output',str(dest)]
+            command=[sys.executable,'-m','scripts.camera_usb_check','--port',port_name,'--mode',str(self.wb_mode),'--lenc',str(self.lenc),'--bars','0','--flash',str(flash),'--output',str(dest)]
             if flash_capture:command.append('--flash-capture')
             try:result=subprocess.run(command,cwd=ROOT,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=80)
-            except subprocess.TimeoutExpired as exc:raise CameraConnectionError('capture_timeout',self.serial_port) from exc
+            except subprocess.TimeoutExpired as exc:raise CameraConnectionError('capture_timeout',port_name) from exc
             if result.returncode:
                 print(result.stdout+result.stderr,flush=True)
-                raise from_helper(result.stdout,result.stderr,self.serial_port)
+                raise from_helper(result.stdout,result.stderr,port_name)
             source='usb_camera'
             sensor=re.search(r'pid=(0x[0-9a-fA-F]+)',result.stdout)
             settings={'sensor_pid':sensor.group(1).lower() if sensor else 'unknown','wb_mode':self.wb_mode,'lenc':self.lenc,'colorbar':0,'orientation':'native','flash':flash}
@@ -177,7 +197,7 @@ class Handler(BaseHTTPRequestHandler):
         url=urlsplit(self.path)
         if url.path=='/':return self.respond(200,(ROOT/'web/camera.html').read_bytes(),'text/html; charset=utf-8')
         if url.path=='/history':return self.respond(200,self.server.trials.recent())
-        if url.path=='/health':return self.respond(200,{**identity('btu-camera'),'serial_port':self.server.serial_port,'test_mode':bool(self.server.test_image),'wb_mode':self.server.wb_mode,'lenc':self.server.lenc})
+        if url.path=='/health':return self.respond(200,{**identity('btu-camera'),'serial_port':self.server.resolve_serial_port(),'test_mode':bool(self.server.test_image),'wb_mode':self.server.wb_mode,'lenc':self.server.lenc})
         if url.path=='/color-profile':return self.respond(200,self.server.profile_info())
         if url.path=='/image':
             try:
@@ -234,8 +254,9 @@ def main():
     parser.add_argument('--test-image',type=Path)
     parser.add_argument('--wb-mode',type=int,choices=range(5),default=1)
     parser.add_argument('--lenc',type=int,choices=(0,1),default=0)
+    parser.add_argument('--auto-ch340',action='store_true')
     args=parser.parse_args()
-    server=PanelServer(args.port,args.serial,args.store,args.test_image,wb_mode=args.wb_mode,lenc=args.lenc)
+    server=PanelServer(args.port,args.serial,args.store,args.test_image,wb_mode=args.wb_mode,lenc=args.lenc,auto_ch340=args.auto_ch340)
     print(f'BTU Kamera: http://127.0.0.1:{server.server_port}',flush=True)
     try:server.serve_forever()
     except KeyboardInterrupt:pass
