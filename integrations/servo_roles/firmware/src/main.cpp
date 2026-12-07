@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include "../../../../firmware/shared/wifi_connectivity.h"
 
 // ============================================================================
 // ESP32 SG90 Büyük Servo (5 Kutu Kanal Yönlendirme) + Opsiyonel MG995 Kapak
@@ -198,7 +199,9 @@ void sendStatus() {
     Serial.print(",\"seq\":"); Serial.print(sensorSeq[i]);
     Serial.print("}");
   }
-  Serial.print("},\"state\":\"");
+  Serial.print("}");
+  BtuWifi::appendJson();
+  Serial.print(",\"state\":\"");
   Serial.print(stateText);
   Serial.println("\"}");
 }
@@ -514,11 +517,13 @@ void setup() {
   ledcAttachPin(lidPin, LID_CHANNEL);
   ledcWrite(CHUTE_CHANNEL, 0);
   ledcWrite(LID_CHANNEL, 0);
+  BtuWifi::begin("controller");
   delay(200);
   sendStatus();
 }
 
 void loop() {
+  BtuWifi::tick();
   if (Serial.available()) {
     String line = Serial.readStringUntil('\n');
     handleCommand(line);

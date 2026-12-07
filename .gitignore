@@ -45,3 +45,6 @@ ml/artifacts*/btu_float32.tflite
 ml/artifacts*/btu_int8.tflite
 !ml/artifacts/btu_int8.tflite
 ml/artifacts*/*.npz
+
+# Private credentials embedded only in explicitly selected Wi-Fi test builds.
+firmware/shared/wifi_credentials.h

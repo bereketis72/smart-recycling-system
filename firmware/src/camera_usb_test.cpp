@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <esp_camera.h>
+#include "../shared/wifi_connectivity.h"
 bool ready=false;
 String command;
 unsigned long flashUntil=0;
@@ -8,6 +9,7 @@ void setFlash(bool enabled) {
   flashUntil=enabled?millis()+15000:0;
 }
 void reportStatus() {
+  BtuWifi::serialStatus();
   sensor_t* s=ready?esp_camera_sensor_get():nullptr;
   Serial.printf("BTU_STATUS ready=%d psram=%d bytes=%u fw=usb_flash_20261019 flash=%d",ready,psramFound(),ESP.getPsramSize(),flashUntil!=0);
   if(s) Serial.printf(" pid=0x%x ver=0x%x awb=%d awb_gain=%d wb_mode=%d effect=%d saturation=%d frame_size=%d quality=%d hmirror=%d vflip=%d",s->id.PID,s->id.VER,s->status.awb,s->status.awb_gain,s->status.wb_mode,s->status.special_effect,s->status.saturation,s->status.framesize,s->status.quality,s->status.hmirror,s->status.vflip);
@@ -30,9 +32,11 @@ void setup() {
   c.grab_mode=CAMERA_GRAB_WHEN_EMPTY;
   c.fb_location=psramFound()?CAMERA_FB_IN_PSRAM:CAMERA_FB_IN_DRAM;
   esp_err_t err=esp_camera_init(&c);ready=err==ESP_OK;
+  BtuWifi::begin("camera");
   Serial.printf("BTU_CAMERA_INIT ready=%d error=0x%x psram=%d bytes=%u\n",ready,err,psramFound(),ESP.getPsramSize());
 }
 void loop() {
+  BtuWifi::tick();
   if(flashUntil && (long)(millis()-flashUntil)>=0) setFlash(false);
   while(Serial.available()) {
     char ch=Serial.read();
