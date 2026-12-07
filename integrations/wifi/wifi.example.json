@@ -1,0 +1,32 @@
+{
+  "stage": "preparation_only",
+  "enabled": false,
+  "transport_in_use": "usb",
+  "activation_requires": [
+    "usb_full_flow_verified",
+    "wifi_firmware_and_transport_implemented",
+    "network_reachability_verified"
+  ],
+  "network": {
+    "ssid": "",
+    "password": "",
+    "band_ghz": 2.4,
+    "ssid_verified_on_device": false
+  },
+  "devices": {
+    "camera": {
+      "usb_port": "COM5",
+      "wifi_address": null
+    },
+    "controller": {
+      "usb_port": "COM8",
+      "wifi_address": null
+    }
+  },
+  "panels": {
+    "full_flow": "http://127.0.0.1:8899/",
+    "camera": "http://127.0.0.1:8890/",
+    "controller_lid": "http://127.0.0.1:8897/",
+    "controller_chute": "http://127.0.0.1:8898/"
+  }
+}
