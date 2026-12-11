@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BTU · Tek Panel Bağlantı Şeması</title>
+<style>
+  :root {
+    --background: #0b1120;
+    --content: #0f172a;
+    --card: #111827;
+    --card-border: #283548;
+    --border: #283548;
+    --foreground: #f1f5f9;
+    --muted-foreground: #94a3b8;
+    --primary: #3b82f6;
+    --primary-foreground: #ffffff;
+    --secondary: #1e293b;
+    --secondary-foreground: #e2e8f0;
+    --accent: #a855f7;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --error: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    padding: 16px;
+  }
+  .container { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; padding: 14px; transition: opacity 0.18s ease; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .title { font-size: 1.05rem; font-weight: 700; }
+  .sub { font-size: 0.78rem; color: var(--muted-foreground); margin-top: 3px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tab-btn { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 0.78rem; font-weight: 600; cursor: pointer; background: var(--secondary); color: var(--secondary-foreground); }
+  .tab-btn.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 860px) { .grid3 { grid-template-columns: 1fr; } }
+  .sec-title { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 8px; }
+  .box { background: var(--content); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; font-size: 0.78rem; }
+  .box + .box { margin-top: 8px; }
+  ul { list-style: none; margin-top: 4px; color: var(--muted-foreground); }
+  li + li { margin-top: 3px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  code { background: #1e293b; padding: 1px 5px; border-radius: 4px; font-family: Consolas, monospace; color: #e2e8f0; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.79rem; margin-top: 6px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted-foreground); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="card header">
+    <div>
+      <div class="title">🔌 BTU Tek Panel Bağlantı Şeması (Servolar + Breadboard + ESP32 + 6× HC-SR04)</div>
+      <div class="sub">Altın Kural: <strong style="color:var(--error)">CMD, P12, CLK, SD0..SD3</strong> pinleri kesinlikle boş kalır. Adaptör (+) ucu breadboard (+) rayına girmez.</div>
+    </div>
+    <div class="filters" id="filterBar">
+      <button onclick="setFilter('all')" data-f="all" class="tab-btn active">Tümü</button>
+      <button onclick="setFilter('power')" data-f="power" class="tab-btn">Güç &amp; Ortak GND</button>
+      <button onclick="setFilter('servo')" data-f="servo" class="tab-btn">Servolar (P25/P26)</button>
+      <button onclick="setFilter('bin1')" data-f="bin1" class="tab-btn">Sadece Kutu 1 (Kağıt)</button>
+      <button onclick="setFilter('sensors')" data-f="sensors" class="tab-btn">Tüm 6 Sensör</button>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="card wire-card" data-group="power servo">
+      <div class="sec-title" style="color:var(--warning)">⚡ 1. Harici 5V 5A Adaptör (Klemens)</div>
+      <div class="box">
+        <div style="font-weight:700;color:var(--error)">🔴 (+) Klemens — Yalnızca Güç</div>
+        <ul>
+          <li>• <strong style="color:var(--foreground)">MG995 (Kapak)</strong> Kırmızı (çift/kalın tel)</li>
+          <li>• <strong style="color:var(--foreground)">SG90 (Kanal)</strong> Kırmızı</li>
+          <li>• <strong style="color:var(--foreground)">31mm Halka LED</strong> (+) ucu (anahtar üzerinden)</li>
+          <li style="color:var(--error);font-weight:700">✖ Breadboard (+) rayına BAĞLAMA!</li>
+        </ul>
+      </div>
+      <div class="box">
+        <div style="font-weight:700;color:var(--primary)">🔵 (−) Klemens — Ortak Toprak</div>
+        <ul>
+          <li>• <strong style="color:var(--foreground)">MG995</strong> Kahverengi + <strong style="color:var(--foreground)">SG90</strong> Kahverengi</li>
+          <li>• <strong style="color:var(--foreground)">31mm Halka LED</strong> (−) ucu</li>
+          <li>• <strong style="color:var(--foreground)">Breadboard Mavi (−) rayı</strong> (Ortak GND köprüsü)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card wire-card" data-group="power servo sensors bin1">
+      <div class="sec-title" style="color:var(--primary)">🧠 2. ESP32 Kontrol Kartı (COM8)</div>
+      <div class="grid2">
+        <div class="box"><strong style="color:var(--error)">5V (VIN)</strong><div style="color:var(--muted-foreground)">→ Breadboard (+) ray</div></div>
+        <div class="box"><strong style="color:var(--primary)">GND</strong><div style="color:var(--muted-foreground)">→ Breadboard (−) ray</div></div>
+        <div class="box"><strong style="color:var(--warning)">P25 (GPIO25)</strong><div style="color:var(--muted-foreground)">→ SG90 Turuncu</div></div>
+        <div class="box"><strong style="color:var(--warning)">P26 (GPIO26)</strong><div style="color:var(--muted-foreground)">→ MG995 Turuncu</div></div>
+      </div>
+      <div class="box" style="margin-top:8px">
+        <div style="font-weight:700;margin-bottom:4px">Sensör Pinleri (TRIG / ECHO):</div>
+        <div class="grid2" style="color:var(--muted-foreground)">
+          <div><strong style="color:var(--foreground)">Kutu 1:</strong> P14 / P35</div>
+          <div><strong style="color:var(--foreground)">Kutu 2:</strong> P18 / VP(36)</div>
+          <div><strong style="color:var(--foreground)">Kutu 3:</strong> P19 / VN(39)</div>
+          <div><strong style="color:var(--foreground)">Kutu 4:</strong> P21 / P32</div>
+          <div><strong style="color:var(--foreground)">Kutu 5:</strong> P22 / P33</div>
+          <div><strong style="color:var(--foreground)">Giriş:</strong> P13 / P34</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card wire-card" data-group="power sensors bin1">
+      <div class="sec-title" style="color:var(--success)">🧩 3. Breadboard (a–e) Bölücü Kuralı</div>
+      <div class="box">
+        <div>• <strong style="color:var(--error)">Kırmızı (+) Ray:</strong> ESP32 5V + Tüm Sensör <code>VCC</code></div>
+        <div style="margin-top:4px">• <strong style="color:var(--primary)">Mavi (−) Ray:</strong> ESP32 GND + Adaptör (−) + Tüm Sensör <code>GND</code></div>
+        <div style="margin-top:4px;color:var(--muted-foreground)">• Her sensörün <code>ECHO</code> ucu 5V olduğu için araya <strong>1 kΩ + 2 kΩ</strong> konur:</div>
+      </div>
+      <svg viewBox="0 0 320 96" style="width:100%;margin-top:8px;border-radius:8px;border:1px solid var(--border);background:var(--content)">
+        <text x="10" y="22" fill="#f1f5f9" font-size="12" font-weight="700">ECHO (a)</text>
+        <line x1="72" y1="18" x2="105" y2="18" stroke="#f59e0b" stroke-width="2.5"/>
+        <rect x="105" y="9" width="54" height="18" rx="4" fill="#111827" stroke="#f59e0b" stroke-width="1.5"/>
+        <text x="118" y="22" fill="#f1f5f9" font-size="12" font-weight="700">1 kΩ</text>
+        <line x1="159" y1="18" x2="210" y2="18" stroke="#10b981" stroke-width="2.5"/>
+        <circle cx="195" cy="18" r="4" fill="#10b981"/>
+        <text x="215" y="22" fill="#10b981" font-size="12" font-weight="700">ESP32 ECHO (d)</text>
+        <line x1="195" y1="18" x2="195" y2="48" stroke="#3b82f6" stroke-width="2"/>
+        <rect x="168" y="48" width="54" height="18" rx="4" fill="#111827" stroke="#3b82f6" stroke-width="1.5"/>
+        <text x="181" y="61" fill="#f1f5f9" font-size="12" font-weight="700">2 kΩ</text>
+        <line x1="195" y1="66" x2="195" y2="82" stroke="#3b82f6" stroke-width="2"/>
+        <text x="148" y="92" fill="#3b82f6" font-size="12" font-weight="700">Mavi (−) GND Rayı</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="card wire-card" data-group="sensors bin1" style="overflow-x:auto">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
+      <div class="sec-title" style="margin-bottom:0">📏 HC-SR04 Sensörler — Breadboard (a–e) Delik ve Direnç Tablosu</div>
+      <div style="font-size:0.75rem;color:var(--muted-foreground)">TRIG doğrudan ESP32'ye gider; ECHO direnç bölücüden geçer.</div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Sensör / Kutu</th><th>VCC / GND</th><th>TRIG (Doğrudan)</th><th>ECHO Deliği</th><th>1 kΩ Direnç</th><th>2 kΩ Direnç</th><th>ESP32 ECHO Pini</th><th>GND Köprüsü</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="sensor-row" data-sensor="bin1"><td style="font-weight:700;color:var(--warning)">1 · Kağıt</td><td>+ / − ray</td><td><strong>P14</strong></td><td><code>a2</code></td><td><code>b2 – b5</code></td><td><code>c5 – c9</code></td><td style="font-weight:700;color:var(--success)">P35 ← <code>d5</code></td><td><code>d9</code> → − ray</td></tr>
+        <tr class="sensor-row" data-sensor="other-sens"><td style="font-weight:700;color:var(--primary)">2 · Plastik</td><td>+ / − ray</td><td><strong>P18</strong></td><td><code>a10</code></td><td><code>b10 – b13</code></td><td><code>c13 – c17</code></td><td style="font-weight:700;color:var(--success)">VP (P36) ← <code>d13</code></td><td><code>d17</code> → − ray</td></tr>
+        <tr class="sensor-row" data-sensor="other-sens"><td style="font-weight:700;color:var(--success)">3 · Cam</td><td>+ / − ray</td><td><strong>P19</strong></td><td><code>a18</code></td><td><code>b18 – b21</code></td><td><code>c21 – c25</code></td><td style="font-weight:700;color:var(--success)">VN (P39) ← <code>d21</code></td><td><code>d25</code> → − ray</td></tr>
+        <tr class="sensor-row" data-sensor="other-sens"><td style="font-weight:700;color:var(--accent)">4 · Metal</td><td>+ / − ray</td><td><strong>P21</strong></td><td><code>a26</code></td><td><code>b26 – b29</code></td><td><code>c29 – c33</code></td><td style="font-weight:700;color:var(--success)">P32 ← <code>d29</code></td><td><code>d33</code> → − ray</td></tr>
+        <tr class="sensor-row" data-sensor="other-sens"><td style="font-weight:700;color:var(--muted-foreground)">5 · Diğer</td><td>+ / − ray</td><td><strong>P22</strong></td><td><code>a34</code></td><td><code>b34 – b37</code></td><td><code>c37 – c41</code></td><td style="font-weight:700;color:var(--success)">P33 ← <code>d37</code></td><td><code>d41</code> → − ray</td></tr>
+        <tr class="sensor-row" data-sensor="other-sens"><td style="font-weight:700">0 · Giriş (Hazne)</td><td>+ / − ray</td><td><strong>P13</strong></td><td><code>a42</code></td><td><code>b42 – b45</code></td><td><code>c45 – c49</code></td><td style="font-weight:700;color:var(--success)">P34 ← <code>d45</code></td><td><code>d49</code> → − ray</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function setFilter(mode) {
+  document.querySelectorAll('#filterBar button').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.f === mode);
+  });
+  document.querySelectorAll('.wire-card').forEach(card => {
+    const groups = (card.dataset.group || '').split(' ');
+    card.style.opacity = (mode === 'all' || groups.includes(mode)) ? '1' : '0.25';
+  });
+  document.querySelectorAll('.sensor-row').forEach(row => {
+    row.style.display = (mode === 'bin1' && row.dataset.sensor !== 'bin1') ? 'none' : '';
+  });
+}
+</script>
+</body>
+</html>
