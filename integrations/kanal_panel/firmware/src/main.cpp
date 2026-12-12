@@ -2,11 +2,13 @@
 
 static const int CHUTE_CHANNEL = 0;
 static const int LID_CHANNEL = 1;
+static const int LID2_CHANNEL = 2;
 static const int PWM_FREQ = 50;
 static const int PWM_RES = 16;
 
 int chutePin = 25;
 int lidPin = 26;
+int lid2Pin = 27;
 bool chuteArmed = false;
 bool lidArmed = false;
 int chuteAngle = 90;
@@ -49,15 +51,18 @@ void writeLidAngle(int angle) {
   lidPulseUs = angleToUs(lidAngle);
   if (!lidArmed) {
     ledcAttachPin(lidPin, LID_CHANNEL);
+    ledcAttachPin(lid2Pin, LID2_CHANNEL);
     lidArmed = true;
   }
   uint32_t duty = (uint32_t)((lidPulseUs * 65535UL) / 20000UL);
   ledcWrite(LID_CHANNEL, duty);
+  ledcWrite(LID2_CHANNEL, duty);
 }
 
 void stopChute() {
   ledcWrite(CHUTE_CHANNEL, 0);
   ledcWrite(LID_CHANNEL, 0);
+  ledcWrite(LID2_CHANNEL, 0);
   chutePulseUs = 0;
   chuteArmed = false;
   lidPulseUs = 0;
@@ -156,6 +161,7 @@ bool finishLidClose() {
     delay(10);
   }
   ledcWrite(LID_CHANNEL, 0);
+  ledcWrite(LID2_CHANNEL, 0);
   lidArmed = false;
   lidPulseUs = 0;
   return true;
@@ -255,10 +261,13 @@ void setup() {
   Serial.begin(115200);
   ledcSetup(CHUTE_CHANNEL, PWM_FREQ, PWM_RES);
   ledcSetup(LID_CHANNEL, PWM_FREQ, PWM_RES);
+  ledcSetup(LID2_CHANNEL, PWM_FREQ, PWM_RES);
   ledcAttachPin(chutePin, CHUTE_CHANNEL);
   ledcAttachPin(lidPin, LID_CHANNEL);
+  ledcAttachPin(lid2Pin, LID2_CHANNEL);
   ledcWrite(CHUTE_CHANNEL, 0);
   ledcWrite(LID_CHANNEL, 0);
+  ledcWrite(LID2_CHANNEL, 0);
   delay(200);
   sendStatus();
 }

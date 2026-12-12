@@ -127,7 +127,10 @@
     <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;color:var(--muted);margin-bottom:12px;cursor:pointer;">
       <input type="checkbox" id="holdClose"> Kapandıktan sonra süresiz tut (işaretli değilse 5 sn sonra PWM kesilir)
     </label>
-    <button class="btn-save" onclick="saveCfg()">💾 Ayarları Kaydet</button>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-save" style="flex:1;" onclick="saveCfg()">💾 Ayarları Kaydet</button>
+      <button class="btn-save" style="flex:1;background:#1d4ed8;" onclick="swapAngles()">🔄 Yönü Ters Çevir (Kapalı ↔ Açık)</button>
+    </div>
   </div>
 </div>
 
@@ -171,7 +174,15 @@ async function connectPort() {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ port })
   });
-  refreshState();
+  function swapAngles() {
+  const c = document.getElementById('closedAng').value;
+  const o = document.getElementById('openAng').value;
+  document.getElementById('closedAng').value = o;
+  document.getElementById('openAng').value = c;
+  saveCfg();
+}
+
+refreshState();
 }
 
 async function sendCmd(cmd, waitComplete) {
@@ -180,7 +191,15 @@ async function sendCmd(cmd, waitComplete) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ cmd, wait_complete: waitComplete })
   });
-  refreshState();
+  function swapAngles() {
+  const c = document.getElementById('closedAng').value;
+  const o = document.getElementById('openAng').value;
+  document.getElementById('closedAng').value = o;
+  document.getElementById('openAng').value = c;
+  saveCfg();
+}
+
+refreshState();
 }
 
 function saveCfg() {
@@ -190,6 +209,14 @@ function saveCfg() {
   const s = parseInt(document.getElementById('stepMs').value, 10) || 50;
   const hc = document.getElementById('holdClose').checked ? 1 : 0;
   sendCmd(`LIDCONFIG ${c} ${o} ${h} ${s} ${hc}`, false);
+}
+
+function swapAngles() {
+  const c = document.getElementById('closedAng').value;
+  const o = document.getElementById('openAng').value;
+  document.getElementById('closedAng').value = o;
+  document.getElementById('openAng').value = c;
+  saveCfg();
 }
 
 refreshState();
