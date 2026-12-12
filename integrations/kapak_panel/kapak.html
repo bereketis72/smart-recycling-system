@@ -107,11 +107,15 @@
   </div>
 
   <div class="card">
-    <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:12px;">🎯 Kapak Servosu (GPIO26) — Kontrol</h2>
-    <button class="btn-cycle" onclick="sendCmd('LIDCYCLE', true)">🚀 KAPAĞI AÇ → BEKLE → KAPAT (Tam Test)</button>
+    <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:12px;">🎯 Kapak Servosu (P26 &amp; P27) — Kontrol</h2>
+    <button class="btn-cycle" onclick="sendCmd('LIDCYCLE', true)">🚀 İKİSİNİ BİRLİKTE AÇ → BEKLE → KAPAT (P26 + P27)</button>
     <div class="btn-row">
-      <button class="btn-open" onclick="sendCmd('LIDOPEN', false)">🔓 Sadece Kapağı AÇ</button>
-      <button class="btn-close" onclick="sendCmd('LIDCLOSE', true)">🔒 Sadece Kapağı KAPAT</button>
+      <button class="btn-open" onclick="sendCmd('LID1CYCLE', true)">🔹 Sadece P26 Çalıştır</button>
+      <button class="btn-close" onclick="sendCmd('LID2CYCLE', true)">🔸 Sadece P27 Çalıştır</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn-open" style="background:#1e40af;" onclick="sendCmd('LIDOPEN', false)">🔓 Sadece Kapağı AÇ</button>
+      <button class="btn-close" style="background:#b45309;" onclick="sendCmd('LIDCLOSE', true)">🔒 Sadece Kapağı KAPAT</button>
     </div>
     <button class="btn-stop" onclick="sendCmd('STOP', false)">🛑 ACİL DURDUR (PWM Sinyalini Kes)</button>
   </div>

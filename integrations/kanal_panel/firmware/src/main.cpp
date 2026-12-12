@@ -46,7 +46,7 @@ void writeChuteAngle(int angle) {
   ledcWrite(CHUTE_CHANNEL, duty);
 }
 
-void writeLidAngle(int angle) {
+void writeLidAngle(int angle, int mask = 3) {
   lidAngle = constrain(angle, 0, 180);
   lidPulseUs = angleToUs(lidAngle);
   if (!lidArmed) {
@@ -55,8 +55,8 @@ void writeLidAngle(int angle) {
     lidArmed = true;
   }
   uint32_t duty = (uint32_t)((lidPulseUs * 65535UL) / 20000UL);
-  ledcWrite(LID_CHANNEL, duty);
-  ledcWrite(LID2_CHANNEL, duty);
+  if (mask & 1) ledcWrite(LID_CHANNEL, duty);
+  if (mask & 2) ledcWrite(LID2_CHANNEL, duty);
 }
 
 void stopChute() {
@@ -139,13 +139,13 @@ bool moveChuteSmooth(int targetAngle) {
   return true;
 }
 
-bool moveLidSmooth(int fromAngle, int toAngle, int dMs) {
+bool moveLidSmooth(int fromAngle, int toAngle, int dMs, int mask = 3) {
   fromAngle = constrain(fromAngle, 0, 180);
   toAngle = constrain(toAngle, 0, 180);
   int dir = (toAngle >= fromAngle) ? 1 : -1;
   for (int a = fromAngle; dir > 0 ? (a <= toAngle) : (a >= toAngle); a += dir) {
     if (checkAbort()) return false;
-    writeLidAngle(a);
+    writeLidAngle(a, mask);
     delay(constrain(dMs, 4, 100));
   }
   return true;
@@ -226,7 +226,8 @@ void handleCommand(String line) {
     }
     stateText = "KAPAK AYARLARI KAYDEDILDI";
     sendStatus();
-  } else if (line.equalsIgnoreCase("LIDCYCLE")) {
+  } else if (line.equalsIgnoreCase("LIDCYCLE") || line.equalsIgnoreCase("LID1CYCLE") || line.equalsIgnoreCase("LID2CYCLE")) {
+    int mask = line.equalsIgnoreCase("LID1CYCLE") ? 1 : (line.equalsIgnoreCase("LID2CYCLE") ? 2 : 3);
     if (lidClosedAngle == lidOpenAngle) {
       stateText = "ONCE KAPAK HEDEFLERINI AYARLAYIN";
       sendStatus();
@@ -234,7 +235,7 @@ void handleCommand(String line) {
     }
     stateText = "KAPAK ACILIYOR...";
     sendStatus();
-    if (!moveLidSmooth(lidAngle, lidOpenAngle, lidStepMs)) return;
+    if (!moveLidSmooth(lidAngle, lidOpenAngle, lidStepMs, mask)) return;
     stateText = "BEKLENIYOR...";
     sendStatus();
     uint32_t w0 = millis();
@@ -244,7 +245,7 @@ void handleCommand(String line) {
     }
     stateText = "KAPAK KAPATILIYOR...";
     sendStatus();
-    if (!moveLidSmooth(lidAngle, lidClosedAngle, lidStepMs)) return;
+    if (!moveLidSmooth(lidAngle, lidClosedAngle, lidStepMs, mask)) return;
     if (!finishLidClose()) return;
     stateText = "KAPAK CEVRIMI TAMAMLANDI";
     sendStatus();
