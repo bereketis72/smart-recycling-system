@@ -1,7 +1,0 @@
-# Kullanıcının yeni MG995 uygulaması
-
-Beş kutu için ayrı çalışma; varsayılan58/74/90/106/122 hedefleri ölçülmüş kalibrasyon değildir. BüyükmotorP26; küçükmotorun ayrı kaydı değiştirilmedi. Opsiyonelkapak alanları büyükmotor açıları değildir.
-
-29Kasım: bağlantısend_command→connect içi içe kilitlenmesini gidermek için threading.Lock yerine RLock kullanıldı. Yenidenbaşlatma sonrasıCOM8açıldı; durumyanıtındaJSONayrıştırmahatasıvar,firmwarehazırdoğrulanmadı. Motorhareketiveyüklemegönderilmedi. PythonASTkontrolügeçti, fizikselkontrolbaşarısıdeğil.
-
-ÖzgünmainUSBizleyicisi tanınmayanfirmwaredeotomatikyüklemebaşlatabilir. Görüntülemeiçinhizmetizleyiciolmaksızınyalnızwebolarakaçıldı. İlksonrakiadımhariciadaptörçıkarılmışkenUSBüzerinden doğrufirmwareyüklenmesi.
