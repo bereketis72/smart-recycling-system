@@ -107,45 +107,29 @@
   </div>
 
   <div class="card">
-    <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:12px;">🎯 Kapak Servosu (P26 &amp; P27) — Kontrol</h2>
-    <button class="btn-cycle" onclick="sendCmd('LIDCYCLE', true)">🚀 İKİSİNİ BİRLİKTE AÇ → BEKLE → KAPAT (P26 + P27)</button>
+    <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:12px;">🎯 Kapak Servosu (GPIO26) — Kontrol</h2>
+    <button class="btn-cycle" onclick="sendCmd('LID1CYCLE', true)">🚀 KAPAĞI AÇ → BEKLE → KAPAT (Tam Test)</button>
     <div class="btn-row">
-      <button class="btn-open" onclick="sendCmd('LID1CYCLE', true)">🔹 Sadece P26 Çalıştır</button>
-      <button class="btn-close" onclick="sendCmd('LID2CYCLE', true)">🔸 Sadece P27 Çalıştır</button>
-    </div>
-    <div class="btn-row">
-      <button class="btn-open" style="background:#1e40af;" onclick="sendCmd('LIDOPEN', false)">🔓 Sadece Kapağı AÇ</button>
-      <button class="btn-close" style="background:#b45309;" onclick="sendCmd('LIDCLOSE', true)">🔒 Sadece Kapağı KAPAT</button>
+      <button class="btn-open" onclick="sendCmd('LIDOPEN', false)">🔓 Sadece Kapağı AÇ</button>
+      <button class="btn-close" onclick="sendCmd('LIDCLOSE', true)">🔒 Sadece Kapağı KAPAT</button>
     </div>
     <button class="btn-stop" onclick="sendCmd('STOP', false)">🛑 ACİL DURDUR (PWM Sinyalini Kes)</button>
   </div>
 
   <div class="card">
-    <h2 style="font-size:1rem;font-weight:800;margin-bottom:12px;">⚙️ P26 Kapak Açı ve Hız Ayarları</h2>
+    <h2 style="font-size:1rem;font-weight:800;margin-bottom:12px;">⚙️ Kapak Açı ve Hız Ayarları</h2>
     <div class="form-grid">
-      <div class="field"><label>P26 Kapalı Açı (°)</label><input type="number" id="closedAng" min="0" max="180" value="180"></div>
-      <div class="field"><label>P26 Açık Açı (°)</label><input type="number" id="openAng" min="0" max="180" value="135"></div>
+      <div class="field"><label>Kapalı Açı (°)</label><input type="number" id="closedAng" min="0" max="180" value="60"></div>
+      <div class="field"><label>Açık Açı (°)</label><input type="number" id="openAng" min="0" max="180" value="130"></div>
       <div class="field"><label>Açık Kalma Süresi (ms)</label><input type="number" id="holdMs" min="500" max="15000" step="250" value="3000"></div>
-      <div class="field"><label>Adım Gecikmesi (ms/derece)</label><input type="number" id="stepMs" min="4" max="100" value="50"></div>
+      <div class="field"><label>Adım Gecikmesi (ms/derece)</label><input type="number" id="stepMs" min="4" max="100" value="10"></div>
     </div>
     <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;color:var(--muted);margin-bottom:12px;cursor:pointer;">
       <input type="checkbox" id="holdClose"> Kapandıktan sonra süresiz tut (işaretli değilse 5 sn sonra PWM kesilir)
     </label>
     <div style="display:flex;gap:8px;">
-      <button class="btn-save" style="flex:1;" onclick="saveCfg()">💾 P26 Ayarlarını Kaydet</button>
-      <button class="btn-save" style="flex:1;background:#1d4ed8;" onclick="swapAngles()">🔄 P26 Yönü Ters Çevir</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2 style="font-size:1rem;font-weight:800;margin-bottom:12px;">⚙️ P27 İkinci Kapak Açı Ayarları</h2>
-    <div class="form-grid">
-      <div class="field"><label>P27 Kapalı Açı (°)</label><input type="number" id="closedAng2" min="0" max="180" value="180"></div>
-      <div class="field"><label>P27 Açık Açı (°)</label><input type="number" id="openAng2" min="0" max="180" value="135"></div>
-    </div>
-    <div style="display:flex;gap:8px;">
-      <button class="btn-save" style="flex:1;" onclick="saveCfg2()">💾 P27 Ayarlarını Kaydet</button>
-      <button class="btn-save" style="flex:1;background:#1d4ed8;" onclick="swapAngles2()">🔄 P27 Yönü Ters Çevir</button>
+      <button class="btn-save" style="flex:1;" onclick="saveCfg()">💾 Ayarları Kaydet</button>
+      <button class="btn-save" style="flex:1;background:#1d4ed8;" onclick="swapAngles()">🔄 Yönü Ters Çevir (Kapalı ↔ Açık)</button>
     </div>
   </div>
 </div>
@@ -174,12 +158,10 @@ async function refreshState() {
     document.getElementById('stateText').textContent = st.state || '';
     if (!initialized && data.cfg) {
       initialized = true;
-      document.getElementById('closedAng').value = data.cfg.closed_angle ?? 180;
-      document.getElementById('openAng').value = data.cfg.open_angle ?? 135;
-      document.getElementById('closedAng2').value = data.cfg.closed_angle_2 ?? 180;
-      document.getElementById('openAng2').value = data.cfg.open_angle_2 ?? 135;
+      document.getElementById('closedAng').value = data.cfg.closed_angle ?? 60;
+      document.getElementById('openAng').value = data.cfg.open_angle ?? 130;
       document.getElementById('holdMs').value = data.cfg.hold_ms ?? 3000;
-      document.getElementById('stepMs').value = data.cfg.step_ms ?? 50;
+      document.getElementById('stepMs').value = data.cfg.step_ms ?? 10;
       document.getElementById('holdClose').checked = Boolean(data.cfg.hold_close);
     }
   } catch (e) {}
@@ -200,20 +182,6 @@ async function connectPort() {
   saveCfg();
 }
 
-function saveCfg2() {
-  const c2 = parseInt(document.getElementById('closedAng2').value, 10) || 180;
-  const o2 = parseInt(document.getElementById('openAng2').value, 10) || 135;
-  sendCmd(`LID2CONFIG ${c2} ${o2}`, false);
-}
-
-function swapAngles2() {
-  const c2 = document.getElementById('closedAng2').value;
-  const o2 = document.getElementById('openAng2').value;
-  document.getElementById('closedAng2').value = o2;
-  document.getElementById('openAng2').value = c2;
-  saveCfg2();
-}
-
 refreshState();
 }
 
@@ -229,20 +197,6 @@ async function sendCmd(cmd, waitComplete) {
   document.getElementById('closedAng').value = o;
   document.getElementById('openAng').value = c;
   saveCfg();
-}
-
-function saveCfg2() {
-  const c2 = parseInt(document.getElementById('closedAng2').value, 10) || 180;
-  const o2 = parseInt(document.getElementById('openAng2').value, 10) || 135;
-  sendCmd(`LID2CONFIG ${c2} ${o2}`, false);
-}
-
-function swapAngles2() {
-  const c2 = document.getElementById('closedAng2').value;
-  const o2 = document.getElementById('openAng2').value;
-  document.getElementById('closedAng2').value = o2;
-  document.getElementById('openAng2').value = c2;
-  saveCfg2();
 }
 
 refreshState();
@@ -263,20 +217,6 @@ function swapAngles() {
   document.getElementById('closedAng').value = o;
   document.getElementById('openAng').value = c;
   saveCfg();
-}
-
-function saveCfg2() {
-  const c2 = parseInt(document.getElementById('closedAng2').value, 10) || 180;
-  const o2 = parseInt(document.getElementById('openAng2').value, 10) || 135;
-  sendCmd(`LID2CONFIG ${c2} ${o2}`, false);
-}
-
-function swapAngles2() {
-  const c2 = document.getElementById('closedAng2').value;
-  const o2 = document.getElementById('openAng2').value;
-  document.getElementById('closedAng2').value = o2;
-  document.getElementById('openAng2').value = c2;
-  saveCfg2();
 }
 
 refreshState();
