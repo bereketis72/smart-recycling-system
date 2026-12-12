@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kanal Servosu — 5 Kutu Kontrol Paneli</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --card: #111827;
+    --card-in: #090e1a;
+    --border: #243247;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --blue: #3b82f6;
+    --cyan: #06b6d4;
+    --green: #10b981;
+    --red: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    padding: 16px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .badge {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #1e293b;
+  }
+  .badge.ok { border-color: rgba(16,185,129,0.5); color: #6ee7b7; background: rgba(16,185,129,0.14); }
+  .badge.err { border-color: rgba(239,68,68,0.5); color: #fca5a5; background: rgba(239,68,68,0.14); }
+  select, input[type="number"] {
+    background: var(--card-in);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+  .btn-conn {
+    background: #1e293b;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-conn:hover { border-color: var(--blue); }
+
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .card-head h2 { font-size: 1.05rem; font-weight: 800; }
+  .card-head span { font-size: 0.78rem; color: var(--muted); text-align: right; }
+
+  .map-box {
+    background: var(--card-in);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px;
+    margin-bottom: 14px;
+  }
+  .sub-label { font-size: 0.84rem; font-weight: 700; color: #cbd5e1; margin-bottom: 10px; }
+
+  .bin-btns {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .bin-btn {
+    background: var(--card-in);
+    color: var(--text);
+    border: 1.5px solid #2b4c7e;
+    border-radius: 10px;
+    padding: 12px 6px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .bin-btn:hover { border-color: var(--cyan); }
+  .bin-btn.active {
+    border-color: var(--blue);
+    background: rgba(59, 130, 246, 0.16);
+    box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.4);
+  }
+  .bin-btn .b-title { display: block; font-size: 0.86rem; font-weight: 800; }
+  .bin-btn .b-deg { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+
+  .btn-sweep {
+    width: 100%;
+    border: none;
+    border-radius: 10px;
+    padding: 13px;
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: #fff;
+    background: linear-gradient(135deg, #06b6d4 0%, #0284c7 100%);
+    cursor: pointer;
+    margin-bottom: 10px;
+  }
+  .btn-stop {
+    width: 100%;
+    border: none;
+    border-radius: 10px;
+    padding: 13px;
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: #fff;
+    background: #ef4444;
+    cursor: pointer;
+  }
+
+  .inputs-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .inp-box {
+    background: var(--card-in);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
+    text-align: center;
+  }
+  .inp-box label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; }
+  .inp-box input { width: 100%; text-align: center; }
+
+  .preset-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn-save {
+    background: #10b981;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-preset {
+    background: #334155;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-preset:hover { border-color: var(--cyan); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Bağlantı Çubuğu -->
+  <div class="card top-bar">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span id="connBadge" class="badge err">Bağlı Değil</span>
+      <span id="stateText" style="font-size:0.82rem;color:var(--muted);">—</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <select id="portSelect"></select>
+      <button class="btn-conn" onclick="connectPort()">Bağlan / Yenile</button>
+    </div>
+  </div>
+
+  <!-- Canlı Kanal ve 5 Kutu Haritası -->
+  <div class="card">
+    <div class="card-head">
+      <h2>📡 Canlı Kanal ve 5 Kutu Haritası</h2>
+      <span>Kutuların üzerine tıklayarak da<br>yönlendirebilirsiniz</span>
+    </div>
+
+    <div class="map-box">
+      <svg id="chuteSvg" viewBox="0 0 460 215" style="width:100%;display:block;">
+        <!-- Yay -->
+        <path d="M 95 95 A 145 145 0 0 0 365 95" fill="none" stroke="#1e293b" stroke-width="2" />
+        <path d="M 155 100 A 85 85 0 0 0 305 100" fill="none" stroke="#854d0e" stroke-width="5" stroke-linecap="round" />
+
+        <!-- 5 Kutu Kutucukları -->
+        <g id="svgBins"></g>
+
+        <!-- Döner Kanal Kolu -->
+        <g id="chuteArm" transform="rotate(0, 230, 38)">
+          <rect x="219" y="38" width="22" height="118" rx="4" fill="rgba(59,130,246,0.22)" stroke="#38bdf8" stroke-width="2.5" />
+          <line x1="230" y1="156" x2="230" y2="174" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3,3" />
+        </g>
+
+        <!-- Pivot (Kanal Servosu) -->
+        <circle cx="230" cy="38" r="11" fill="#ef4444" />
+        <text id="pivotLabel" x="230" y="18" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="800">Kanal Servosu (90°)</text>
+      </svg>
+    </div>
+
+    <div class="sub-label">🎯 Tek Tıkla Kutuya Yönlendir (Yumuşak Kalkış &amp; Duruş):</div>
+    <div id="binBtns" class="bin-btns"></div>
+
+    <button class="btn-sweep" onclick="sendCmd('SWEEP', true)">🔄 5 Kutuyu Sırayla Gez (1 → 2 → 3 → 4 → 5 → Merkez Testi)</button>
+    <button class="btn-stop" onclick="sendCmd('STOP', false)">🛑 ACİL DURDUR (Sinyali Anında Kes / Motoru Serbest Bırak)</button>
+  </div>
+
+  <!-- 5 Kutunun Açısını Elle Girip Kaydedin -->
+  <div class="card">
+    <div class="sub-label">✏️ Veya 5 Kutunun Açısını Elle Girip Kaydedin:</div>
+    <div class="inputs-grid">
+      <div class="inp-box"><label>Kutu 1</label><input type="number" id="in1" min="0" max="180" value="58"></div>
+      <div class="inp-box"><label>Kutu 2</label><input type="number" id="in2" min="0" max="180" value="74"></div>
+      <div class="inp-box"><label>Kutu 3</label><input type="number" id="in3" min="0" max="180" value="90"></div>
+      <div class="inp-box"><label>Kutu 4</label><input type="number" id="in4" min="0" max="180" value="106"></div>
+      <div class="inp-box"><label>Kutu 5</label><input type="number" id="in5" min="0" max="180" value="122"></div>
+    </div>
+    <div class="preset-row">
+      <button class="btn-save" onclick="saveManualBins()">💾 5 Kutu Açısını Kaydet</button>
+      <button class="btn-preset" onclick="applyPreset([58,74,90,106,122])">Simetrik ±16°</button>
+      <button class="btn-preset" onclick="applyPreset([50,70,90,110,130])">Simetrik ±20°</button>
+      <button class="btn-preset" onclick="reverseBins()">🔄 Sırayı Ters Çevir (1↔5)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SVG_SLOTS = [
+  { x: 345, y: 102, rot: -50 }, // K1 (sağ)
+  { x: 295, y: 155, rot: -25 }, // K2
+  { x: 230, y: 175, rot:   0 }, // K3 (merkez)
+  { x: 165, y: 155, rot:  25 }, // K4
+  { x: 115, y: 102, rot:  50 }  // K5 (sol)
+];
+
+let currentBins = [58, 74, 90, 106, 122];
+let inputsInitialized = false;
+
+function renderMap(angle, activeBin, bins) {
+  document.getElementById('pivotLabel').textContent = `Kanal Servosu (${angle}°)`;
+  const idx = (activeBin >= 1 && activeBin <= 5) ? activeBin - 1 : 2;
+  const armRot = SVG_SLOTS[idx].rot;
+  document.getElementById('chuteArm').setAttribute('transform', `rotate(${armRot}, 230, 38)`);
+
+  const g = document.getElementById('svgBins');
+  g.innerHTML = bins.map((deg, i) => {
+    const s = SVG_SLOTS[i];
+    const isAct = (i + 1) === activeBin;
+    return `
+      <g transform="translate(${s.x}, ${s.y}) rotate(${s.rot})" style="cursor:pointer" onclick="sendCmd('BIN ${i + 1}', true)">
+        <rect x="-24" y="-17" width="48" height="34" rx="7" fill="${isAct ? '#1e3a8a' : '#111827'}" stroke="${isAct ? '#38bdf8' : '#334155'}" stroke-width="${isAct ? 2.5 : 1.5}" />
+        <text x="0" y="-1" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="800">K${i + 1}</text>
+        <text x="0" y="12" text-anchor="middle" fill="#94a3b8" font-size="10">${deg}°</text>
+      </g>
+    `;
+  }).join('');
+
+  const btns = document.getElementById('binBtns');
+  btns.innerHTML = bins.map((deg, i) => {
+    const isAct = (i + 1) === activeBin;
+    const label = i === 2 ? 'KUTU 3<br>(Merkez)' : `KUTU ${i + 1}`;
+    return `
+      <button class="bin-btn ${isAct ? 'active' : ''}" onclick="sendCmd('BIN ${i + 1}', true)">
+        <span class="b-title">${label}</span>
+        <span class="b-deg">${deg}°</span>
+      </button>
+    `;
+  }).join('');
+}
+
+async function refreshState() {
+  try {
+    const res = await fetch('/api/state', { cache: 'no-store' });
+    const data = await res.json();
+    const sel = document.getElementById('portSelect');
+    const ports = data.ports || [];
+    if (sel.options.length !== ports.length) {
+      sel.innerHTML = ports.map(p => `<option value="${p.device}" ${p.device === data.port ? 'selected' : ''}>${p.device}</option>`).join('');
+    }
+    const badge = document.getElementById('connBadge');
+    if (data.connected && data.fw_ready) {
+      badge.className = 'badge ok';
+      badge.textContent = `${data.port} Bağlı (GPIO25)`;
+    } else {
+      badge.className = 'badge err';
+      badge.textContent = data.connected ? `${data.port} Yanıtsız` : 'Bağlı Değil';
+    }
+    const st = data.status || {};
+    document.getElementById('stateText').textContent = st.state || '';
+    if (Array.isArray(st.bins) && st.bins.length === 5) {
+      currentBins = st.bins;
+      if (!inputsInitialized) {
+        inputsInitialized = true;
+        st.bins.forEach((v, i) => { document.getElementById(`in${i + 1}`).value = v; });
+      }
+    }
+    renderMap(st.angle ?? 90, st.active_bin ?? 3, currentBins);
+  } catch (e) {}
+}
+
+async function connectPort() {
+  const port = document.getElementById('portSelect').value || 'COM8';
+  await fetch('/api/connect', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ port })
+  });
+  refreshState();
+}
+
+async function sendCmd(cmd, waitComplete) {
+  await fetch('/api/command', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cmd, wait_complete: waitComplete })
+  });
+  refreshState();
+}
+
+function saveManualBins() {
+  const vals = [1, 2, 3, 4, 5].map(i => parseInt(document.getElementById(`in${i}`).value, 10) || 90);
+  sendCmd(`SETBINS ${vals.join(' ')}`, false);
+}
+
+function applyPreset(arr) {
+  arr.forEach((v, i) => { document.getElementById(`in${i + 1}`).value = v; });
+  sendCmd(`SETBINS ${arr.join(' ')}`, false);
+}
+
+function reverseBins() {
+  const vals = [1, 2, 3, 4, 5].map(i => parseInt(document.getElementById(`in${i}`).value, 10) || 90).reverse();
+  applyPreset(vals);
+}
+
+renderMap(90, 3, currentBins);
+refreshState();
+setInterval(refreshState, 1500);
+</script>
+</body>
+</html>

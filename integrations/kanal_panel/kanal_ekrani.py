@@ -1,0 +1,240 @@
+"""BTU Kanal Servosu (GPIO25) — Temiz Kontrol Paneli Sunucusu (Port 8898)."""
+from __future__ import annotations
+
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import sys
+import threading
+import time
+
+BASE_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BASE_DIR.parents[1]
+PIO_TOOLS = PROJECT_ROOT / "data" / "pio_tools"
+if PIO_TOOLS.exists() and str(PIO_TOOLS) not in sys.path:
+    sys.path.insert(0, str(PIO_TOOLS))
+
+import serial
+import serial.tools.list_ports
+
+SETTINGS_FILE = BASE_DIR / "kanal_ayarlari.json"
+DEFAULT_BINS = [58, 74, 90, 106, 122]
+
+
+class KanalController:
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.ser = None
+        self.port_name = "COM8"
+        self.connected = False
+        self.fw_ready = False
+        self.last_error = ""
+        self.bins = self._load_bins()
+        self.status = {
+            "fw": "",
+            "pin": 25,
+            "armed": False,
+            "angle": 90,
+            "pulse_us": 0,
+            "active_bin": 3,
+            "bins": list(self.bins),
+            "step_ms": 22,
+            "state": "ESP32 USB BAGLANTISI BEKLENIYOR",
+        }
+        self.logs: list[str] = []
+
+    def _load_bins(self) -> list[int]:
+        if SETTINGS_FILE.is_file():
+            try:
+                data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+                bins = data.get("bins")
+                if isinstance(bins, list) and len(bins) == 5:
+                    return [max(0, min(180, int(x))) for x in bins]
+            except Exception:
+                pass
+        return list(DEFAULT_BINS)
+
+    def _save_bins(self) -> None:
+        try:
+            SETTINGS_FILE.write_text(
+                json.dumps({"port": self.port_name, "pin": 25, "bins": self.bins}, indent=2),
+                encoding="utf-8",
+            )
+        except Exception:
+            pass
+
+    def add_log(self, msg: str) -> None:
+        ts = time.strftime("%H:%M:%S")
+        self.logs.append(f"[{ts}] {msg}")
+        if len(self.logs) > 60:
+            self.logs = self.logs[-60:]
+
+    def list_ports(self) -> list[dict]:
+        return [
+            {"device": p.device, "description": p.description}
+            for p in serial.tools.list_ports.comports()
+        ]
+
+    def disconnect(self) -> None:
+        if self.ser is not None:
+            try:
+                self.ser.close()
+            except Exception:
+                pass
+        self.ser = None
+        self.connected = False
+        self.fw_ready = False
+
+    def connect(self, port_name: str | None = None) -> dict:
+        with self.lock:
+            self.disconnect()
+            if port_name:
+                self.port_name = port_name
+            try:
+                self.ser = serial.Serial(self.port_name, 115200, timeout=1.0, write_timeout=2.0)
+                self.connected = True
+                self.last_error = ""
+                time.sleep(0.35)
+                self.ser.reset_input_buffer()
+                self.ser.write(b"STATUS\n")
+                self.ser.flush()
+                deadline = time.time() + 2.5
+                while time.time() < deadline:
+                    raw = self.ser.readline()
+                    if not raw:
+                        continue
+                    line = raw.decode("utf-8", errors="ignore").strip()
+                    if line.startswith("{") and line.endswith("}"):
+                        data = json.loads(line)
+                        if data.get("type") == "status":
+                            self.status.update(data)
+                            self.fw_ready = True
+                            break
+                if self.fw_ready:
+                    b = self.bins
+                    self.ser.write(f"SETBINS {b[0]} {b[1]} {b[2]} {b[3]} {b[4]}\n".encode("utf-8"))
+                    self.ser.flush()
+                    self.add_log(f"{self.port_name} bağlandı | Açılar: {self.bins}")
+                else:
+                    self.last_error = "ESP32 durum yanıtı vermedi."
+                    self.add_log(self.last_error)
+            except Exception as exc:
+                self.disconnect()
+                self.last_error = str(exc)
+                self.add_log(f"Bağlantı hatası: {exc}")
+            return self.get_state()
+
+    def send_command(self, cmd: str, wait_complete: bool = False) -> dict:
+        with self.lock:
+            if not self.connected or self.ser is None:
+                return {"ok": False, "error": "ESP32 bağlı değil."}
+            try:
+                self.add_log(f"Komut: {cmd}")
+                self.ser.reset_input_buffer()
+                self.ser.write((cmd.strip() + "\n").encode("utf-8"))
+                self.ser.flush()
+
+                timeout = 18.0 if wait_complete else 2.5
+                deadline = time.time() + timeout
+                got = False
+                while time.time() < deadline:
+                    raw = self.ser.readline()
+                    if not raw:
+                        if not wait_complete:
+                            break
+                        continue
+                    line = raw.decode("utf-8", errors="ignore").strip()
+                    if line.startswith("{") and line.endswith("}"):
+                        data = json.loads(line)
+                        if data.get("type") == "status":
+                            got = True
+                            self.status.update(data)
+                            if isinstance(data.get("bins"), list) and len(data["bins"]) == 5:
+                                self.bins = list(data["bins"])
+                            st = data.get("state", "")
+                            if not wait_complete:
+                                break
+                            if any(w in st for w in ("HIZALANDI", "TAMAMLANDI", "DURDURULDU", "KAYDEDILDI")):
+                                break
+                if cmd.strip().upper().startswith("SETBINS "):
+                    self._save_bins()
+                if not got:
+                    return {"ok": False, "error": "Karttan yanıt alınamadı.", "status": self.status}
+                return {"ok": True, "status": self.status}
+            except Exception as exc:
+                self.last_error = str(exc)
+                self.disconnect()
+                return {"ok": False, "error": str(exc)}
+
+    def get_state(self) -> dict:
+        return {
+            "connected": self.connected,
+            "fw_ready": self.fw_ready,
+            "port": self.port_name,
+            "ports": self.list_ports(),
+            "last_error": self.last_error,
+            "status": self.status,
+            "logs": self.logs[-15:],
+        }
+
+
+controller = KanalController()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        return
+
+    def _send_json(self, payload: dict, code: int = 200) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path in ("/", "/index.html"):
+            body = (BASE_DIR / "kanal.html").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        elif self.path == "/api/state":
+            self._send_json(controller.get_state())
+        else:
+            self._send_json({"error": "Not found"}, 404)
+
+    def do_POST(self):
+        length = int(self.headers.get("Content-Length", "0"))
+        payload = json.loads(self.rfile.read(length)) if length > 0 else {}
+        if self.path == "/api/connect":
+            self._send_json(controller.connect(payload.get("port")))
+        elif self.path == "/api/command":
+            res = controller.send_command(
+                str(payload.get("cmd", "STATUS")),
+                wait_complete=bool(payload.get("wait_complete", False)),
+            )
+            self._send_json(res, 200 if res.get("ok") else 400)
+        else:
+            self._send_json({"error": "Not found"}, 404)
+
+
+def main():
+    server = ThreadingHTTPServer(("127.0.0.1", 8898), Handler)
+    print("BTU Kanal Servosu Paneli: http://127.0.0.1:8898", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        controller.disconnect()
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
