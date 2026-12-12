@@ -1,3 +1,7 @@
+# 12 Aralık 2026 — Motor kontrolü kaldırıldı
+
+Kullanıcı isteğiyle küçük/büyük servo modülleri, panelleri, ayarları ve özel testleri kaldırıldı. Kontrol kartı pasif yazılımda. 8899 yalnız motorsuz kamera analizini ve geçmişi korur; motor işlemleri reddedilir. Kamera kartı ve MSSQL korunur. Eski motor kayıtları güncel işlev sayılmamalıdır. [Kapsam ve kalan silme onayı](docs/SERVO_KALDIRMA_2026_12_12.md).
+
 # BTU — Akıllı Geri Dönüşüm Kutusu
 
 Bu klasör projenin ana çalışma alanıdır. İlk hazırlık: 4 Ekim 2026.

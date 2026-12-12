@@ -1,10 +1,4 @@
-"""BTU Otomatik Tanıma, Kanal Yönlendirme ve Kapak Ayırma Analiz Sunucusu (Port 8899).
-
-Mevcut USB sahiplerine ikinci seri bağlantı açmaz:
-- Kamera ve v5 INT8 model: http://127.0.0.1:8890
-- SG90 döner kanal (GPIO25): http://127.0.0.1:8898
-- MG995 hazne kapağı (GPIO26): http://127.0.0.1:8897
-"""
+"""Camera analysis and retained history. Actuator control removed by user request."""
 from __future__ import annotations
 
 import argparse
@@ -235,20 +229,16 @@ class SortRunStore:
 
 
 class AutoSortOrchestrator:
-    """Coordinates Camera (8890) -> Chute SG90 (8898) -> Lid MG995 (8897)."""
+    """Preserves camera analysis and history without actuator access."""
 
     def __init__(
         self,
         store: SortRunStore,
         camera_url: str = "http://127.0.0.1:8890",
-        chute_url: str = "http://127.0.0.1:8898",
-        lid_url: str = "http://127.0.0.1:8897",
         http_client: HttpJsonClient | None = None,
     ):
         self.store = store
         self.camera_url = camera_url.rstrip("/")
-        self.chute_url = chute_url.rstrip("/")
-        self.lid_url = lid_url.rstrip("/")
         self.http = http_client or HttpJsonClient()
 
         self._lock = threading.Lock()
@@ -286,27 +276,7 @@ class AutoSortOrchestrator:
         except Exception as exc:
             cam_info = {"ok": False, "error": str(exc)}
 
-        servo_info = {"ok": False}
-        try:
-            s_chute = self.http.get_json(f"{self.chute_url}/api/state", timeout=1.2)
-            st = s_chute.get("status") or {}
-            servo_info = {
-                "ok": True,
-                "connected": bool(s_chute.get("connected")),
-                "fw_ready": bool(s_chute.get("fw_ready")),
-                "port": s_chute.get("port", "COM8"),
-                "chute_pin": st.get("pin", 25),
-                "lid_pin": st.get("lid_pin", 26),
-                "bins": st.get("bins") or [30, 60, 90, 120, 150],
-                "active_bin": st.get("active_bin", 3),
-                "chute_angle": st.get("angle", 90),
-                "lid_closed": st.get("lid_closed", 180),
-                "lid_open": st.get("lid_open", 135),
-                "lid_hold_ms": st.get("lid_hold_ms", 3000),
-                "state_text": st.get("state", ""),
-            }
-        except Exception as exc:
-            servo_info = {"ok": False, "error": str(exc)}
+        servo_info = {"ok": False, "removed": True, "error": "Motor kontrolü kaldırıldı"}
 
         with self._lock:
             self._cached_camera_health = cam_info
@@ -390,54 +360,12 @@ class AutoSortOrchestrator:
             return json.loads(json.dumps(self._sensor_states))
 
     def measure_sensors(self, mask: int) -> dict:
-        mask = int(mask) & 0x3F
-        if mask <= 0:
-            raise ValueError("En az bir sensör seçilmelidir.")
-        if self.is_running():
-            return {"ok": False, "busy": True, "error": "Servo işlemi sürerken sensör ölçümü bekletiliyor."}
-
-        # Tek sensörse MEASURE <idx>, birden fazlaysa MEASURESET <mask>
-        single_idx = None
-        for i in range(6):
-            if mask == (1 << i):
-                single_idx = i
-                break
-        cmd = f"MEASURE {single_idx}" if single_idx is not None else f"MEASURESET {mask}"
-
-        resp = self.http.post_json(
-            f"{self.chute_url}/api/command",
-            {"cmd": cmd, "wait_complete": False},
-            timeout=5.0,
-        )
-        if not resp.get("ok"):
-            self._ensure_servo_live()
-            resp = self.http.post_json(
-                f"{self.chute_url}/api/command",
-                {"cmd": cmd, "wait_complete": False},
-                timeout=5.0,
-            )
-        if not resp.get("ok"):
-            return {"ok": False, "error": resp.get("error", "Sensör ölçümü alınamadı.")}
-
-        st = resp.get("status") or {}
-        sensors = self._ingest_firmware_sensors(st.get("sensors") or {})
-        return {"ok": True, "sensors": sensors}
+        raise RuntimeError("Servo servisi kaldırıldı; bu uç kullanılamaz. Bağımsız sensör ekranı 8891 adresindedir.")
 
     def stop_all(self) -> dict:
         with self._lock:
             self._abort_requested = True
-            if self._running:
-                self.active_run["phase"] = "aborted"
-                self.active_run["message"] = "Acil durdurma gönderildi — motor sinyalleri kesiliyor."
-        try:
-            resp = self.http.post_json(
-                f"{self.lid_url}/api/command",
-                {"cmd": "STOP", "wait_complete": False},
-                timeout=3.0,
-            )
-            return {"ok": True, "servo_response": resp}
-        except Exception as exc:
-            return {"ok": False, "error": str(exc)}
+        return {"ok": True, "motion_available": False}
 
     def start_run(
         self,
@@ -447,6 +375,8 @@ class AutoSortOrchestrator:
         expected: str | None = None,
         run_sync: bool = False,
     ) -> dict:
+        if actuate:
+            raise RuntimeError("Servo kontrolü kullanıcı isteğiyle kaldırıldı; yalnız kamera analizi kullanılabilir.")
         if expected is not None and expected != "" and expected not in CATEGORY_TO_BIN:
             raise ValueError("Geçersiz beklenen malzeme etiketi.")
         expected_clean = expected if expected else None
@@ -506,69 +436,7 @@ class AutoSortOrchestrator:
             return self._abort_requested
 
     def _ensure_servo_live(self) -> list[int]:
-        """Verify live serial handle with passive STATUS; reconnect once if USB handle went stale."""
-        bins_angles = [30, 60, 90, 120, 150]
-        servo_state = self.http.get_json(f"{self.chute_url}/api/state", timeout=2.5)
-        port_name = servo_state.get("port") or "COM8"
-        ports = servo_state.get("ports") or []
-        if not any(str(p.get("device", "")).upper() == str(port_name).upper() for p in ports):
-            cp210x = [
-                p["device"]
-                for p in ports
-                if "CP210" in str(p.get("description", "")).upper()
-                or "SILICON LABS" in str(p.get("description", "")).upper()
-            ]
-            if len(cp210x) == 1:
-                port_name = cp210x[0]
-
-        live_ok = False
-        if servo_state.get("connected") and servo_state.get("fw_ready"):
-            probe = self.http.post_json(
-                f"{self.chute_url}/api/command",
-                {"cmd": "STATUS", "wait_complete": False},
-                timeout=3.5,
-            )
-            live_ok = bool(probe.get("ok"))
-
-        if not live_ok:
-            time.sleep(0.35)
-            self.http.post_json(
-                f"{self.chute_url}/api/connect",
-                {"port": port_name},
-                timeout=8.0,
-            )
-            servo_state = self.http.get_json(f"{self.chute_url}/api/state", timeout=2.5)
-            if not servo_state.get("connected") or not servo_state.get("fw_ready"):
-                raise RuntimeError(
-                    f"Servo kartı ({port_name} / BTU_SERVO_ROLES_V4) yeniden bağlanamadı. "
-                    "USB kablosunu kontrol edin."
-                )
-
-        st = (self.http.get_json(f"{self.chute_url}/api/state", timeout=2.5).get("status")) or {}
-        if st.get("pin") != 25:
-            self.http.post_json(
-                f"{self.chute_url}/api/command",
-                {"cmd": "PINS 25", "wait_complete": True},
-                timeout=4.0,
-            )
-            st["pin"] = 25
-        bins_angles = st.get("bins") or bins_angles
-        with self._lock:
-            self._cached_servo_state.update(
-                {
-                    "ok": True,
-                    "connected": True,
-                    "fw_ready": True,
-                    "port": port_name,
-                    "chute_pin": st.get("pin", 25),
-                    "lid_pin": st.get("lid_pin", 26),
-                    "bins": bins_angles,
-                    "lid_closed": st.get("lid_closed", 180),
-                    "lid_open": st.get("lid_open", 130),
-                    "lid_hold_ms": st.get("lid_hold_ms", 3000),
-                }
-            )
-        return bins_angles
+        raise RuntimeError("Servo servisi kaldırıldı; bu uç kullanılamaz. Bağımsız sensör ekranı 8891 adresindedir.")
 
     def _execute_run(
         self,
@@ -589,10 +457,6 @@ class AutoSortOrchestrator:
         }
         try:
             bins_angles = [30, 60, 90, 120, 150]
-            if actuate:
-                s0 = self.http.get_json(f"{self.chute_url}/api/state", timeout=2.5)
-                bins_angles = ((s0.get("status") or {}).get("bins")) or bins_angles
-
             # 1. Kamera çekimi + v5 model analizi
             t_cam0 = time.perf_counter()
             cam_payload: dict = {
@@ -671,100 +535,7 @@ class AutoSortOrchestrator:
                 self.store.save(record)
                 return
 
-            # 2. Kamera flaşı USB sıfırlaması yapmış olabileceğinden hareket öncesi pasif STATUS ile COM8'i doğrula/tazelenmiş tanıtıcı aç
-            bins_angles = self._ensure_servo_live()
-            target_angle = bins_angles[target_bin - 1] if len(bins_angles) >= target_bin else target_angle
-            record["target_angle"] = target_angle
-            self._update_active(target_angle=target_angle)
-
-            # 2b. SG90 Kanal Yönlendirme (Kutu 1..5)
-            self._update_active(
-                phase="rotating_chute",
-                message=(
-                    f"Adım 2/3: {target_label} (%{score * 100:.1f}) algılandı → "
-                    f"SG90 kanal Kutu {target_bin}'e ({target_angle}°) dönüyor..."
-                ),
-            )
-            t_chute0 = time.perf_counter()
-            chute_resp = self.http.post_json(
-                f"{self.chute_url}/api/command",
-                {"cmd": f"BIN {target_bin}", "wait_complete": True},
-                timeout=28.0,
-            )
-            chute_ms = round((time.perf_counter() - t_chute0) * 1000.0, 1)
-            record["chute_ms"] = chute_ms
-            self._update_active(chute_ms=chute_ms)
-
-            if not chute_resp.get("ok"):
-                raise RuntimeError(
-                    f"Kanal Kutu {target_bin}'e yönlendirilemedi (kapak güvenlik için açılmadı): "
-                    f"{chute_resp.get('error', 'Bilinmeyen hata')}"
-                )
-
-            with self._lock:
-                self._cached_servo_state["active_bin"] = target_bin
-                self._cached_servo_state["chute_angle"] = target_angle
-
-            if self._is_aborted():
-                record["status"] = "aborted"
-                record["error"] = "Kanal hareketi sırasında durduruldu; kapak açılmadı."
-                record["total_ms"] = round((time.perf_counter() - t_start) * 1000.0, 1)
-                self._update_active(
-                    phase="aborted",
-                    message="İşlem durduruldu — kapak açılmadı.",
-                    total_ms=record["total_ms"],
-                )
-                self.store.save(record)
-                return
-
-            # 3. MG995 Hazne Kapağı Aç -> Bekle -> Kapat -> 5 sn Tut (kanal hareketi bittikten sonra kısa sönümleme)
-            time.sleep(0.2)
-            self._update_active(
-                phase="cycling_lid",
-                message=(
-                    f"Adım 3/3: Kanal Kutu {target_bin}'e hizalandı → "
-                    f"MG995 kapak açılıyor, atık bırakılıyor ve kapatılıyor..."
-                ),
-            )
-            t_lid0 = time.perf_counter()
-            lid_resp = self.http.post_json(
-                f"{self.lid_url}/api/command",
-                {"cmd": "CYCLE", "wait_complete": True},
-                timeout=30.0,
-            )
-            lid_ms = round((time.perf_counter() - t_lid0) * 1000.0, 1)
-            record["lid_ms"] = lid_ms
-            self._update_active(lid_ms=lid_ms)
-
-            if not lid_resp.get("ok"):
-                raise RuntimeError(
-                    f"Kapak çevrimi tamamlanamadı: {lid_resp.get('error', 'Bilinmeyen hata')}"
-                )
-
-            if self._is_aborted():
-                record["status"] = "aborted"
-                record["error"] = "Kapak çevrimi sırasında durduruldu."
-                record["total_ms"] = round((time.perf_counter() - t_start) * 1000.0, 1)
-                self._update_active(
-                    phase="aborted",
-                    message="Kapak çevrimi sırasında durduruldu.",
-                    total_ms=record["total_ms"],
-                )
-                self.store.save(record)
-                return
-
-            total_ms = round((time.perf_counter() - t_start) * 1000.0, 1)
-            record["status"] = "completed"
-            record["total_ms"] = total_ms
-            self._update_active(
-                phase="completed",
-                message=(
-                    f"Tamamlandı: {target_label} (%{score * 100:.1f}) → "
-                    f"Kutu {target_bin} ({target_angle}°) içine başarıyla ayrıldı!"
-                ),
-                total_ms=total_ms,
-            )
-            self.store.save(record)
+            raise RuntimeError("Motor kontrolü kaldırıldı")
 
         except Exception as exc:
             total_ms = round((time.perf_counter() - t_start) * 1000.0, 1)
@@ -784,50 +555,10 @@ class AutoSortOrchestrator:
                 self._running = False
 
     def reconnect_servo(self, port: str = "COM8") -> dict:
-        resp = self.http.post_json(
-            f"{self.chute_url}/api/connect",
-            {"port": port},
-            timeout=6.0,
-        )
-        state = self.http.get_json(f"{self.chute_url}/api/state", timeout=2.5)
-        st = state.get("status") or {}
-        if state.get("connected") and state.get("fw_ready") and st.get("pin") != 25:
-            self.http.post_json(
-                f"{self.chute_url}/api/command",
-                {"cmd": "PINS 25", "wait_complete": True},
-                timeout=4.0,
-            )
-        self.refresh_health(force=True)
-        return {"ok": bool(state.get("connected") and state.get("fw_ready")), "connect": resp}
+        raise RuntimeError("Servo servisi kaldırıldı; bu uç kullanılamaz. Bağımsız sensör ekranı 8891 adresindedir.")
 
     def manual_bin_move(self, bin_num: int, cycle_lid: bool = False) -> dict:
-        if bin_num not in (1, 2, 3, 4, 5):
-            raise ValueError("Kutu numarası 1..5 arasında olmalıdır.")
-        with self._lock:
-            if self._running:
-                raise RuntimeError("Otomatik işlem çalışırken manuel komut gönderilemez.")
-            self._running = True
-            self._abort_requested = False
-        try:
-            r_chute = self.http.post_json(
-                f"{self.chute_url}/api/command",
-                {"cmd": f"BIN {bin_num}", "wait_complete": True},
-                timeout=28.0,
-            )
-            if not r_chute.get("ok"):
-                return {"ok": False, "error": r_chute.get("error", "Kanal hatası")}
-            if cycle_lid and not self._is_aborted():
-                r_lid = self.http.post_json(
-                    f"{self.lid_url}/api/command",
-                    {"cmd": "CYCLE", "wait_complete": True},
-                    timeout=30.0,
-                )
-                if not r_lid.get("ok"):
-                    return {"ok": False, "error": r_lid.get("error", "Kapak hatası")}
-            return {"ok": True, "bin": bin_num, "cycled_lid": bool(cycle_lid)}
-        finally:
-            with self._lock:
-                self._running = False
+        raise RuntimeError("Servo servisi kaldırıldı; bu uç kullanılamaz. Bağımsız sensör ekranı 8891 adresindedir.")
 
 
 class AutoSortHttpServer(ThreadingHTTPServer):
@@ -978,8 +709,6 @@ def main() -> None:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8899)
     parser.add_argument("--camera-url", default="http://127.0.0.1:8890")
-    parser.add_argument("--chute-url", default="http://127.0.0.1:8898")
-    parser.add_argument("--lid-url", default="http://127.0.0.1:8897")
     parser.add_argument("--store", type=Path, default=DEFAULT_STORE)
     args = parser.parse_args()
 
@@ -987,8 +716,6 @@ def main() -> None:
     orchestrator = AutoSortOrchestrator(
         store=store,
         camera_url=args.camera_url,
-        chute_url=args.chute_url,
-        lid_url=args.lid_url,
     )
     orchestrator.refresh_health(force=True)
     server = AutoSortHttpServer((args.host, args.port), orchestrator)

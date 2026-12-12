@@ -1,3 +1,7 @@
+# 12 Aralık notu
+
+Kontrol kartının servo modülü kaldırıldı; `controller_wifi_connectivity` ortamı artık yok. Kart pasif yazılımda; bu kartın Wi-Fi servisi kapalı. Kamera Wi-Fi kaynağı korunur. Aşağıdaki iki kart testi tarihsel kayıttır.
+
 # Wi-Fi geçişi — pasif hazırlık
 
 İlk pasif hazırlıktan sonra kullanıcının açık isteğiyle aşağıdaki bağlantı testi sürümleri eklendi. Yerel sunum/servo servisleri hazırlık JSON dosyasını otomatik okumaz; Wi-Fi firmware için özel başlık ayrıca üretilir. Tam akışın Wi-Fi taşıma adaptörü henüz uygulanmadı. `enabled=false` bir plan alanıdır, mevcut motor servisleri için güvenlik kilidi değildir.
