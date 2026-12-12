@@ -92,10 +92,18 @@ class KanalController:
             if port_name:
                 self.port_name = port_name
             try:
-                self.ser = serial.Serial(self.port_name, 115200, timeout=1.0, write_timeout=2.0)
+                ser = serial.Serial()
+                ser.port = self.port_name
+                ser.baudrate = 115200
+                ser.timeout = 1.0
+                ser.write_timeout = 2.0
+                ser.dtr = False
+                ser.rts = False
+                ser.open()
+                self.ser = ser
                 self.connected = True
                 self.last_error = ""
-                time.sleep(0.35)
+                time.sleep(0.5)
                 self.ser.reset_input_buffer()
                 self.ser.write(b"STATUS\n")
                 self.ser.flush()

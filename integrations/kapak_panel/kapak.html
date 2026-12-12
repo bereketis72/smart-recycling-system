@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kapak Servosu — Kontrol Paneli</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --card: #111827;
+    --card-in: #090e1a;
+    --border: #243247;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --blue: #3b82f6;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    padding: 16px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  .badge {
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #1e293b;
+  }
+  .badge.ok { border-color: rgba(16,185,129,0.5); color: #6ee7b7; background: rgba(16,185,129,0.14); }
+  .badge.err { border-color: rgba(239,68,68,0.5); color: #fca5a5; background: rgba(239,68,68,0.14); }
+  select, input[type="number"] {
+    background: var(--card-in);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+  .btn-conn {
+    background: #1e293b;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-cycle {
+    width: 100%;
+    border: none;
+    border-radius: 10px;
+    padding: 15px;
+    font-size: 1rem;
+    font-weight: 800;
+    color: #fff;
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    cursor: pointer;
+    margin-bottom: 10px;
+  }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .btn-open {
+    border: none; border-radius: 10px; padding: 12px; font-size: 0.9rem; font-weight: 800; color: #fff; background: #3b82f6; cursor: pointer;
+  }
+  .btn-close {
+    border: none; border-radius: 10px; padding: 12px; font-size: 0.9rem; font-weight: 800; color: #fff; background: #f59e0b; cursor: pointer;
+  }
+  .btn-stop {
+    width: 100%; border: none; border-radius: 10px; padding: 13px; font-size: 0.94rem; font-weight: 800; color: #fff; background: #ef4444; cursor: pointer;
+  }
+  .form-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+  .field { background: var(--card-in); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+  .field label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; }
+  .field input[type="number"] { width: 100%; }
+  .btn-save {
+    width: 100%; border: none; border-radius: 10px; padding: 12px; font-size: 0.92rem; font-weight: 800; color: #fff; background: #334155; cursor: pointer;
+  }
+  .btn-save:hover { background: #475569; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card top-bar">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span id="connBadge" class="badge err">Bağlı Değil</span>
+      <span id="stateText" style="font-size:0.82rem;color:var(--muted);">—</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <select id="portSelect"></select>
+      <button class="btn-conn" onclick="connectPort()">Bağlan / Yenile</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:12px;">🎯 Kapak Servosu (GPIO26) — Kontrol</h2>
+    <button class="btn-cycle" onclick="sendCmd('LIDCYCLE', true)">🚀 KAPAĞI AÇ → BEKLE → KAPAT (Tam Test)</button>
+    <div class="btn-row">
+      <button class="btn-open" onclick="sendCmd('LIDOPEN', false)">🔓 Sadece Kapağı AÇ</button>
+      <button class="btn-close" onclick="sendCmd('LIDCLOSE', true)">🔒 Sadece Kapağı KAPAT</button>
+    </div>
+    <button class="btn-stop" onclick="sendCmd('STOP', false)">🛑 ACİL DURDUR (PWM Sinyalini Kes)</button>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:1rem;font-weight:800;margin-bottom:12px;">⚙️ Kapak Açı ve Hız Ayarları</h2>
+    <div class="form-grid">
+      <div class="field"><label>Kapalı Açı (°)</label><input type="number" id="closedAng" min="0" max="180" value="180"></div>
+      <div class="field"><label>Açık Açı (°)</label><input type="number" id="openAng" min="0" max="180" value="135"></div>
+      <div class="field"><label>Açık Kalma Süresi (ms)</label><input type="number" id="holdMs" min="500" max="15000" step="250" value="3000"></div>
+      <div class="field"><label>Adım Gecikmesi (ms/derece)</label><input type="number" id="stepMs" min="4" max="100" value="50"></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;color:var(--muted);margin-bottom:12px;cursor:pointer;">
+      <input type="checkbox" id="holdClose"> Kapandıktan sonra süresiz tut (işaretli değilse 5 sn sonra PWM kesilir)
+    </label>
+    <button class="btn-save" onclick="saveCfg()">💾 Ayarları Kaydet</button>
+  </div>
+</div>
+
+<script>
+let initialized = false;
+
+async function refreshState() {
+  try {
+    const res = await fetch('/api/state', { cache: 'no-store' });
+    const data = await res.json();
+    const sel = document.getElementById('portSelect');
+    const ports = data.ports || [];
+    if (sel.options.length !== ports.length) {
+      sel.innerHTML = ports.map(p => `<option value="${p.device}" ${p.device === data.port ? 'selected' : ''}>${p.device}</option>`).join('');
+    }
+    const badge = document.getElementById('connBadge');
+    if (data.connected && data.fw_ready) {
+      badge.className = 'badge ok';
+      badge.textContent = `${data.port} Bağlı (GPIO26)`;
+    } else {
+      badge.className = 'badge err';
+      badge.textContent = data.connected ? `${data.port} Yanıtsız` : 'Bağlı Değil';
+    }
+    const st = data.status || {};
+    document.getElementById('stateText').textContent = st.state || '';
+    if (!initialized && data.cfg) {
+      initialized = true;
+      document.getElementById('closedAng').value = data.cfg.closed_angle ?? 180;
+      document.getElementById('openAng').value = data.cfg.open_angle ?? 135;
+      document.getElementById('holdMs').value = data.cfg.hold_ms ?? 3000;
+      document.getElementById('stepMs').value = data.cfg.step_ms ?? 50;
+      document.getElementById('holdClose').checked = Boolean(data.cfg.hold_close);
+    }
+  } catch (e) {}
+}
+
+async function connectPort() {
+  const port = document.getElementById('portSelect').value || 'COM8';
+  await fetch('/api/connect', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ port })
+  });
+  refreshState();
+}
+
+async function sendCmd(cmd, waitComplete) {
+  await fetch('/api/command', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cmd, wait_complete: waitComplete })
+  });
+  refreshState();
+}
+
+function saveCfg() {
+  const c = parseInt(document.getElementById('closedAng').value, 10) || 180;
+  const o = parseInt(document.getElementById('openAng').value, 10) || 135;
+  const h = parseInt(document.getElementById('holdMs').value, 10) || 3000;
+  const s = parseInt(document.getElementById('stepMs').value, 10) || 50;
+  const hc = document.getElementById('holdClose').checked ? 1 : 0;
+  sendCmd(`LIDCONFIG ${c} ${o} ${h} ${s} ${hc}`, false);
+}
+
+refreshState();
+setInterval(refreshState, 1500);
+</script>
+</body>
+</html>
