@@ -1,0 +1,11 @@
+{
+  "port": "COM8",
+  "pin": 26,
+  "closed_angle": 60,
+  "open_angle": 130,
+  "closed_angle_2": 60,
+  "open_angle_2": 130,
+  "hold_ms": 3000,
+  "step_ms": 10,
+  "hold_close": true
+}
