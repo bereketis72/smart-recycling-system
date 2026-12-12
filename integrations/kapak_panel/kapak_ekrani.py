@@ -23,6 +23,8 @@ DEFAULT_CFG = {
     "pin": 26,
     "closed_angle": 180,
     "open_angle": 135,
+    "closed_angle_2": 180,
+    "open_angle_2": 135,
     "hold_ms": 3000,
     "step_ms": 50,
     "hold_close": False,
@@ -135,6 +137,11 @@ class KapakController:
                         f"LIDCONFIG {c['closed_angle']} {c['open_angle']} {c['hold_ms']} {c['step_ms']} {hc}\n".encode("utf-8")
                     )
                     self.ser.flush()
+                    time.sleep(0.05)
+                    self.ser.write(
+                        f"LID2CONFIG {c.get('closed_angle_2', 180)} {c.get('open_angle_2', 135)}\n".encode("utf-8")
+                    )
+                    self.ser.flush()
                     self.add_log(f"{self.port_name} bağlandı | Kapak: {c['closed_angle']}°→{c['open_angle']}°")
                 else:
                     self.last_error = "ESP32 durum yanıtı vermedi."
@@ -183,6 +190,12 @@ class KapakController:
                         self.cfg["hold_ms"] = int(parts[3])
                         self.cfg["step_ms"] = int(parts[4])
                         self.cfg["hold_close"] = bool(int(parts[5]))
+                        self._save_cfg()
+                elif cmd.strip().upper().startswith("LID2CONFIG "):
+                    parts = cmd.strip().split()
+                    if len(parts) == 3:
+                        self.cfg["closed_angle_2"] = int(parts[1])
+                        self.cfg["open_angle_2"] = int(parts[2])
                         self._save_cfg()
                 if not got:
                     return {"ok": False, "error": "Karttan yanıt alınamadı.", "status": self.status}

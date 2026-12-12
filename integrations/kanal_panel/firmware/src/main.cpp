@@ -22,8 +22,11 @@ bool holdPosition = false;
 
 int lidClosedAngle = 180;
 int lidOpenAngle = 135;
+int lid2ClosedAngle = 180;
+int lid2OpenAngle = 135;
 int lidHoldMs = 3000;
 int lidAngle = 180;
+int lid2Angle = 180;
 int lidStepMs = 50;
 bool lidHoldClose = false;
 int lidPulseUs = 0;
@@ -46,17 +49,17 @@ void writeChuteAngle(int angle) {
   ledcWrite(CHUTE_CHANNEL, duty);
 }
 
-void writeLidAngle(int angle, int mask = 3) {
-  lidAngle = constrain(angle, 0, 180);
+void writeLidAngles(int a1, int a2, int mask = 3) {
+  lidAngle = constrain(a1, 0, 180);
+  lid2Angle = constrain(a2, 0, 180);
   lidPulseUs = angleToUs(lidAngle);
   if (!lidArmed) {
     ledcAttachPin(lidPin, LID_CHANNEL);
     ledcAttachPin(lid2Pin, LID2_CHANNEL);
     lidArmed = true;
   }
-  uint32_t duty = (uint32_t)((lidPulseUs * 65535UL) / 20000UL);
-  if (mask & 1) ledcWrite(LID_CHANNEL, duty);
-  if (mask & 2) ledcWrite(LID2_CHANNEL, duty);
+  if (mask & 1) ledcWrite(LID_CHANNEL, (uint32_t)((angleToUs(lidAngle) * 65535UL) / 20000UL));
+  if (mask & 2) ledcWrite(LID2_CHANNEL, (uint32_t)((angleToUs(lid2Angle) * 65535UL) / 20000UL));
 }
 
 void stopChute() {
@@ -139,13 +142,21 @@ bool moveChuteSmooth(int targetAngle) {
   return true;
 }
 
-bool moveLidSmooth(int fromAngle, int toAngle, int dMs, int mask = 3) {
-  fromAngle = constrain(fromAngle, 0, 180);
-  toAngle = constrain(toAngle, 0, 180);
-  int dir = (toAngle >= fromAngle) ? 1 : -1;
-  for (int a = fromAngle; dir > 0 ? (a <= toAngle) : (a >= toAngle); a += dir) {
+bool moveLidDualSmooth(int from1, int to1, int from2, int to2, int dMs, int mask = 3) {
+  from1 = constrain(from1, 0, 180); to1 = constrain(to1, 0, 180);
+  from2 = constrain(from2, 0, 180); to2 = constrain(to2, 0, 180);
+  int steps1 = (mask & 1) ? abs(to1 - from1) : 0;
+  int steps2 = (mask & 2) ? abs(to2 - from2) : 0;
+  int total = max(steps1, steps2);
+  if (total == 0) {
+    writeLidAngles(to1, to2, mask);
+    return true;
+  }
+  for (int i = 1; i <= total; i++) {
     if (checkAbort()) return false;
-    writeLidAngle(a, mask);
+    int a1 = from1 + ((to1 - from1) * i) / total;
+    int a2 = from2 + ((to2 - from2) * i) / total;
+    writeLidAngles(a1, a2, mask);
     delay(constrain(dMs, 4, 100));
   }
   return true;
@@ -226,16 +237,19 @@ void handleCommand(String line) {
     }
     stateText = "KAPAK AYARLARI KAYDEDILDI";
     sendStatus();
+  } else if (line.startsWith("LID2CONFIG ")) {
+    int c2, o2;
+    if (sscanf(line.c_str(), "LID2CONFIG %d %d", &c2, &o2) == 2) {
+      lid2ClosedAngle = constrain(c2, 0, 180);
+      lid2OpenAngle = constrain(o2, 0, 180);
+    }
+    stateText = "P27 KAPAK AYARLARI KAYDEDILDI";
+    sendStatus();
   } else if (line.equalsIgnoreCase("LIDCYCLE") || line.equalsIgnoreCase("LID1CYCLE") || line.equalsIgnoreCase("LID2CYCLE")) {
     int mask = line.equalsIgnoreCase("LID1CYCLE") ? 1 : (line.equalsIgnoreCase("LID2CYCLE") ? 2 : 3);
-    if (lidClosedAngle == lidOpenAngle) {
-      stateText = "ONCE KAPAK HEDEFLERINI AYARLAYIN";
-      sendStatus();
-      return;
-    }
     stateText = "KAPAK ACILIYOR...";
     sendStatus();
-    if (!moveLidSmooth(lidAngle, lidOpenAngle, lidStepMs, mask)) return;
+    if (!moveLidDualSmooth(lidAngle, lidOpenAngle, lid2Angle, lid2OpenAngle, lidStepMs, mask)) return;
     stateText = "BEKLENIYOR...";
     sendStatus();
     uint32_t w0 = millis();
@@ -245,13 +259,14 @@ void handleCommand(String line) {
     }
     stateText = "KAPAK KAPATILIYOR...";
     sendStatus();
-    if (!moveLidSmooth(lidAngle, lidClosedAngle, lidStepMs, mask)) return;
+    if (!moveLidDualSmooth(lidAngle, lidClosedAngle, lid2Angle, lid2ClosedAngle, lidStepMs, mask)) return;
     if (!finishLidClose()) return;
     stateText = "KAPAK CEVRIMI TAMAMLANDI";
     sendStatus();
   } else if (line.equalsIgnoreCase("LIDOPEN") || line.equalsIgnoreCase("LIDCLOSE")) {
-    int target = line.equalsIgnoreCase("LIDOPEN") ? lidOpenAngle : lidClosedAngle;
-    if (!moveLidSmooth(lidAngle, target, lidStepMs)) return;
+    int t1 = line.equalsIgnoreCase("LIDOPEN") ? lidOpenAngle : lidClosedAngle;
+    int t2 = line.equalsIgnoreCase("LIDOPEN") ? lid2OpenAngle : lid2ClosedAngle;
+    if (!moveLidDualSmooth(lidAngle, t1, lid2Angle, t2, lidStepMs, 3)) return;
     if (line.equalsIgnoreCase("LIDCLOSE") && !finishLidClose()) return;
     stateText = "KAPAK HEDEFI GONDERILDI";
     sendStatus();
