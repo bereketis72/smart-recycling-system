@@ -8,6 +8,8 @@ from pathlib import Path
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BASE_DIR.parents[1]
@@ -190,6 +192,24 @@ class KanalController:
 controller = KanalController()
 
 
+def _proxy_8897(method, path, payload=None):
+    url = f"http://127.0.0.1:8897{path}"
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req = urllib.request.Request(url, data=data, method=method)
+    if data is not None:
+        req.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            return resp.status, json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        try:
+            return exc.code, json.loads(exc.read().decode("utf-8"))
+        except Exception:
+            return None, None
+    except Exception:
+        return None, None
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         return
@@ -213,7 +233,13 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
         elif self.path == "/api/state":
-            self._send_json(controller.get_state())
+            st = controller.get_state()
+            if not st.get("connected"):
+                code, pst = _proxy_8897("GET", "/api/state")
+                if code == 200 and isinstance(pst, dict) and pst.get("connected"):
+                    self._send_json(pst)
+                    return
+            self._send_json(st)
         else:
             self._send_json({"error": "Not found"}, 404)
 
@@ -221,8 +247,19 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         payload = json.loads(self.rfile.read(length)) if length > 0 else {}
         if self.path == "/api/connect":
-            self._send_json(controller.connect(payload.get("port")))
+            res = controller.connect(payload.get("port"))
+            if not res.get("connected"):
+                code, pres = _proxy_8897("POST", "/api/connect", payload)
+                if code == 200 and isinstance(pres, dict):
+                    self._send_json(pres)
+                    return
+            self._send_json(res)
         elif self.path == "/api/command":
+            if not controller.get_state().get("connected"):
+                code, pres = _proxy_8897("POST", "/api/command", payload)
+                if code is not None and isinstance(pres, dict):
+                    self._send_json(pres, code)
+                    return
             res = controller.send_command(
                 str(payload.get("cmd", "STATUS")),
                 wait_complete=bool(payload.get("wait_complete", False)),
