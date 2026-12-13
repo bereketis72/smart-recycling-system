@@ -375,8 +375,6 @@ class AutoSortOrchestrator:
         expected: str | None = None,
         run_sync: bool = False,
     ) -> dict:
-        if actuate:
-            raise RuntimeError("Servo kontrolü kullanıcı isteğiyle kaldırıldı; yalnız kamera analizi kullanılabilir.")
         if expected is not None and expected != "" and expected not in CATEGORY_TO_BIN:
             raise ValueError("Geçersiz beklenen malzeme etiketi.")
         expected_clean = expected if expected else None
@@ -535,7 +533,24 @@ class AutoSortOrchestrator:
                 self.store.save(record)
                 return
 
-            raise RuntimeError("Motor kontrolü kaldırıldı")
+            self._update_active(phase="chute", message=f"Kanal Kutu {bin_num} konumuna gidiyor...")
+            _post_json("http://127.0.0.1:8898/api/command", {"cmd": f"BIN {bin_num}", "wait_complete": True}, timeout=12.0)
+            if self._is_aborted():
+                raise RuntimeError("İşlem kullanıcı tarafından durduruldu.")
+
+            self._update_active(phase="lid", message="Kapak açılıyor, 3 sn bekleniyor ve kapanıyor...")
+            _post_json("http://127.0.0.1:8897/api/command", {"cmd": "LID1CYCLE", "wait_complete": True}, timeout=20.0)
+
+            total_ms = round((time.perf_counter() - t_start) * 1000.0, 1)
+            record["status"] = "completed"
+            record["total_ms"] = total_ms
+            self._update_active(
+                phase="done",
+                message=f"Tamamlandı: Kutu {bin_num} ({record.get('label', '')}) — {total_ms} ms",
+                total_ms=total_ms,
+            )
+            self.store.save(record)
+            return
 
         except Exception as exc:
             total_ms = round((time.perf_counter() - t_start) * 1000.0, 1)
@@ -555,10 +570,13 @@ class AutoSortOrchestrator:
                 self._running = False
 
     def reconnect_servo(self, port: str = "COM8") -> dict:
-        raise RuntimeError("Servo servisi kaldırıldı; bu uç kullanılamaz. Bağımsız sensör ekranı 8891 adresindedir.")
+        return _post_json("http://127.0.0.1:8897/api/connect", {"port": port}, timeout=8.0)
 
     def manual_bin_move(self, bin_num: int, cycle_lid: bool = False) -> dict:
-        raise RuntimeError("Servo servisi kaldırıldı; bu uç kullanılamaz. Bağımsız sensör ekranı 8891 adresindedir.")
+        res = _post_json("http://127.0.0.1:8898/api/command", {"cmd": f"BIN {int(bin_num)}", "wait_complete": True}, timeout=12.0)
+        if cycle_lid:
+            _post_json("http://127.0.0.1:8897/api/command", {"cmd": "LID1CYCLE", "wait_complete": True}, timeout=20.0)
+        return res
 
 
 class AutoSortHttpServer(ThreadingHTTPServer):
