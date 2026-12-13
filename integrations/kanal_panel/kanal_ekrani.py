@@ -255,11 +255,10 @@ class Handler(BaseHTTPRequestHandler):
                     return
             self._send_json(res)
         elif self.path == "/api/command":
-            if not controller.get_state().get("connected"):
-                code, pres = _proxy_8897("POST", "/api/command", payload)
-                if code is not None and isinstance(pres, dict):
-                    self._send_json(pres, code)
-                    return
+            code, pres = _proxy_8897("POST", "/api/command", payload)
+            if code is not None and isinstance(pres, dict):
+                self._send_json(pres, code)
+                return
             res = controller.send_command(
                 str(payload.get("cmd", "STATUS")),
                 wait_complete=bool(payload.get("wait_complete", False)),
