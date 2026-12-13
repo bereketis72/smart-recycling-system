@@ -224,6 +224,13 @@ void handleCommand(String line) {
       stateText = "5 KUTU ACILARI KAYDEDILDI";
     }
     sendStatus();
+  } else if (line.startsWith("SETSTEP ")) {
+    int ms;
+    if (sscanf(line.c_str(), "SETSTEP %d", &ms) == 1) {
+      stepDelayMs = constrain(ms, 1, 100);
+      stateText = String("HIZ AYARLANDI (") + String(stepDelayMs) + " ms)";
+    }
+    sendStatus();
   } else if (line.equalsIgnoreCase("SWEEP")) {
     runSweepTest();
   } else if (line.startsWith("LIDCONFIG ")) {
