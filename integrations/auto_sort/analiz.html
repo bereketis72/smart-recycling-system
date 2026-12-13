@@ -350,7 +350,7 @@
         <span id="lidProfileText" style="font-size:0.76rem;color:var(--muted);">Kapak: 180°→135°</span>
       </div>
 
-      <button id="btnAutoSort" class="btn-primary" onclick="startAutoSort(true)">
+      <button id="btnAutoSort" class="btn-primary" onclick="triggerRun(true)">
         🚀 ÇEK, TANI VE OTOMATİK AYIR
       </button>
 
@@ -628,7 +628,7 @@ function renderBins(binsInfo, perBinCounts, highlightBin, running, sensorsMap) {
         ${sensHtml}
         <div class="bin-footer">
           <button class="mini-btn" ${running ? 'disabled' : ''} onclick="measureSingle(${b.bin})">📏 Ölç</button>
-          <button class="mini-btn" ${running ? 'disabled' : ''} onclick="moveBin(${b})">Kanalla Git</button>
+          <button class="mini-btn" ${running ? 'disabled' : ''} onclick="manualBin(${b.bin})">Kanalla Git</button>
         </div>
       </div>
     `;
@@ -699,15 +699,15 @@ async function refreshState() {
     const servoBadge = document.getElementById('servoBadge');
     if (srv.ok && srv.connected && srv.fw_ready) {
       servoBadge.className = 'badge ok';
-      servoBadge.innerHTML = `<span class="dot"></span>Servolar Hazır (${srv.port || 'COM8'} · P${srv.chute_pin}/P${srv.lid_pin})`;
+      servoBadge.innerHTML = `<span class="dot"></span>Servolar Hazır (${srv.port || 'COM8'} · P${srv.chute_pin || 25}/P${srv.lid_pin || 26})`;
       document.getElementById('lidProfileText').textContent =
-        `Kapak: ${srv.lid_closed}° → ${srv.lid_open}° (${((srv.lid_hold_ms || 3000)/1000).toFixed(1)} sn)`;
+        `Kapak: ${srv.lid_closed ?? 60}° → ${srv.lid_open ?? 130}° (${((srv.lid_hold_ms || 3000)/1000).toFixed(1)} sn)`;
       document.getElementById('activeChuteText').textContent =
         `Son Kanal Konumu: Kutu ${srv.active_bin || '—'} (${srv.chute_angle ?? '—'}°)`;
     } else {
       servoBadge.className = 'badge err';
-      servoBadge.innerHTML = `<span class="dot"></span>Kanal (8898) + Kapak (8897) Hazır`;
-      servoBadge.className = 'badge ok';
+      servoBadge.innerHTML = `<span class="dot"></span>Servolar Bağlı Değil (COM8 Bağla'ya basın)`;
+      document.getElementById('lidProfileText').textContent = `Kapak: 60° → 130° (3.0 sn)`;
     }
 
     // Banner & Pipeline

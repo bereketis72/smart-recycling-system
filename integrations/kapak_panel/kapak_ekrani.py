@@ -21,13 +21,15 @@ SETTINGS_FILE = BASE_DIR / "kapak_ayarlari.json"
 DEFAULT_CFG = {
     "port": "COM8",
     "pin": 26,
-    "closed_angle": 180,
-    "open_angle": 135,
-    "closed_angle_2": 180,
-    "open_angle_2": 135,
+    "closed_angle": 60,
+    "open_angle": 130,
+    "closed_angle_2": 60,
+    "open_angle_2": 130,
     "hold_ms": 3000,
-    "step_ms": 50,
-    "hold_close": False,
+    "step_ms": 10,
+    "hold_close": True,
+    "bins": [30, 60, 90, 120, 150],
+    "chute_step_ms": 5,
 }
 
 
@@ -45,6 +47,8 @@ class KapakController:
             "pin": 26,
             "angle": 90,
             "pulse_us": 0,
+            "active_bin": 3,
+            "bins": list(self.cfg.get("bins", [30, 60, 90, 120, 150])),
             "closed_angle": self.cfg["closed_angle"],
             "open_angle": self.cfg["open_angle"],
             "hold_ms": self.cfg["hold_ms"],
@@ -114,14 +118,16 @@ class KapakController:
                 self.ser = ser
                 self.connected = True
                 self.last_error = ""
-                time.sleep(0.5)
+                time.sleep(0.9)
                 self.ser.reset_input_buffer()
                 self.ser.write(b"STATUS\n")
                 self.ser.flush()
-                deadline = time.time() + 2.5
+                deadline = time.time() + 3.2
                 while time.time() < deadline:
                     raw = self.ser.readline()
                     if not raw:
+                        self.ser.write(b"STATUS\n")
+                        self.ser.flush()
                         continue
                     line = raw.decode("utf-8", errors="ignore").strip()
                     if line.startswith("{") and line.endswith("}"):
@@ -143,12 +149,30 @@ class KapakController:
                     )
                     self.ser.flush()
                     time.sleep(0.05)
-                    self.ser.write(b"SETBINS 30 60 90 120 150\n")
+                    bins = c.get("bins") or [30, 60, 90, 120, 150]
+                    if len(bins) != 5:
+                        bins = [30, 60, 90, 120, 150]
+                    c_step = int(c.get("chute_step_ms", 5))
+                    self.ser.write(f"SETBINS {bins[0]} {bins[1]} {bins[2]} {bins[3]} {bins[4]}\n".encode("utf-8"))
                     self.ser.flush()
                     time.sleep(0.05)
-                    self.ser.write(b"SETSTEP 5\n")
+                    self.ser.write(f"SETSTEP {c_step}\n".encode("utf-8"))
                     self.ser.flush()
-                    self.add_log(f"{self.port_name} bağlandı | Kapak: {c['closed_angle']}°→{c['open_angle']}°")
+                    t_drain = time.time() + 0.6
+                    while time.time() < t_drain:
+                        raw2 = self.ser.readline()
+                        if not raw2:
+                            break
+                        line2 = raw2.decode("utf-8", errors="ignore").strip()
+                        if line2.startswith("{") and line2.endswith("}"):
+                            try:
+                                d2 = json.loads(line2)
+                                if d2.get("type") == "status":
+                                    self.status.update(d2)
+                            except Exception:
+                                pass
+                    self.status["bins"] = list(bins)
+                    self.add_log(f"{self.port_name} bağlandı | Kapak: {c['closed_angle']}°→{c['open_angle']}° | Kanal: {bins}")
                 else:
                     self.last_error = "ESP32 durum yanıtı vermedi."
                     self.add_log(self.last_error)
@@ -184,13 +208,26 @@ class KapakController:
                         data = json.loads(line)
                         if data.get("type") == "status":
                             got = True
+                            self.fw_ready = True
                             self.status.update(data)
                             st = data.get("state", "")
                             if not wait_complete:
                                 break
-                            if any(w in st for w in ("TAMAMLANDI", "DURDURULDU", "KAYDEDILDI", "GONDERILDI")):
+                            if any(
+                                w in st
+                                for w in (
+                                    "TAMAMLANDI",
+                                    "DURDURULDU",
+                                    "KAYDEDILDI",
+                                    "GONDERILDI",
+                                    "HIZALANDI",
+                                    "AYARLANDI",
+                                    "HAZIR",
+                                )
+                            ):
                                 break
-                if cmd.strip().upper().startswith("LIDCONFIG "):
+                up_cmd = cmd.strip().upper()
+                if up_cmd.startswith("LIDCONFIG "):
                     parts = cmd.strip().split()
                     if len(parts) == 6:
                         self.cfg["closed_angle"] = int(parts[1])
@@ -198,6 +235,18 @@ class KapakController:
                         self.cfg["hold_ms"] = int(parts[3])
                         self.cfg["step_ms"] = int(parts[4])
                         self.cfg["hold_close"] = bool(int(parts[5]))
+                        self._save_cfg()
+                elif up_cmd.startswith("SETBINS "):
+                    parts = cmd.strip().split()
+                    if len(parts) == 6:
+                        new_bins = [max(0, min(180, int(x))) for x in parts[1:6]]
+                        self.cfg["bins"] = new_bins
+                        self.status["bins"] = list(new_bins)
+                        self._save_cfg()
+                elif up_cmd.startswith("SETSTEP "):
+                    parts = cmd.strip().split()
+                    if len(parts) == 2:
+                        self.cfg["chute_step_ms"] = max(1, min(100, int(parts[1])))
                         self._save_cfg()
                 elif cmd.strip().upper().startswith("LID2CONFIG "):
                     parts = cmd.strip().split()
@@ -271,7 +320,21 @@ class Handler(BaseHTTPRequestHandler):
             elif upper == "CLOSE":
                 raw_cmd = "LIDCLOSE"
             elif upper.startswith("CONFIG "):
-                raw_cmd = "LIDCONFIG " + raw_cmd[7:]
+                parts = raw_cmd.split()
+                if len(parts) == 5:
+                    # Legacy kanal.html speed config: CONFIG <stepMs> <holdPos> 500 2400
+                    raw_cmd = f"SETSTEP {parts[1]}"
+                else:
+                    raw_cmd = "LIDCONFIG " + raw_cmd[7:]
+            elif upper.startswith("SAVEBIN "):
+                parts = raw_cmd.split()
+                if len(parts) == 3:
+                    b_idx = int(parts[1]) - 1
+                    deg = max(0, min(180, int(parts[2])))
+                    bins = list(controller.cfg.get("bins") or [30, 60, 90, 120, 150])
+                    if 0 <= b_idx < 5:
+                        bins[b_idx] = deg
+                        raw_cmd = f"SETBINS {bins[0]} {bins[1]} {bins[2]} {bins[3]} {bins[4]}"
             res = controller.send_command(
                 raw_cmd,
                 wait_complete=bool(payload.get("wait_complete", False)),

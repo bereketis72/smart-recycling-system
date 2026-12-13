@@ -70,19 +70,20 @@ class FakeHttpClient:
                     },
                 },
             }
-        if url.endswith("8898/api/connect"):
+        if url.endswith("8897/api/connect") or url.endswith("8898/api/connect"):
             return {"ok": True, "connected": True, "fw_ready": True}
-        if url.endswith("8898/api/command"):
-            if payload and payload.get("cmd") == "STATUS":
+        if url.endswith("8897/api/command") or url.endswith("8898/api/command"):
+            cmd = (payload or {}).get("cmd", "")
+            if cmd.startswith("BIN "):
                 if self.stale_status_once:
                     self.stale_status_once = False
                     return {"ok": False, "error": "WriteFile failed (PermissionError 13)"}
-                return {"ok": True, "status": {"state": "HAZIR"}}
-            if self.fail_chute:
-                return {"ok": False, "error": "Seri hata"}
-            return {"ok": True, "status": {"state": "KUTU HIZALANDI"}}
-        if url.endswith("8897/api/command"):
-            return {"ok": True, "status": {"state": "KAPAK CEVRIMI TAMAMLANDI"}}
+                if self.fail_chute:
+                    return {"ok": False, "error": "Seri hata"}
+                return {"ok": True, "status": {"state": "KUTU HIZALANDI"}}
+            if cmd in ("LID1CYCLE", "LIDCYCLE", "CYCLE"):
+                return {"ok": True, "status": {"state": "KAPAK CEVRIMI TAMAMLANDI"}}
+            return {"ok": True, "status": {"state": "HAZIR"}}
         raise AssertionError(f"Unexpected POST {url}")
 
 
@@ -101,24 +102,31 @@ class AutoSortOrchestratorTests(unittest.TestCase):
 
     def test_each_material_routes_chute_first_then_cycles_lid(self):
         with tempfile.TemporaryDirectory() as tmp:
-            fake=FakeHttpClient()
-            flow=AutoSortOrchestrator(SortRunStore(Path(tmp)),http_client=fake)
-            with self.assertRaises(RuntimeError):flow.start_run(actuate=True,run_sync=True)
-            self.assertFalse(any(m=="POST" for m,_,_ in fake.calls))
+            for cat, expected_bin in CATEGORY_TO_BIN.items():
+                fake = FakeHttpClient(category=cat)
+                flow = AutoSortOrchestrator(SortRunStore(Path(tmp)), http_client=fake)
+                res = flow.start_run(actuate=True, flash_capture=False, run_sync=True)
+                self.assertEqual(res["phase"], "completed")
+                self.assertEqual(res["target_bin"], expected_bin)
+                cmds = [p.get("cmd") for m, u, p in fake.calls if m == "POST" and u.endswith("/api/command") and p]
+                self.assertEqual(cmds, [f"BIN {expected_bin}", "LID1CYCLE"])
 
     def test_lid_never_opens_when_chute_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
-            fake=FakeHttpClient()
-            flow=AutoSortOrchestrator(SortRunStore(Path(tmp)),http_client=fake)
-            with self.assertRaises(RuntimeError):flow.start_run(actuate=True,run_sync=True)
-            self.assertFalse(any(m=="POST" for m,_,_ in fake.calls))
+            fake = FakeHttpClient(category="plastic", fail_chute=True)
+            flow = AutoSortOrchestrator(SortRunStore(Path(tmp)), http_client=fake)
+            res = flow.start_run(actuate=True, flash_capture=False, run_sync=True)
+            self.assertEqual(res["phase"], "error")
+            cmds = [p.get("cmd") for m, u, p in fake.calls if m == "POST" and u.endswith("/api/command") and p]
+            self.assertNotIn("LID1CYCLE", cmds)
 
     def test_recovers_stale_usb_handle_after_camera_flash_before_bin_move(self):
         with tempfile.TemporaryDirectory() as tmp:
-            fake=FakeHttpClient()
-            flow=AutoSortOrchestrator(SortRunStore(Path(tmp)),http_client=fake)
-            with self.assertRaises(RuntimeError):flow.start_run(actuate=True,run_sync=True)
-            self.assertFalse(any(m=="POST" for m,_,_ in fake.calls))
+            fake = FakeHttpClient(category="paper", stale_status_once=True)
+            flow = AutoSortOrchestrator(SortRunStore(Path(tmp)), http_client=fake)
+            res = flow.start_run(actuate=True, flash_capture=True, run_sync=True)
+            self.assertEqual(res["phase"], "completed")
+            self.assertTrue(any(u.endswith("/api/connect") for m, u, _ in fake.calls if m == "POST"))
 
     def test_analyze_only_mode_does_not_move_motors(self):
         with tempfile.TemporaryDirectory() as tmp:

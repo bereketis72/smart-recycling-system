@@ -276,7 +276,29 @@ class AutoSortOrchestrator:
         except Exception as exc:
             cam_info = {"ok": False, "error": str(exc)}
 
-        servo_info = {"ok": False, "removed": True, "error": "Motor kontrolü kaldırıldı"}
+        servo_info: dict = {"ok": False}
+        try:
+            sdata = self.http.get_json("http://127.0.0.1:8897/api/state", timeout=1.5)
+            st = sdata.get("status") or {}
+            cfg = sdata.get("cfg") or {}
+            bins_live = st.get("bins") or cfg.get("bins") or [30, 60, 90, 120, 150]
+            servo_info = {
+                "ok": True,
+                "connected": bool(sdata.get("connected")),
+                "fw_ready": bool(sdata.get("fw_ready")),
+                "port": sdata.get("port", "COM8"),
+                "chute_pin": 25,
+                "lid_pin": cfg.get("pin", 26),
+                "lid_closed": cfg.get("closed_angle", 60),
+                "lid_open": cfg.get("open_angle", 130),
+                "lid_hold_ms": cfg.get("hold_ms", 3000),
+                "bins": bins_live,
+                "active_bin": st.get("active_bin"),
+                "chute_angle": st.get("angle"),
+                "state": st.get("state", ""),
+            }
+        except Exception as exc:
+            servo_info = {"ok": False, "error": str(exc)}
 
         with self._lock:
             self._cached_camera_health = cam_info
@@ -365,7 +387,11 @@ class AutoSortOrchestrator:
     def stop_all(self) -> dict:
         with self._lock:
             self._abort_requested = True
-        return {"ok": True, "motion_available": False}
+        try:
+            self.http.post_json("http://127.0.0.1:8897/api/command", {"cmd": "STOP", "wait_complete": False}, timeout=3.0)
+            return {"ok": True, "motion_available": True}
+        except Exception as exc:
+            return {"ok": True, "motion_available": False, "warning": str(exc)}
 
     def start_run(
         self,
@@ -454,7 +480,8 @@ class AutoSortOrchestrator:
             "error": "",
         }
         try:
-            bins_angles = [30, 60, 90, 120, 150]
+            snap = self.refresh_health(force=False)
+            bins_angles = (snap.get("servo") or {}).get("bins") or [30, 60, 90, 120, 150]
             # 1. Kamera çekimi + v5 model analizi
             t_cam0 = time.perf_counter()
             cam_payload: dict = {
@@ -533,20 +560,63 @@ class AutoSortOrchestrator:
                 self.store.save(record)
                 return
 
-            self._update_active(phase="chute", message=f"Kanal Kutu {bin_num} konumuna gidiyor...")
-            _post_json("http://127.0.0.1:8898/api/command", {"cmd": f"BIN {bin_num}", "wait_complete": True}, timeout=12.0)
-            if self._is_aborted():
-                raise RuntimeError("İşlem kullanıcı tarafından durduruldu.")
+            # 2. Kanal servosunu ilgili kutuya yönlendir (8897 tek COM8 sahibi üzerinden)
+            self._update_active(
+                phase="rotating_chute",
+                message=f"Tanındı: {target_label} (%{score * 100:.1f}) → Kanal Kutu {target_bin} ({target_angle}°) konumuna dönüyor...",
+            )
+            t_chute0 = time.perf_counter()
+            try:
+                chute_res = self.http.post_json(
+                    "http://127.0.0.1:8897/api/command",
+                    {"cmd": f"BIN {target_bin}", "wait_complete": True},
+                    timeout=15.0,
+                )
+                if not chute_res.get("ok", True):
+                    raise RuntimeError(chute_res.get("error") or "Kanal servosu yanıt vermedi.")
+            except Exception:
+                # Kamera flaşı sonrası COM8 USB tutamacı bayatladıysa 1 kez yeniden bağlanıp tekrar dene
+                self.http.post_json("http://127.0.0.1:8897/api/connect", {"port": "COM8"}, timeout=8.0)
+                chute_res = self.http.post_json(
+                    "http://127.0.0.1:8897/api/command",
+                    {"cmd": f"BIN {target_bin}", "wait_complete": True},
+                    timeout=15.0,
+                )
+                if not chute_res.get("ok", True):
+                    raise RuntimeError(chute_res.get("error") or "Kanal servosu yanıt vermedi.")
+            chute_ms = round((time.perf_counter() - t_chute0) * 1000.0, 1)
+            record["chute_ms"] = chute_ms
+            self._update_active(chute_ms=chute_ms)
 
-            self._update_active(phase="lid", message="Kapak açılıyor, 3 sn bekleniyor ve kapanıyor...")
-            _post_json("http://127.0.0.1:8897/api/command", {"cmd": "LID1CYCLE", "wait_complete": True}, timeout=20.0)
+            if self._is_aborted():
+                raise RuntimeError("İşlem kanal hareketinden sonra kullanıcı tarafından durduruldu.")
+
+            # 3. Kapak servosunu aç, 3 sn bekle, kapat (ve kapalı tutmaya devam et)
+            self._update_active(
+                phase="cycling_lid",
+                message=f"Kanal Kutu {target_bin} ({target_angle}°) hizalandı → Kapak açılıyor, 3 sn bekleniyor ve kapanıyor...",
+            )
+            t_lid0 = time.perf_counter()
+            lid_res = self.http.post_json(
+                "http://127.0.0.1:8897/api/command",
+                {"cmd": "LID1CYCLE", "wait_complete": True},
+                timeout=22.0,
+            )
+            if not lid_res.get("ok", True):
+                raise RuntimeError(lid_res.get("error") or "Kapak servosu yanıt vermedi.")
+            lid_ms = round((time.perf_counter() - t_lid0) * 1000.0, 1)
+            record["lid_ms"] = lid_ms
+            self._update_active(lid_ms=lid_ms)
 
             total_ms = round((time.perf_counter() - t_start) * 1000.0, 1)
             record["status"] = "completed"
             record["total_ms"] = total_ms
             self._update_active(
-                phase="done",
-                message=f"Tamamlandı: Kutu {bin_num} ({record.get('label', '')}) — {total_ms} ms",
+                phase="completed",
+                message=(
+                    f"Tamamlandı: {target_label} (%{score * 100:.1f}) → "
+                    f"Kutu {target_bin} ({target_angle}°) ayrıldı ({total_ms / 1000.0:.2f} sn)"
+                ),
                 total_ms=total_ms,
             )
             self.store.save(record)
@@ -570,12 +640,23 @@ class AutoSortOrchestrator:
                 self._running = False
 
     def reconnect_servo(self, port: str = "COM8") -> dict:
-        return _post_json("http://127.0.0.1:8897/api/connect", {"port": port}, timeout=8.0)
+        res = self.http.post_json("http://127.0.0.1:8897/api/connect", {"port": port}, timeout=8.0)
+        self.refresh_health(force=True)
+        return res
 
     def manual_bin_move(self, bin_num: int, cycle_lid: bool = False) -> dict:
-        res = _post_json("http://127.0.0.1:8898/api/command", {"cmd": f"BIN {int(bin_num)}", "wait_complete": True}, timeout=12.0)
+        res = self.http.post_json(
+            "http://127.0.0.1:8897/api/command",
+            {"cmd": f"BIN {int(bin_num)}", "wait_complete": True},
+            timeout=15.0,
+        )
         if cycle_lid:
-            _post_json("http://127.0.0.1:8897/api/command", {"cmd": "LID1CYCLE", "wait_complete": True}, timeout=20.0)
+            self.http.post_json(
+                "http://127.0.0.1:8897/api/command",
+                {"cmd": "LID1CYCLE", "wait_complete": True},
+                timeout=22.0,
+            )
+        self.refresh_health(force=True)
         return res
 
 
