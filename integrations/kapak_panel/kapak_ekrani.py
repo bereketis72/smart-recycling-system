@@ -155,6 +155,8 @@ class KapakController:
     def send_command(self, cmd: str, wait_complete: bool = False) -> dict:
         with self.lock:
             if not self.connected or self.ser is None:
+                self.connect(self.cfg.get("port") or "COM8")
+            if not self.connected or self.ser is None:
                 return {"ok": False, "error": "ESP32 bağlı değil."}
             try:
                 self.add_log(f"Komut: {cmd}")
