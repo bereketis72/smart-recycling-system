@@ -17,18 +17,18 @@ int activeBin = 3;
 int binAngles[5] = {30, 60, 90, 120, 150};
 int minPulseUs = 500;
 int maxPulseUs = 2400;
-int stepDelayMs = 22;
+int stepDelayMs = 5;
 bool holdPosition = false;
 
-int lidClosedAngle = 180;
-int lidOpenAngle = 135;
-int lid2ClosedAngle = 180;
-int lid2OpenAngle = 135;
+int lidClosedAngle = 60;
+int lidOpenAngle = 130;
+int lid2ClosedAngle = 60;
+int lid2OpenAngle = 130;
 int lidHoldMs = 3000;
-int lidAngle = 180;
-int lid2Angle = 180;
-int lidStepMs = 50;
-bool lidHoldClose = false;
+int lidAngle = 60;
+int lid2Angle = 60;
+int lidStepMs = 10;
+bool lidHoldClose = true;
 int lidPulseUs = 0;
 String stateText = "HAZIR (BEKLEMEDE)";
 

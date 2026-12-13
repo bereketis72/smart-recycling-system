@@ -7,5 +7,13 @@
   "open_angle_2": 130,
   "hold_ms": 3000,
   "step_ms": 10,
-  "hold_close": true
+  "hold_close": true,
+  "bins": [
+    30,
+    60,
+    90,
+    120,
+    150
+  ],
+  "chute_step_ms": 5
 }
