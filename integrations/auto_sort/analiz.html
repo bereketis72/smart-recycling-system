@@ -681,7 +681,7 @@ async function refreshState() {
     const data = await res.json();
     const running = Boolean(data.running);
 
-    document.getElementById('btnAutoSort').disabled = running || !camReady;
+    document.getElementById('btnAutoSort').disabled = running;
     document.getElementById('btnAnalyzeOnly').disabled = running;
 
     // Health badges
