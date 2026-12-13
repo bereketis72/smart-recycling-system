@@ -142,6 +142,12 @@ class KapakController:
                         f"LID2CONFIG {c.get('closed_angle_2', 180)} {c.get('open_angle_2', 135)}\n".encode("utf-8")
                     )
                     self.ser.flush()
+                    time.sleep(0.05)
+                    self.ser.write(b"SETBINS 30 60 90 120 150\n")
+                    self.ser.flush()
+                    time.sleep(0.05)
+                    self.ser.write(b"SETSTEP 5\n")
+                    self.ser.flush()
                     self.add_log(f"{self.port_name} bağlandı | Kapak: {c['closed_angle']}°→{c['open_angle']}°")
                 else:
                     self.last_error = "ESP32 durum yanıtı vermedi."
