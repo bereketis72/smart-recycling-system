@@ -254,8 +254,18 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/connect":
             self._send_json(controller.connect(payload.get("port")))
         elif self.path == "/api/command":
+            raw_cmd = str(payload.get("cmd", "STATUS")).strip()
+            upper = raw_cmd.upper()
+            if upper == "CYCLE":
+                raw_cmd = "LID1CYCLE"
+            elif upper == "OPEN":
+                raw_cmd = "LIDOPEN"
+            elif upper == "CLOSE":
+                raw_cmd = "LIDCLOSE"
+            elif upper.startswith("CONFIG "):
+                raw_cmd = "LIDCONFIG " + raw_cmd[7:]
             res = controller.send_command(
-                str(payload.get("cmd", "STATUS")),
+                raw_cmd,
                 wait_complete=bool(payload.get("wait_complete", False)),
             )
             self._send_json(res, 200 if res.get("ok") else 400)
