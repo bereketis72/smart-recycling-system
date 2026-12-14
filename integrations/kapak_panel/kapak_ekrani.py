@@ -223,6 +223,8 @@ class KapakController:
                                     "HIZALANDI",
                                     "AYARLANDI",
                                     "HAZIR",
+                                    "OLCULDU",
+                                    "YANKI YOK",
                                 )
                             ):
                                 break

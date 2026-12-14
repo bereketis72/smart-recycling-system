@@ -280,6 +280,8 @@ class AutoSortOrchestrator:
         try:
             sdata = self.http.get_json("http://127.0.0.1:8897/api/state", timeout=1.5)
             st = sdata.get("status") or {}
+            if st.get("sensors"):
+                self._ingest_firmware_sensors(st["sensors"])
             cfg = sdata.get("cfg") or {}
             bins_live = st.get("bins") or cfg.get("bins") or [30, 60, 90, 120, 150]
             servo_info = {
@@ -382,7 +384,22 @@ class AutoSortOrchestrator:
             return json.loads(json.dumps(self._sensor_states))
 
     def measure_sensors(self, mask: int) -> dict:
-        raise RuntimeError("Servo servisi kaldırıldı; bu uç kullanılamaz. Bağımsız sensör ekranı 8891 adresindedir.")
+        if mask <= 0 or mask > 63:
+            raise ValueError("Geçersiz sensör maskesi (1..63).")
+        if self.is_running():
+            with self._lock:
+                snap = json.loads(json.dumps(self._sensor_states))
+            return {"ok": False, "busy": True, "sensors": snap}
+        res = self.http.post_json(
+            "http://127.0.0.1:8897/api/command",
+            {"cmd": f"MEASURESET {int(mask)}", "wait_complete": True},
+            timeout=10.0,
+        )
+        if not res.get("ok", False):
+            return {"ok": False, "error": res.get("error") or "Sensör ölçümü alınamadı."}
+        raw_sensors = (res.get("status") or {}).get("sensors") or {}
+        states = self._ingest_firmware_sensors(raw_sensors)
+        return {"ok": True, "sensors": states}
 
     def stop_all(self) -> dict:
         with self._lock:

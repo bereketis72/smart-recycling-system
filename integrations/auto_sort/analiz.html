@@ -431,8 +431,8 @@
       <span>📦 5 Kutu Atık Eşlemesi, Ultrasonik Doluluk (HC-SR04) ve Kanal Açıları</span>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
         <label style="font-size:0.78rem;color:var(--text);display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
-          <input type="checkbox" id="chkLiveSensor" onchange="toggleLiveSensor()">
-          Canlı Ölçüm (1.5 sn)
+          <input type="checkbox" id="chkLiveSensor" checked onchange="toggleLiveSensor()">
+          Canlı Ölçüm (2 sn)
         </label>
         <button class="mini-btn" onclick="measureSelectedNow()">📏 Seçili Kutuları Şimdi Ölç</button>
         <span id="activeChuteText" style="font-size:0.78rem;color:var(--cyan);">Aktif Kutu: —</span>
@@ -441,10 +441,10 @@
     <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border);font-size:0.79rem;color:var(--muted);align-items:center;">
       <strong style="color:var(--text);">Bağlı Sensörler:</strong>
       <label style="cursor:pointer;color:var(--text);"><input type="checkbox" class="sens-chk" value="1" checked> Kutu 1 · Kağıt (P14/P35)</label>
-      <label style="cursor:pointer;"><input type="checkbox" class="sens-chk" value="2"> Kutu 2 · Plastik (P18/VP)</label>
-      <label style="cursor:pointer;"><input type="checkbox" class="sens-chk" value="3"> Kutu 3 · Cam (P19/VN)</label>
-      <label style="cursor:pointer;"><input type="checkbox" class="sens-chk" value="4"> Kutu 4 · Metal (P21/P32)</label>
-      <label style="cursor:pointer;"><input type="checkbox" class="sens-chk" value="5"> Kutu 5 · Diğer (P22/P33)</label>
+      <label style="cursor:pointer;color:var(--text);"><input type="checkbox" class="sens-chk" value="2" checked> Kutu 2 · Plastik (P18/VP)</label>
+      <label style="cursor:pointer;color:var(--text);"><input type="checkbox" class="sens-chk" value="3" checked> Kutu 3 · Cam (P19/VN)</label>
+      <label style="cursor:pointer;color:var(--text);"><input type="checkbox" class="sens-chk" value="4" checked> Kutu 4 · Metal (P21/P32)</label>
+      <label style="cursor:pointer;color:var(--text);"><input type="checkbox" class="sens-chk" value="5" checked> Kutu 5 · Diğer (P22/P33)</label>
       <label style="cursor:pointer;"><input type="checkbox" class="sens-chk" value="0"> Giriş (P13/P34)</label>
       <span id="entrySensorText" style="margin-left:auto;color:var(--cyan);font-weight:700;"></span>
     </div>
@@ -874,26 +874,31 @@ async function measureSingle(idx) {
   } catch (e) {}
 }
 
+let measureInFlight = false;
 function toggleLiveSensor() {
   clearInterval(sensorTimer);
   sensorTimer = null;
   if (document.getElementById('chkLiveSensor').checked) {
-    measureSelectedNow();
-    sensorTimer = setInterval(() => {
+    const tick = () => {
+      if (measureInFlight) return;
       const mask = getSelectedSensorMask();
       if (mask > 0) {
+        measureInFlight = true;
         fetch('/api/measure', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ mask })
-        }).then(() => refreshState()).catch(() => {});
+        }).then(() => refreshState()).catch(() => {}).finally(() => { measureInFlight = false; });
       }
-    }, 1500);
+    };
+    tick();
+    sensorTimer = setInterval(tick, 2000);
   }
 }
 
 renderScoreBars({}, null);
 refreshState();
+toggleLiveSensor();
 </script>
 </body>
 </html>
