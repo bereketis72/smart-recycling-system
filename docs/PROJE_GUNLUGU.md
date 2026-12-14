@@ -1,6 +1,149 @@
+# 14 Aralık — 5 kutu HC-SR04 doluluk sensörü canlı doğrulandı
+
+- **Canlı doğrulama (`COM8`, `8899`):** `integrations/kanal_panel/firmware/src/main.cpp` ve `8899` paneline 6× `HC-SR04` `MEASURE/MEASURESET` desteği eklendi ve yüklendi. Beş kutu sensörünün tamamı (`Kutu 1..5`: `25.0 / 24.5 / 25.1 / 26.0 / 19.7 cm`, `seq: 654–655`) canlı olarak geçerli ölçüm vermeye başladı.
+- **Sıradaki iş:** 6. hazne giriş sensörünün (`P13/P34`) bağlanıp otomatik nesne algılama tetiklemesinin eklenmesi, ardından Wi-Fi tam akış ve `8870` MSSQL + nihai montaj.
+
+# 13 Aralık — Kamera (8890) + Kanal (8898) + Kapak (8897) birleşik 8899 USB akışı doğrulandı
+
+- **Canlı doğrulanan ve sabitlenen ayarlar (`COM8` + `COM5`):**
+  - **Kanal Servosu (`GPIO25`, port `8898`):** 5 kutu açıları `[30°, 60°, 90°, 120°, 150°]` (`1: Kağıt, 2: Plastik, 3: Cam, 4: Metal, 5: Diğer`), adım gecikmesi `5 ms/derece` (`integrations/kanal_panel/kanal_ayarlari.json`). Bozuk kanal servosu kullanıcı tarafından sağlam servo ile değiştirildi.
+  - **Kapak Servosu (`GPIO26`, port `8897`):** Kapalı `60°`, Açık `130°`, açık kalma `3000 ms`, adım gecikmesi `10 ms/derece`, kapanış sonrası sürekli tutma `hold_close: true` (`integrations/kapak_panel/kapak_ayarlari.json`).
+  - **Birleşik Otomatik Ayırma Paneli (`8899`, `integrations/auto_sort/`):** `COM5` kamera çekimi + `v5` sınıflandırma → `BIN 1..5` kanal yönlendirme → `LID1CYCLE` kapak aç/bekle/kapat çevrimi gerçek donanım üzerinde uçtan uca çalıştırıldı ve doğrulandı (`5/5` birim testi geçti).
+  - **Sıradaki iş:** 5 kutu `HC-SR04` doluluk sensörlerinin testi, ardından 6. giriş sensörü (`P13/P34`), Wi-Fi tam akış ve `8870` MSSQL + nihai montaj.
+
+# 12 Aralık — Güncel öncelikli durum (tarihsel)
+
+Küçük/büyük servo kontrol modülleri, panelleri, ayarları ve özel testleri kullanıcı isteğiyle kaldırıldı. Kontrol kartına pasif yazılım yüklendi ve seri yanıtı doğrulandı. 8899 motorsuz kamera analiziyle sınırlı; geçmiş ve kamera/sensör kaynakları korunur. Geniş tarihsel dosya/yedek silme otomatik onay tarafından reddedildi, kullanıcı kapsam onayı bekleniyor. [Rapor](SERVO_KALDIRMA_2026_12_12.md). Aşağıdaki motor/Wi-Fi kontrol başarıları tarihsel; güncel çalışan işlev değildir.
+
 # BTU — proje günlüğü ve güncel durum
 
-**Son kayıt: 28 Ekim 2026, Europe/Istanbul.** Bu belge mevcut kodu, tarihli raporları ve kullanıcı tarafından doğrulanan fiziksel adımları birleştiren başlangıç noktasıdır. Ayrıntılı ham kayıtlar ve eski raporlar korunur. Geçmişin her sohbet adımı için eksiksiz bir Git geçmişi olduğu iddia edilmez.
+## 8 Aralık — İki kartın Wi-Fi bağlantısı doğrulandı
+
+Kullanıcının sonraki açık isteğiyle kamera ve kontrol ESP32’si iPhone ağına bağlandı; bilgisayardan anahtarlı sağlık sorgusu ve anahtarsız 401 doğrulandı. Yükleme öncesi tam flash/ayar yedekleri yerelde korundu. Motor PWM’leri 0; hareket/çekim/tam akış yapılmadı. 5 yardımcı test ve üç derleme (iki Wi-Fi + normal USB kontrol) başarılı. Sonraki iş USB 8899 tüm akış; en son Wi-Fi tam akış. [Rapor](WIFI_BAGLANTI_TESTI_2026_12_08.md).
+
+## 8 Aralık — Wi-Fi için yalnız pasif hazırlık
+
+Kullanıcı sırası: önce USB ile 8899 tüm akış kabulü, en son Wi-Fi geçişi. Örnek yapılandırma ve yerel ağ ön kaydı hazır; parola/ağ erişim doğrulaması yok. Motorlara ve kart yazılımlarına dokunulmadı. [Rapor](WIFI_HAZIRLIK_2026_12_08.md).
+
+## Güncel Durum Özeti ve Açık İşler (6 Aralık 2026)
+
+- **Otomatik tanıma + kanal + kapak analiz paneli (`8899`):** Kullanıcı hazne kapağı uzatma kablosu düşümünü giderdikten sonra kamera (`8890`), `SG90` kanal (`8898`, `[30°, 60°, 90°, 120°, 150°]`) ve `MG995` kapağı (`8897`, `180° → 135°`, `3000 ms`) adım adım doğruladı. İsteği üzerine `1: Kağıt, 2: Plastik, 3: Cam, 4: Metal, 5: Diğer` eşlemesiyle tek tuş otomatik ayırma ve canlı model analiz sitesi (`integrations/auto_sort/`, `http://127.0.0.1:8899/`) kuruldu; 4 Python birim testi ve JS kontrolü geçti ([rapor](OTOMATIK_AYIRMA_PANELI_2026_12_06.md)). Sırada `8899` üzerinden gerçek nesne atış kabulü ve `6× HC-SR04` + `8870` MSSQL entegrasyonu var.
+
+- **Sunum MSSQL geçişi (3 Aralık):** Kullanıcı isteğiyle 8870 paneli mevcut proje SQL Server veritabanına bağlandı; 2 simülasyon olay + 10 telemetri aktarıldı, tekrar aktarım 0/0. Canlı sorgular ve tarayıcıdaki SQL Server bilgisi doğrulandı; 17 Python testi geçti. [Rapor](WEB_MSSQL_2026_12_03.md). Gerçek cihaz kabulü bekliyor.
+
+- **Öne alınan web/veritabanı hazırlığı:** Sunum paneli, filtreli arşiv, CSV ve yalıtılmış simülasyon senaryoları hazır. SQLite kalıcılığı dahil 16 Python + 5 JS testi geçti. Gerçek birleşik donanım akışı ve yeni canlı MSSQL testi bekliyor. [Rapor](WEB_SUNUM_PANELI_2026_12_03.md). Yerel adres `http://127.0.0.1:8870`. İlgili kaynak/test/anonim rapor private GitHub main dalına gönderildi; uzak SHA doğrulandı (`31b6d50`).
+
+- **GitHub durumu:** `origin/main` ve yerel `HEAD` `31b6d50489d007bd5cf1048233a96a9e39a13bca` ile eşleşiyor (`bereketis72/btu-projesi`, private).
+- **Tamamlanan adımlar:**
+  1. **Kamera modeli `v5` (`btu-mixed-mnv1-192-retrained-v5`):** INT8 test doğruluğu `%80,54 → %90,01`, validation `%81,32 → %91,58` ([rapor](YENIDEN_EGITIM_2026_12_02.md)).
+  2. **Gerçek ESP32-CAM (`COM5`, `OV5640`) nesne testi:** Denenen tüm gerçek geri dönüşüm nesnelerinde 1. sıra sınıf doğru ([rapor](KAMERA_V5_GERCEK_NESNE_TESTI_2026_12_02.md)).
+  3. **SG90 kanal mekanizması ve 5 kutu yönlendirmesi (`COM8`, `BTU_SERVO_ROLES_V4`, `GPIO25`, port `8898`):** `[58°, 74°, 90°, 106°, 122°]` ile 20+ geçiş doğrulandı; `integrations/servo_roles/SG90_KANAL_GUNCEL.json` kaydedildi ([rapor](KANAL_SG90_DOGRULAMA_2026_12_02.md)).
+- **Şu anki adım (Sıradaki İş):**
+  4. **Hazne ve kanal birleşimi:** Kullanıcının hazırladığı hazne (`20×35 cm` alt açıklık + `MG995` kapak `GPIO26`, port `8897`, profil `integrations/servo_roles/MG995_KAPAK_GUNCEL.json`: kapalı `180°`, açık `120°`, açık bekleme `3000 ms`, kapanış sonrası `5000 ms` tutup PWM kesme) ile döner `SG90` kanalının (`GPIO25`, port `8898`) fiziksel birleştirilmesi ve birlikte atık düşürme testi (`python integrations/servo_roles/servo_siteleri.py`).
+- **Kalan adımlar:**
+  5. **Montaj öncesi tüm bileşenlerin birlikte testi:** `6× HC-SR04` (`Kutu 1..5`: `TRIG 14/18/19/21/22`, `ECHO 35/36/39/32/33`; `Giriş`: `TRIG 13 / ECHO 34`) + `2 servo` + `ESP32-CAM` + `5V/3W` beyaz LED ile tam otomatik akış testi.
+  6. **Sunumluk Web Dashboard + İlişkisel Veritabanı** (`backend/` + `web/` + `database/`).
+  7. **`120×150 cm` tabana nihai sabit montaj ve kablolama.**
+
+---
+
+- **28 Kasım3Dservo bağlantı videosu hazır:** Kullanıcı yakın bağlantıyı gerçek video dosyasında istedi.31s/720pMP4üretildi;620karenin tamamı okundu, kontrolkareleri incelendi. Gövde/destek yakınplanda şeffaf, beyazkol ve kapakbağlantısı görünür. Şematik geometri; yeni fizikseltest veya sürekli tutma kodu yok. [Üretim ve sınırlar — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **28 Kasım gerçek hazne/sol dış SG90 animasyonu:** Son yedi fotoğraftaki dört duvar ve yan kanatlara göre genel/yakın iki bakış hazır. Gövde sabit, beyaz kol önerilen bağlantıyla kapakla aynı eksende dönüyor. Tut–az aç–kapat–tut hedefi gösterimdir; yeni hareket/yük testi ve sürekli tutma kodu yok. [Güncel anonim taslak — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **28 Kasım kapak çalışma amacı düzeltildi:** Yeni parça siparişi istenmiyor. Mevcut servo nesne öncesi ve nesne üzerindeyken kapağı tutacak; kanal hazır olunca az açıp nesneyi eğimli kanala bırakacak, geri kapatıp tutacak. Mandal/karşı ağırlık seçilmiş çözüm değil. SG90 yük yeterliliği ve sürekli tutma uygulanmış/doğrulanmış değil; mevcut panel STOP ile sinyali kesiyor. [Yerel kayıt — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **27 Kasım kapak yükünü taşıma alternatifi:** Kullanıcı kapalı kapağa nesne geldiğindeki taşıma sorununu belirtti. Mandal+sabit dayama, SG90 yalnız kilit açma, arka karşı ağırlıkla boş kapağı kapatma önerildi. Gerçek hazne/Ukanal/beş kutuyla birleşik3Dgösterim hazır; ek parçalar, denge ve yük doğrulanmadı. [Anonim taslak — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **27 Kasım üç açı karta yüklendi:** USB geri geldi; servo uygulaması hash doğrulanarak yüklendi.8892ekranı30/45/90çevrim yeteneklerini ve düğmelerini doğruladı. Henüz hareket gönderilmedi; sırada kullanıcının30derece denemesi ve gerçek gözlemi var. [Kayıt — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **27 Kasım 30/45/90° kapak çevrimleri:** Üç aç→1,5s bekle→kapat düğmesi üstte;25test ve servo derlemesi geçti. Flash COM8 kaybı nedeniyle başlamadı; USB dönüşü bekleniyor, yeni hareket yok. [Montaj kaydı — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **27 Kasım kapak 45° isteği:** Panel referansları1000/1500us yapıldı;20test geçti, motor hareketi yok. Yeniden başlatmada COM8 kayboldu; USB kartı görünmeden servis açılamıyor. Gerçek açı/yük doğrulanmadı. [Montaj kaydı — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **27 Kasım gerçek menteşe düzeltmesi:** Üç fotoğraf iki menteşenin 20 cm kısa kenarda olduğunu gösterdi; önceki 35 cm kenarlı animasyon mevcut montaj değildir. SG90 dış yanda ortak eksende yalnız geçici yerleşim önerisi; bağlantı kulağı elde sayılmıyor. Yeni hareket/yük/açı doğrulaması yok. [Montaj kaydı — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **27 Kasım3D kapak montaj taslağı hazır:** Kullanıcı hazne/kapak/SG90 yerini animasyonda istedi.20×35cm taban,35cm uzun kenarda menteşe ve dışta sabit/coaxialSG90 önerisi; beş montaj aşaması, dört bakış ve örnek90° hareket hazır. Gerçek fotoğraf/uyum/yük doğrulaması yok. JS/oynatma/geometri kontrolleri geçti; anonim kaynak/açıklama/README66fcee6 ile private GitHub'a gönderildi, uzakSHAdoğrulandı. [Taslak ve sınırlar — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md), [yerel montaj kaydı — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **27 Kasım kapak montajına başlama isteği:** Kullanıcı hazır olduğunu bildirdi. SG90 kapak/MG995 kanal ayrımı ve20×35cm hazne altı kaydı korundu. Yeni bağlantı/montaj veya hareket yok; ilk adım enerjisiz güncel alt kapak/menteşe veSG90 fotoğrafıyla gerçek yerleşimi görmek. [Montaj başlangıcı — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **27 Kasım kapak montaj planı ve GitHub kuralı:** Kullanıcı kapak–motor montajını27KasımCuma veya28KasımCumartesi yapacağını belirtti; önceki yalnızCumartesi planı esnetildi. Yeni fiziksel montaj/gerçek açı/yük sonucu bildirilmedi, bugün motor komutu gönderilmedi. Kalıcı gönderim talimatının AGENTS.md veGitHub rehberi değişiklikleri f7ef1d9 ile private origin/main'e gönderildi, uzak tamSHA doğrulandı. İlgili kaynakları her anlamlı geliştirme sonrası gönderme kuralı artık depoda da var; yerel özel notlar hariç.
+
+- **26 Kasım kalıcı her geliştirmede GitHub talimatı:** Kullanıcı gerekli değişikliklerin atlanmadan gönderilmesini tekrar istedi. AGENTS.md veGitHub hazırlık rehberi ilgili kaynak/test/anonim belgeleri her anlamlı geliştirme sonunda commit/push etme ve uzakSHA'yı doğrulama kuralıyla güncellendi. Yerel özel çalışma kayıtları/hamveri/anahtarlar hariç; repo private kalacak. Bu kuralın kendi gönderimi de tamamlanacak, yerel yazım gönderim sayılmayacak.
+
+- **26 Kasım gerekli kaynaklar GitHub'a gönderildi:** Kullanıcının hatırlatması üzerine servo paneli, beş kutu/kapak referansları, USB toparlanması, iki tanılama kaynağı,20test ve anonim kullanım rehberi dahil11dosya a581dc0 commit'iyle private origin/main'e gönderildi. UzakSHA doğrulandı. Üç firmware derlemesi geçti; kişisel fotoğraf/hamlog/kurulum ve ayrıntılı çalışma notları eklenmedi, motor hareketi/yükleme yapılmadı. [Yerel gönderim makbuzu](GITHUB_GONDERIM_2026_11_26.md).
+
+- **26 Kasım kutu numaraları ve cumartesi planı:** Kullanıcı Hedef1..5'in Kutu1..5'e bire bir eşlenmesini belirtti; ekran adları güncellendi. Gerçek kutu yönü/açı/isabet ve atık sınıfı ataması doğrulanmış sayılmaz. Kapak açılımı/montajı28KasımCumartesi yapılacak; bugün yeni hareket veya montaj yok, otomatik hatırlatma istenmedi. [Eşleme ve plan — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım MG995 beş hedef yüklendi:** Kullanıcının16° isteği komşu hedefler arasında olarak uygulanıp merkeze göre−32/−16/0/+16/+32° nominal referanslar eklendi; gerçek açı henüz ölçülmedi.20Python testi, JS yetenek kilidi ve ESP32 derleme geçti. COM8 uygulama ROM yüklemesi/hash başarılı; yeni panel19260/8892 BIN_CAPS desteğini doğruladı. Motor hareketi gönderilmedi; sırada kanaldan ayrıkHedef3/Merkez denemesi var. [Beş hedef raporu — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım MG995 USB hazır:** Kullanıcı tekMG995/kanal ayrık bağlantı tarifine hazır dedi. PanelCOM8/yetenek doğru, yalnızDurdur200 ve sinyal kapalı onayı alındı; hareket yok. Harici adaptör takılı bildirimi bekleniyor. [Devam](MOTOR_MEKANIZMA_DEVAM_2026_10_17.md).
+
+- **26 Kasım MG995 iki-konum hazırlığına geçiş:** Kullanıcı aynı denemeyi büyük motor için istedi. Aynı firmware/P26 ekranı kullanılacak; sayfa tekSG90/MG995 olarak etiketlendi. Önce enerji kesilipSG90 ayrılarak kanaldan ayrıkMG995 bağlanacak. Motor değişimi/gerçek90°/yüklü hareket henüz yok. [Motor devamı](MOTOR_MEKANIZMA_DEVAM_2026_10_17.md).
+
+- **26 Kasım USB yeniden tanınma hatası onarıldı:** AynıCOM8 Silabser1 olarak yeniden görünmüş, eski panel tanıtıcısı WriteFile hatası vermişti. Hareket öncesi pasif kimlik/STOP ile yeniden açma eklendi; hareketler otomatik tekrar edilmez.18test geçti. Yeni panel18716; gerçek tek CLOSE/sonSTOP HTTP200 veACK, sonPWM kapalı. OPEN veya gerçek90° yok; fiziksel kapalı referans kullanıcı gözlemi bekleniyor. [Kanıt ve sınırlar — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım iki konumlu servo yazılımı yüklendi:** Kullanıcı kapak bağlantısını ayırdığını bildirdi. İlk yükleme%80'de kesildi; yalnız uygulama ROM yöntemiyle277.504bayt/53,3sn/hash başarılı yazıldı. Yeni panel22512/COM8/8892; gerçek STATUS/CAPS ve `lid_presets=true`,HTTP200. Hareket gönderilmedi; sırada kapaktan ayrık halde Kapalı konum referansı var. Gerçek90° ve yük hâlâ açık. [Yükleme ayrıntısı — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım90° kapak hazırlığı, henüz yüklenmedi:** Kullanıcı kapalıdan toplam90° açılma istedi ve servonun kapağa bağlı olduğunu bildirdi. Geniş hareket gönderilmedi; önce bağlantıyı ayırması istendi. CLOSE/OPEN iki nominal referans, pasifCAPS ve düğme kilidi hazır; ESP32 derleme,14Python testi veJS yetenek kilidi geçti. Gerçek90°, yük ve mekanik açılma doğrulanmadı. Çalışan hizmet/kart henüz eski küçük hareket sürümünde. [Hazırlık ve sıradaki iş — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım servo paneli yanıt kaybı düzeltildi:** Kullanıcı hata ekranı gönderdi; günlükte3HTTP200 sonra503 vardı, fiziksel neden kesinleşmedi. Parçalı yanıt birleştirme, yalnız STATUS/STOP tek tekrar ve ilk hatayı koruma eklendi;10test geçti. Doğrulanmış eski hizmet yeniden başlatıldı (yeni3332/COM8). Gerçek panelden STOP ve tek kısa RIGHT/sonSTOP200 ve kart onayları alındı; son PWM kapalı. Yeni mekanik hareket gözlemi henüz yok. [Düzeltme ve kanıt — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım SG90 hareketi kullanıcıca doğrulandı; kendi kontrol ekranı hazır:** Kullanıcı yeni ortak GND tarifinden sonraki kısa komutta hareket ve ses olduğunu bildirdi. Yüksüz kısa hareket doğrulandı, kapak/yük/açı açık. Kullanıcının kendisi kullanabilmesi için `SERVO_KONTROL.cmd` ve8892 yerel düğme ekranı eklendi;6birim testi veJS/PS sözdizimi geçti. Gerçek hizmet COM8/HTTP200 açıldı, panel düğmesinden hareket henüz kullanıcı bekliyor. Hizmet kontrol USB portunu kalıcı tutar; ikinci seri bağlantı açılmayacak. [Kullanım ve kanıt — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım yeni GND ile kısa SG90 komutu:** Kullanıcı adaptörü takılı bildirdi. ARM/LEFT/RIGHT/CENTER kısa dizisi onaylandı; STOP/PWM kapalı. Gerekçe ortak GND konumunun değişmesidir; gerçek hareket/ses kullanıcı gözlemi bekleniyor. [Son deneme — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım yeni ortak GND ile SG90 USB hazır:** Kullanıcı direnç ölçüm kolu ayrılmış, klemensli servo tarifine hazır ve USB takılı dedi. COM8 STATUS/servo_test/PWM kapalı doğrulandı. Adaptör takılı bildirimi bekleniyor; henüz yeni hareket gönderilmedi. [Son bağlantı — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım diğer GND ve servo yazılımına dönüş:** P12–P13 arasındaki GND tarifine hazır sonrası ADC ortanca155mV (142–298) çıktı; önceki925mV'ye göre düştü, kesin GND arızası teşhisi değil. Servo test yazılımı57600baud53,917sn/hash başarılı geri yüklendi, STATUS/PWM kapalı doğrulandı. Motor komutu yok; sırada SG90'ı bu ortak GND konumuyla yeniden bağlamak var. [Gerçek sonuç ve hazırlık — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım ADC sıfır referansı geçmedi:** Kullanıcı yalnız P34→GND veUSB hazır dedi; ADC142–2670mV,ortanca925mV değişken çıktı. Gerçek GND sürekliliği/ADC yolu hâlâ belirsiz. Sırada yalnız GND ucunu P12–P13 arasındaki diğer GND pinine taşıyarak ayırmak var; motor/adaptör ayrık kalacak. [Sıfır kontrolü — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım ADC kart pin fotoğrafı:** Mor kablolar P34 ve GND etiketlerinde doğru görünüyor. Sırada breadboard/DC ayrılarak yalnız P34→GND tek jumperla ADC sıfır referansı var; yeni firmware gerekmiyor. Bu test henüz yapılmadı. [Ayırıcı kontrol — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım adaptör kapalıyken de ADC3145mV:** Kullanıcı adaptörü çıkarma tarifine hazır dedi; aynı devrede tek okumada yine3145mV sabit. Bu değer adaptör çıkışı değildir; yüksek adaptör voltajı sonucu çıkarılmayacak. Sırada mevcut iki mor kablonun ESP32 pin etiketlerini yakın fotoğrafla doğrulamak var; adaptör kapalı kalacak. [Karşılaştırma — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım ADC beklenenden yüksek:** Bölücü fotoğrafları sonrası izinli tek okumada P34=3145mV (31 örnekte aynı), yaklaşık1667mV beklentisine uymuyor; ADC üst sınıra dayanmış olabilir. Kodun9435mV kaynak tahmini gerçek adaptör ölçümü sayılmayacak. Kullanıcıya adaptörü çıkarması söylendi; sırada bugünkü adaptör OUTPUT etiketi var. Motor komutu/tekrar ölçüm yok. [Gerçek okuma ve sınırlar — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım ADC yazılımı yüklendi, okuma engellendi:** Kullanıcı adaptör takılı olduğunu yineledi. COM8'e `dc_voltage_test`36,013sn/hash başarılı yüklendi. Bölücü fotoğrafla doğrulanmadığından enerjili ADC okuması otomatik onay incelemesince reddedildi; hiçbir ADC ölçümü alınmadı. Sırada adaptör çıkarılmışken bağlantı fotoğrafını kontrol etmek var. [Ret gerekçesi ve gerçek durum — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım besleme bölücüsü hazır bildirimi:** Kullanıcı2k/1k dirençli ADC ölçüm tablosuna hazır dedi; yeni fotoğraf yok. Motorsuz `dc_voltage_test` yazılımı derlendi, henüz yüklenmedi ve besleme ölçülmedi. Önce fotoğrafla bölücü doğrulanacak; adaptör kapalı kalacak. [Tek bağlantı tablosu ve kapsam — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım PWM sonucu düzeltildi — gerçek ölçüm PASS:** Jumper fotoğrafı ve LEVELS0/1 kontrolü geçti. İlk PWM FAIL ölçüm kodundaki30ms düşük-darbe zaman aşımından kaynaklanıyordu;60ms düzeltmesi yüklendi. P34 üzerinden1400/1500/1600µs darbelerin her biri8/8,20.000µs periyotla ölçüldü. P26 sinyali mevcut motorsuz bağlantıda doğrulandı; servonun harici5V beslemesi ve soket yolu açık. Kartta hâlâ teşhis uygulaması/PWM kapalı. Sırada1k/2k direnç hazırlığıyla besleme ölçümünü ayırmak var. [Düzeltme ve ham kanıt — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım P26–P34 fotoğrafı:** İki jumper ucu etiketlerde doğru görünüyor. Sabit seviye ayrımı için LEVELS kodu derlendi; USB çıkarılması isteği sonrasında COM8 bulunamadığından yükleme flash yazmadan durdu. LEVELS henüz kartta değil; sırada yalnız USB'yi yeniden takmak var. [Ölçüm devamı — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım gerçek PWM giriş ölçümü başarısız:** Kullanıcı P26–P34 jumperını ve yalnız USB bağlantısını hazır bildirdi. Ayrı teşhis yazılımı COM8'e yüklendi (ilk aktarım kesildi,57600baud tekrar/hash başarılı). Kartta şimdi `pwm_loopback_test` var. P34'te1400/1500/1600µs için0/8 geçerli darbe; PWM test sonunda kapalı. Motor/P26 arızası henüz kesin değil; sırada jumperın gerçek pinlerini fotoğrafla doğrulamak var. [Ölçüm raporu — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım MG995 de hareket etmedi:** Kullanıcı karşılaştırmaya hayır dedi. Motor denemeleri durduruldu; sırada harici adaptör kapalıyken P26→P34 geri bağlantısıyla gerçek PWM ölçümünü ayırma önerisi var. Henüz bağlantı, ölçüm kodu/yükleme veya sonuç yok. [Güncel teşhis sınırları — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım MG995 karşılaştırması gönderildi:** Kullanıcı motor değişimi ve beslemeleri hazır bildirdi. Aynı P26/1400–1600µs kısa hareket dizisi onaylandı, STOP sonrası PWM kapalı. Büyük motorun fiziksel hareket/ses sonucu henüz bekleniyor. [Kayıt — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım SG90 jumper değişimi çözmedi:** Kullanıcı kolun yine hareket etmediğini bildirdi. Aynı SG90 komutu tekrar edilmeyecek; sırada enerjisiz motor değişimiyle aynı hattın yüksüz MG995 üzerinde karşılaştırılması önerisi var. Motor arızası henüz kesin değil. [Güncel sonuç — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım sinyal jumperı sonrası SG90 kontrolü:** Kullanıcı değişim tarifine hazır dedi; kısa sağ–sol dizisi yeniden gönderildi, seri yanıtlar ve STOP/PWM kapalı son durum doğrulandı. Tek değişken sinyal jumperı; fiziksel hareket gözlemi bekleniyor. [Deneme ve sınırlar — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım SG90 sağ–sol fiziksel kabul başarısız:** Kullanıcı yeniden ses gelmediğini bildirdi; hareket kanıtı yok. Yeni komut tekrarı durduruldu. Sıradaki ayırıcı kontrol servo uçlarındaki gerçek DC beslemedir; multimetre varlığı sorulacak. Servo arızası henüz teşhis edilmedi. [Kayıt — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım kısa SG90 sağ–sol komutu:** Kullanıcı adaptörü takılı bildirdi. ARM1500→LEFT1400→RIGHT1600→CENTER1500 µs komutları onaylandı; ardından STOP/armed0 doğrulandı. Gerçek hareket ve ses kullanıcı gözlemi bekliyor; henüz fiziksel başarı sayılmaz. [Kayıt — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım beyaz jumper yorumu düzeltildi:** Kullanıcı beyaz jumperın servo **kahverengi** ucuna bağlı olduğunu bildirdi; DC − hattında kalacak. Önceki kırmızı/beyaz eşlemesi ve + hattına taşıma önerisi yanlıştı, kablolama arızası kanıtı değildir. Kullanıcı USB'yi yeniden taktı; COM8 STATUS PWM kapalı döndü. Harici adaptörün yeniden takıldığı henüz bildirilmedi, hareket gönderilmedi. [Güncel düzeltme — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım SG90 kablolama hatası fotoğrafta görüldü:** Servonun kırmızısından gelen beyaz jumper, ESP32 GND mor jumperıyla aynı klemense bağlı. Enerji kesilerek kırmızı→DC +, kahverengi→DC −/ortak GND düzeltmesi tarif edildi; uygulanması ve gerçek besleme henüz doğrulanmadı. Yeni motor komutu gönderilmedi. [Fotoğraf değerlendirmesi — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım SG90 fiziksel sonucu:** Kullanıcı orta referans komutunda hareket ve ses olmadığını bildirdi. Seri onay fiziksel başarı sayılmadı; servo mevcut konumu ve besleme/kablolama belirsiz. Komut tekrarlanmadı; sırada enerjisiz bağlantı fotoğrafı kontrolü var. [Ayrıntı — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım SG90 orta referans komutu gönderildi:** Kullanıcının hazır bildiriminden sonra COM8'e 0,8 saniye ARM/1500 µs ve ardından STOP gönderildi. Kart aç/kapat yanıtı verdi; son `armed=0 pulse_us=0`. Beyaz kolun fiziksel hareketi kullanıcı gözlemi bekliyor; kapak/yük/açı kabulü yok. [Kayıt — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım SG90 hazırlığı:** Kullanıcı bağlantıları hazır bildirdi. Kontrol kartı COM8; yalnız STATUS ile `BTU_SERVO_TEST pin=26 armed=0 pulse_us=0 timeout_ms=5000` alındı. Yeniden yükleme veya hareket komutu yok. Sıradaki adım kapaktan ayrık SG90 için harici adaptörü kullanıcının prize takması; ardından kısa orta referans hareketi. [Deneme kaydı — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım hazne ve kapak güncellemesi:** Kullanıcı haznenin yapıldığını ve altının **20 × 35 cm** kesildiğini bildirdi. Kapak atığı kanala bırakacak sınırlı açıyla açılacak; gerçek açı belirlenmedi. Menteşe/SG90 bağlantısı için üç boyutlu anlatım hazırlandı; fiziksel montaj/yük testi yapılmadı. Kullanıcının düzeltmesine göre **10 mm mil sipariş edilmedi**; görülen metal parça MG995 braketidir. Eski sepet kayıtları teslim sayılmaz. [Güncel fiziksel bilgiler ve taslak sınırları — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+- **26 Kasım kamera paneli yeniden açıldı:** 8890 sunucusu çalışmıyordu. USB takıldıktan sonra güncel PnP/registry denetiminde CH340 COM5 OK bulundu. Gerçek panel başlatıldı; /health doğru proje, COM5 ve test_mode=false döndürdü. Yeni fotoğraf, firmware veya motor testi yok. [Kayıt](KAMERA_PANELI_2026_11_26.md).
+
+- **26 Kasım mekanik envanter ve yerleşim düzeltmesi** Asıl Btu sipariş sohbetinde Mermak UFL000 Ø10mm yatak, n11 10mm mil ve Amazon MG995 metal braket bulundu. Sonraki çıkarma önerisi teslim yokluğu sayılmayacak. Kullanıcı döner parçanın elde olduğunu bildirdi.120 ×150cm taban,120cm kenarda kavisli kutular ve işaretlenmiş65cm deneme ekseni kaydedildi. Hesaplama şimdilik bırakıldı, döner mekanizma öncelikli. [Kaynak ve sınırlar](ENVANTER_DUZELTME_2026_11_26.md).
+
+**Son kayıt: 26 Kasım 2026, Europe/Istanbul.** Bu belge mevcut kodu, tarihli raporları ve kullanıcı tarafından doğrulanan fiziksel adımları birleştiren başlangıç noktasıdır. Ayrıntılı ham kayıtlar ve eski raporlar korunur. Geçmişin her sohbet adımı için eksiksiz bir Git geçmişi olduğu iddia edilmez.
 
 ## Şimdi kaldığımız yer
 
@@ -168,13 +311,13 @@
 
 - Motor gövde çiziminde mil engeli kullanıcıca bildirildi; motor kaldırılarak ortada3,9 ×1,9 cm gövde dikdörtgeni çizme alternatifi verildi. “Tamam sonra” yanıtının ardından yalnız yerleşim denemesi için gövde açıklığını küçükten açıp mil yukarı, kulaklar üstte kalacak biçimde vidasız oturuş kontrolü tarif edildi. Kesim/oturuş henüz doğrulanmadı; fotoblok nihai yük taşıyıcı kabulü değil, motor çalıştırılmayacak. [Motor devamı](MOTOR_MEKANIZMA_DEVAM_2026_10_17.md).
 
-- Kullanıcının isteğiyle [servo–10 ×10 cm parça yerleşim örneği](images/servo_fotoblok_yerlesim_ornegi_2026_10_17.png) üretildi ve kaydedildi. Mevcut adım gerçek motoru ortalayıp dış sınırlarını kalemle işaretlemek; henüz çizim tamamlandı bildirimi, kesim veya montaj yok. Görsel kesim şablonu değil. [Motor notu](MOTOR_MEKANIZMA_DEVAM_2026_10_17.md).
+- Kullanıcının isteğiyle [servo–10 ×10 cm parça yerleşim örneği — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md) üretildi ve kaydedildi. Mevcut adım gerçek motoru ortalayıp dış sınırlarını kalemle işaretlemek; henüz çizim tamamlandı bildirimi, kesim veya montaj yok. Görsel kesim şablonu değil. [Motor notu](MOTOR_MEKANIZMA_DEVAM_2026_10_17.md).
 
 - **Motor yerleşim çizimi için 10 × 10 cm parça hazır:** Kullanıcı elinde olduğunu bildirdi. Sonraki adım enerjisiz büyük servoyu mil yukarı ortalayarak gövde/kulak dış çizgilerini işaretlemek ve fotoğrafla göstermek; kesim/delme/yapıştırma yapılmayacak. Bu parça nihai rijit taşıyıcı olarak onaylanmadı. Gerçek servo ölçüleri A53/B39/C19 mm. [Motor kaydı](MOTOR_MEKANIZMA_DEVAM_2026_10_17.md).
 
 - **Büyük servo ölçüleri kullanıcıdan alındı:** A5,3 cm=53 mm, B3,9 cm=39 mm, C1,9 cm=19 mm. Montaj kulakları toplam boyu gövde/delik aralığıyla karıştırılmayacak. Sırada uzunlamasına aynı hizalı karşılıklı montaj delikleri merkez aralığı var; henüz kesim veya taşıyıcı montajı yapılmadı. [Gerçek ölçüler](MOTOR_MEKANIZMA_DEVAM_2026_10_17.md).
 
-- Motor hazırlığında kullanıcı fotoblok artık parçası olduğunu bildirdi. Büyük siyah servo için A kulaklar dahil toplam uzunluk, B gövde uzunluğu, C gövde genişliği mm ölçüleri bekleniyor. Örnek çizim üretildi ve [proje içine kaydedildi](images/servo_olcu_ornegi_2026_10_17.png); gerçek ölçü veya kesim şablonu değil. Henüz kesim/montaj yapılmadı. [Motor notu](MOTOR_MEKANIZMA_DEVAM_2026_10_17.md).
+- Motor hazırlığında kullanıcı fotoblok artık parçası olduğunu bildirdi. Büyük siyah servo için A kulaklar dahil toplam uzunluk, B gövde uzunluğu, C gövde genişliği mm ölçüleri bekleniyor. Örnek çizim üretildi ve [proje içine kaydedildi — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md); gerçek ölçü veya kesim şablonu değil. Henüz kesim/montaj yapılmadı. [Motor notu](MOTOR_MEKANIZMA_DEVAM_2026_10_17.md).
 
 - **17 Ekim — motor/mekanizma işine geçiliyor:** Kullanıcı sensörlerin kalıcı yerleşim/kablolamasını sona bırakmayı istedi. Beşli kısa sensör testleri ve yeniden kurulum tablosu korunuyor; nihai montaj açık. Şimdi USB/adaptör çıkarılmışken büyük siyah servo, SG90 ve beraberindeki kol/vidalar masaya çıkarılıp fotoğraflanacak. Aynı yüksüz hareket testi tekrar edilmeyecek; mekanik bağlantı/taşıyıcı ve yatay kutu dizilimine uygun yönlendirme netleştirilecek. [Motor devam notu](MOTOR_MEKANIZMA_DEVAM_2026_10_17.md).
 
@@ -276,7 +419,7 @@ Kanıtlar: [yeniden eğitim](YENIDEN_EGITIM_2026_10_10.md), [yazılım hazırlı
 
 CP2102 sürücüsü kurulup kontrol kartı COM8 üzerinden kullanıldı. Tek sensör testi ve elle komut verilen, zaman aşımında PWM'i durduran servo testi eklendi. Altı mesafe sensörü kısa masa denemelerinde 10/20 cm çevresinde karşılaştırıldı; SG90 ve MG995'te kısa yüksüz hareket kullanıcı tarafından doğrulandı. Beş kutu ve ilk sensörün metal tutuculu geçici montajı görüldü. Adaptör ve bağlantılar kontrol edildi; ölçülmemiş elektrik değerleri doğrulanmış sayılmadı.
 
-Kanıtlar: [sensör masa testi](SENSOR_MASA_TESTI_2026_10_15.md), [servo masa testi](SERVO_MASA_TESTI_2026_10_15.md), [ilk kutu denemeleri](KUTU_SENSOR_DENEMESI_2026_10_15.md).
+Kanıtlar: [sensör masa testi](SENSOR_MASA_TESTI_2026_10_15.md), [servo masa testi — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md), [ilk kutu denemeleri](KUTU_SENSOR_DENEMESI_2026_10_15.md).
 
 ### 15–16 Ekim: ilk kutu, sorunlu hedefler ve canlı ekran
 
@@ -310,3 +453,134 @@ Bir sonraki somut adım:
 ```
 
 Proje tamamlandığında README, nihai bağlantı tablosu, kalibrasyon tablosu, mekanik yerleşim, kurulum, model kaynağı ve kabul testleri bu kayıtlardan hazırlanacak. Detaylı aktarım planı: [GitHub hazırlığı](GITHUB_HAZIRLIK.md).
+
+### 28 Kasım: kapalı konumdan açılıp başlangıca dönüş ekranı
+
+45° ana düğme ve komut aşamaları eklendi; baştaki ek CLOSE kaldırıldı.26 sahte seri test ve JS syntax geçti; panel yeniden başlatılıp pasif health sürüm2/idle doğrulandı. Hareket gönderilmedi, gerçek açı/kapalı referans kabulü yapılmadı. [Yerel montaj kaydı — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md), [anonim kullanım — eski servo kaydı kaldırıldı](MOTOR_SIFIRLAMA_2026_11_28.md).
+
+28 Kasım kullanıcı denemesi: yeni ekranla kapak yaklaşık90° açılıp45° geri kapanıyor; istenen45° açılıp başlangıca tam dönüş gerçekleşmedi. Seri kaydında L45→CLOSE→STOP onayları mevcut, bu fiziksel kapanma kanıtı değil. Dönüşhedefi1000us/açılma1500us; gerçekkapalıreferans ölçülmedi. Beyazkolun da geri dönememesi ile kolun dönüp kapak bağlantısının dönememesi ayrımı soruldu. Yeni hareket, firmware veya sayısal hedef değişimi yapılmadı; yazılım testleri fiziksel başarısızlığı geçersiz kılmıyor.
+
+28 Kasım dönüş süresi denemesi: kullanıcı beyaz kolun da başlangıca dönemediğini doğruladı ve mekanik bağlantıyı ayırmayı reddedip arka tarafta düzenleme istedi. Önceki kapalı hedef uyumsuzluğu ifadesi kesin tanı değildir. Erken sinyal kesilmesi olasılığı için yalnız çevrimde CLOSE hedefinin uygulanma süresi1,5s→3,5s değiştirildi;1000µs kapalı/açılmahedefleri, firmware ve mekanik bağlantı değişmedi. Bu değişim45°kalibrasyonu/tamkapanma garantisi değildir.27sahte seri test ve JSsyntax geçti. Aktif hareket olmadığı health ile kontrol edilip panel yenilendi; health COM8/idle/dönüş3,5s doğrulandı. Motor hareketi gönderilmedi. Sıradaki kullanıcı gözlemi sinyal süresi ile hedef/gerçek konum ayrımını çözmeli; geçmiş90aç/45geri başarısızlığı korunuyor.
+
+28 Kasım10/20/30/40isteği: dörtayrıaç-geridön düğmesi anaekrana eklendi;45/90ayrıntıda korundu. L10/20/30/40→1111/1222/1333/1444µs, sonrasında1,5s→CLOSE1000µs3,5s→STOP. Nominal hedefler, gerçek kapak açıları ölçülmedi. Yeni LID_STEPS yetenek sorgusu; eski kartta yeniistekler engelli.28sahte seri test,JSsyntax,firmwarederlemesi geçti. Hareketolmadığıhealthkontrolüsonrasıservoişlemikapatıldı;COM8üzerindenno-stub57600uygulamayazımı278528bayt53,6s hashverified. Panel yenidenbaşladı;healthsmallsteps=true/idle veHTTP200dörtbuton doğrulandı. Yeni hareketkomutu gönderilmedi;90aç45gerihatasının fizikselçözümü varsayılmadı. Kaynak/test/anonimkullanımGitHubagönderilecek;özelkayıtlar/binaryyerel. Sıradakiadım10derecehedefineaitkullanıcıgözlemi.
+
+## 28 Kasım14.12.10 videosu — eksik geri dönüş
+
+Kullanıcının yeni videosu6,2333s/186kare/~29,8396fps;12eşitaralıklı kare yerelde data/servo-video-141210 klasörüne çıkarıldı ve tamamı incelendi. Başta ahşap kol görüntüde sağa/yukarı uzanıyor. Açılmada kol sola geçiyor; ardından ters yönde bir miktar dönüyor, fakat ilk kol konumuna ulaşmıyor. Son karelerde kapakta aralık kalıyor. Video açı ölçümü değildir;90/45sayısal fiziksel ölçümü yapılmadı. Güncel panel kaydının enson L45/CLOSE/STOP onayları mevcut; videoilekomutları tam zaman eşleme yapılmadı.
+
+Kullanıcının istediği videonun başındaki kapalı konuma geri dönmek. Önceki10aç90tersisteğini zorunluolarakbaşlangıcın80ötesine zorlama diye yorumlamak bu gözlemi karşılamıyordu; bu yorum düzeltildi. Yazılım CLOSE1000us referansı gerçekbaşlangıçkonumunun ölçümü değil. Hedefreferansı/servo konum tepkisi/yük altında ulaşma ayrımı henüz kesinleşmedi. Yeni hedef atanmadı, hareket gönderilmedi ve tamkapanma başarı sayılmadı. Fizikselmontaj değişmedi. Kişisel video/kareler GitHub'a eklenmez.
+
+## Kapalı hedef ince ayarı ve başarısız yön gözlemleri
+
+Kullanıcı bağlantıyı ayırmadan arka tarafta ayar istedi. Firmware P500..P2000 mutlakhedef komutları ve pasif PULSE_CAPS desteği eklendi; eski komut hedefleri korunuyor. Panel25µs azalt/artır tekadım0,35s+STOP, gözle onaylı hedefi hareket göndermeden yerel JSON'a atomikkayıt, çevrim hedeflerini kayıtlıkapalıya göre kaydırma, sınır/hata/yenidenoynatmama kontrolleri içeriyor. Kayıtsonrası gerçekkapak açısı doğrulanmış sayılmıyor.35sahte seri test,JSsyntax ve sahtefetchUIkapıları geçti; firmwarederlenipCOM8no-stub57600ile278528bayt53,5s yazıldıhashverified. HTTP200/PULSE_CAPS/idle görüldü.
+
+Tek P975(1000'den−25)→STOPonaylıkomutu gönderildi; kullanıcı 'Tersine daha fazla açıldı' dedi. Önceki hedefe tek P1000(+25)→STOPonaylıdönüşgönderildi; kullanıcı 'Daha da açıldı' dedi. SonraSTOPtekrar onaylandı; yeni hareket gönderimi durduruldu. Kapalı konum kaydedilmedi. İki zıt hedef adımı da açılma arttı diye gözlendiğinden ilk yön varsayımı doğrulanmadı. Şuayrım soruldu: motorçalışırkenaynıyönde açılma mı, yoksa önce kapanıp sinyal kesilince yükün yeniden açması mı? Sürekli dönen tip, konum geri besleme sorunu veya yük/geometri bu gözlemlerden kesin tanılanmadı. Özelgörseller/çalışmakayıtlarıyerel;anonimtekniksonuç ve kaynak/testlerGitHubagönderilecek. Başarısızlıklar korunuyor.
+
+Kullanıcı sonayrım sorusuna “baştan başla her şey bok oldu” yanıtını verdi. STOP tekrar onaylandı. Hareket ve kayıt düğmeleri kaldırılıp/engellenip hizmet setup_reset=true pasif başlangıçta açıldı; yalnızSTOP kullanılabilir. HTTPhealth idle/kalibrasyonfalse doğrulandı.36sahte seri test ve güncelpasifUItesti geçti. İnceayar1000altı/üstü ikiadımdan fizikselbaşarıveya kesinservotipi sonucuçıkarılmadı; kaynaklar başarısızdeneykaydıyla korunur. Şimdikiilkfizikseladım harici5Vadaptörbeslemesini kesmek; mekanikbağlantıyı sökmeisteği tekrarlanmadı. Yeni hareket gönderilmedi, kapalıhedefkaydedilmedi.
+
+## Destekli yeniden başlangıç ve üç kısa hedef denemesi
+
+Kullanıcı adaptörün çıkarıldığını, kapak altına destek konduğunu ve adaptörün yeniden takıldığını sırasıyla hazır yanıtlarıyla doğruladı. Desteğin konumu ve gerçek yükü taşıması fotoğrafla henüz doğrulanmadı. Bağlantı sökülmedi. Pasif panelde yalnız adı sabit tanılama isteği istisnası eklendi:1500/1600/1400µs ayrı hedef, heristekte ACK sonrası0,2s bekleme ve STOP; ARM/arahedef/otomatikdönüş/yineleme/kayıt yok. Toplam PWM süresi seri ACK gecikmesini de içerir ve fiziksel süre ölçülmedi.
+
+Tektek, her yeni gözlem sonrası gönderildi: P1500→STOPonaylı, kullanıcı 'Açılma yönüne hareket etti'; P1600→STOPonaylı, kullanıcı 'Yine açılma yönüne hareket etti'; P1400→STOPonaylı, kullanıcı 'Hayır, yine açılma yönüne gitti'. Son STOPtekrar onaylandı,phase=stopped/setup_reset=true/kalibrasyonfalse. Doğru kapatma yönü veya motor tipi bu denemelerle doğrulanmadı; hareketvebeslemeverileri yalnızkullanıcıgözlemi/seriACK olarakayrı tutulur. Yeni hareket gönderimi kesildi. Sonraki adım beslemeyikesip destek/servo/kapak ilişkisini aynıgörselde incelemek. Tekrarlı açı denemesi yapılmayacak.
+
+39testlikpaket ve sonradaneklenen3hedef/APItesti ayrıayrı geçti; pasifUIkapısı testi geçti. Firmwaredeğişmedi ve yeniyüklemeyapılmadı; yalnızPythonpaneli yenidenbaşlatıldı. Yerel özel raporlar/görseller/çalışmakayıtları GitHub'a konmaz; anonim kullanım+kontrolkaynağı+test korunur. Fizikselbaşarı/tamkapanma kabulü yok.
+
+28Kasım açılmaaçısı bildirimi: kullanıcı özellikle istenenderecedeaçılmadığını vurguladı. Önceki45seçiminde yaklaşık90gözlemine dayanarak yazılım açıklıkfarklarına geçici0,5katsayı uygulandı;1000kapalıvarsayımıiçin10/20/30/40/45/90→1056/1111/1167/1222/1250/1500µs. MutlakPhedefleri kullanılıyor; firmwarelegacyLxxveMG995binhedeflerideğişmedi, kartayazımyok. Eski45=1500hedefiyeni45=1250. Bu doğrusalvarsayım adaydır; kalibrasyon/gerçek motor açısı, yön veya tamkapanma başarısı değil.42sahte seri test ve pasifUItesti geçti. Yeni hareketkomutu gönderilmedi; panel setup_reset=true pasif tutulacak. Anonimkullanımbelgesigüncel ve tarihselbaşarısızlıklar korunuyor.
+
+Açılmaölçeği güncellemesinden sonra panel yenidenbaşlatma başarısız: COM8 açılamadı(FileNotFoundError),güncel seri listede yalnızBluetoothCOM3/COM4var.8892dinleyicisi yok. Son başarılıSTOPöncekiturda doğrulanmıştı; bu turmotorhareketigönderilmedi. Yazılım değişikliğiGitHub4778b11olarakgönderildiveuzakSHAdoğrulandı; servisçalışıyor/gerçekaçıdüzeldi iddiasıyok. Sıradaki işUSBkontrolkartınıngeri görünmesi, sonra pasifpanelibaşlatma.
+
+28Kasım14:38ekranı bağlantıreddi: yenidenkontrolde COM8CP210x geri görünüyordu,8892dinleyicisiyoktu. Mevcutbaşlatıcıylapanel yenidenaçıldı;healthbtu-servo/COM8/idle/setup_reset=true/çevrimsürüm3/açıkhedef1250 veHTTP200doğrulandı. Hareketkomutu gönderilmedi; normaldüğmeler pasif, kalibrasyonyok. ÖncekiUSBkaybıkaydıtarihseldir; kaynak/firmwaredeğişmedi.
+
+28Kasım kullanıcı pasifekranda hangidüğmeyle çalıştıracağını sordu. Açık isteği üzerine yalnızcycle10içinbaşlatıcı -AllowLid10Test /Python--allow-lid10-test seçeneği eklendi. Varsayılanpasifmodkorunur; buseçenekyalnız yaklaşık10aç-geridönçevrimini kullanıcıtıklamasıyla açar.20/30/40/45/90,MG995/eskiayar/kayıtistekleripasifmodda409. UIyalnız10veSTOPaçık,komut sırasında10kilitliSTOPaçık. HedefP1056→1,5s→P1000→3,5s→STOP; gerçek10/kapanmadoğrulanmadı. YeniAPIkapısı ve varsayılanpasifAPItesti(2test) ileUIkapıları geçti. HizmetbuyetkiyleyenidenaçıldıHTTP200/allow_lid10_test=true/idle; bu turgerçekmotorkomutugönderilmedi, kullanıcıkendideneyecek.
+
+28 Kasım yaklaşık10° kullanıcı denemesi: fotoğrafta kapak aralık kaldı; kullanıcı geri kapanmadığını bildirdi. Seri kayıtta iki çevrim için P1056→P1000→STOP onayları var. Gerçek açı ve fotoğrafın hangi istekle tam eşleştiği ölçülmedi. STOP onaylandı. Deneme öncesi başlangıç konumunun1000µs hedefine eşleştiği doğrulanmadı. Açılma aralığını yarıya indirme fiziksel kapanmayı çözmüş sayılmıyor. Panel deneme seçeneği olmadan yeniden açıldı: setup_reset=true/allow_lid10_test=false/idle. Yeni hareket veya açı denemesi gönderilmedi. Özel fotoğraf yerelde kalır.
+
+## Güncel karar — 28 Kasım 2026 servo sıfırlama
+
+Kullanıcı servo ile ilgili önceki çalışmanın kaldırılmasını ve sıfırdan başlanmasını istedi. Panel ve motor sinyali durduruldu. Eski servo ekranı/kod/ayar/test/görsel ve yerel çıktı dosyaları kaldırıldı; ana firmware'de fiziksel motor sürüşü çıkarıldı. Başarısız testler başarılı kabul edilmedi; sürümlü geçmiş Git'te durur. Kaynak fotoğrafların özgün dış konumları değiştirilmedi. [Sıfırlama ayrıntıları](MOTOR_SIFIRLAMA_2026_11_28.md). Kart başlangıç yazılımı, derleme ve gönderim sonucu tamamlanınca kayda eklenecek.
+
+Sonuç: controller_dry, controller_hardware ve idle_reset derlemeleri geçti. Kartın eski uygulaması270336bayt/52,1s yazımla değiştirildi; flash hash doğrulandı. Pasif seri sorguda BTU_IDLE_RESET motion=disabled alındı.8892paneli kapalıdır. Kontrol/sensör11testi geçti. Geniş başlatıcı testi tamamlanmadan takıldı ve durduruldu; başarılı sayılmadı. Yeni servo hareketi veya kalibrasyonu yapılmadı. Önceki servo çalışması sıfırdan başlanacak duruma alındı.
+
+28Kasım yeni dışservo uygulaması: kullanıcı fotoğraftaki ayarları kaydet istedi ve canlı136ilefoto126farkı sorulunca126olarakonayladı. Kapalı126/açık55/bekleme3000ms/adım20ms/kapalıtutmaTrue/P26 dosya varsayılanları veAYARLAR.json olarak dışklasöre kaydedildi. Kaynakların kişiselyolları sadeleştirilmiş kopyası integrations/servo_panel altında. Import/çalıştırma yapılmadanPythonASTgeçti. CONFIG126553000201gönderildi; yanıt132, ardındanSTATUSyanıt131geldi. Canlıayarlar126olarak doğrulanmadı (eşzamanlıUIdeğişimi veya yanıt eşleştirme belirsiz). Yenidenkomut/gönderimyapılmadı. Motorhareketi/firmwareyüklemeyok. Kullanıcının başarıbildirimi korunuyor, videosubekleniyor; fiziksel açıölçümü veya kesinservo tipi sonucu yok.
+
+28 Kasım16.26.04videosu:8,9s/266kare/~29,8876fps.12eşitaralıklı kontrolkaresi yerelde incelendi. Kapak başlangıçtakapalı, açılıp birkaçsaniyeaçıkbekliyor, sonra tersyöndedönüp başlangıçtakikapalıgörünümegeri geliyor. Bu videoda temel boşkapak aç-bekle-kapat davranışı gözlendi. Kesin açı, tam3s zamanölçümü, nesneyükü, dikçalışmakonumu, sıkışma veya tamayırmasistemi kabulü yapılmadı.126/55/3000/20/tutmaaçık kullanıcıcadosyayakaydetmeküzereonaylanmış profildir; videoileaynıandaayarkaydıkesinkorelasyonuyok. Önceki sürekli dönüş ihtimali kesinmotor tipi tanısı değildir; yeni video tersyöndegeri dönüşü gösteriyor. Hareketkomutugönderilmedi. Özelvideo/karelerGitHub'akonmaz.
+
+
+29Kasım büyükservo yeni klasör:8896ekranı açıldı; send_command→connect kilidi RLockile düzeltildi. COM8connectedtrue fakatJSONdurumyanıtıhatası/fw_readyfalse. Yeni motorhareketiveyüklemeyok. Kaynak integrations/mg995_panel içindeanonimyollarlakorundu; küçükservo126/55profili değiştirilmedi.
+
+29Kasım kanalplanı: Btu sonsepeti doğrudan okundu. Büyükdönerdisk yok; mil/yatak eski plandan çıkarılmış. Mevcutmenteşe/braket/telvevidasetiyle menteşelipivot+itmeçekmebağlantısı aday olarak seçildi. Ölçü/yük/montaj kabulü yok; docs/KANAL_MG995_MENTESE_TASLAGI.md. Yeni satınalma/hareket yok.
+
+
+## 29 Kasım 2026 — Servo görev değişimi
+
+Kullanıcı büyük MG995 servoyu kapakta, küçük SG90 servoyu kanalda kullanmaya karar verdi. Yeni kaynak integrations/servo_roles, web portu8897; kanalP25, kapakP26. Eski126/55profili ve önceki kaynaklar tarihsel olarak korunur. Yeni90/90kapak başlangıcı kalibrasyon değildir; kutu hedefleri de ölçülmemiştir. Görev ayarları ayrıdosyada. USBotomatikbağlantı/flash kaldırıldı, firmwarekimliğiV2 ile eskiyazılıma hareketkapısı eklendi. Yeni firmwarederlendi; PythonAST, JSsyntax, iki protokoltesti geçti. İlkderleme sandbox işlembaşlatma hatası verdi; izinli derlemebaşarılı. Ekranbaşlatma ilkotomatikdenetimde USBizleyiciriski gerekçesiyle reddedildi; izleyicinin kaldırıldığı kodla gösterilip pasifbaşlatma kabul edildi. Flash/motorhareketiyok. Fizikselkablolar/montaj değişimi henüzdoğrulanmadı; yeni servolarda açı/yük kabulüyok. Sonrakiadım beslemelerkapalıyken MG995P26/SG90P25bağlantısı, ardından kontrollü ayrı kalibrasyon.
+
+29Kasım kullanıcı ekranın hâlâ kanal odaklı olduğunu düzeltti. MG995 kapak bölümü üstte, SG90 kanal altta; başlık kapak kontrolü olarak değiştirildi. PythonAST/JSsyntax ve iki protokoltesti geçti; ilk yerleşimassert CSS seçicisine takıldı, DOMid karşılaştırmasıyla düzeltildi. Webyenidenbaşlatılıp tarayıcıdagörünümdoğrulandı. Motorhareketi/flashyok.
+
+29Kasım kullanıcı fotoğraftaki ayar ekranını yalnızMG995kapak için, SG90kanalı ayrısite için açıkçaistedi.8897kapak/8898kanal ayrıHTML, tekUSBsahibi servissüreci yapıldı. Kapakmanuel/çevrim/açı/bekleme/hız/tork ayarları ayrıLIDkomutlarıvekalıcıkayıt;V3firmware. Dört sahte-seritest, PythonAST, ikiJSsyntax, firmwarederleme geçti; ikisayfatarayıcıdadoğrulandı. Flash/hareket/yenikalibrasyonyok. İlktestçalıştırmaotomatikdenetimdeserierişimriskiylereddedildi; test serialmodülü tamamen sahte yapıldı, risksiztestgeçti. Yeni fw karta yüklenmedi.
+
+29Kasım kullanıcı sonfotoğraftaki MG995kapak ayarlarını şimdilikkaydet istedi: kapalı180/açık120/bekleme2000ms/adım30ms/tutmaTrue/P26. Ayrı MG995_KAPAK_KAYIT_2026_11_29.json profili kaydedilip geriokumadoğrulandı. Diskteki canlıotomatikkayıt farklı:180/122/2000/40/True; fotoğrafprofilinin üzerine geçirilmedi, canlıdeğerlerdeğiştirilmedi. Motor/CONFIG/flashgönderilmedi. Geçiciprofil, fizikselkalibrasyonbaşarısıkabulüyok.
+
+29Kasım kullanıcı kapanışsonrası5sinyalkesmesüresiniseçti. V4finishLidClose: kapanmarampasısonrası5000mshedefitut→yalnızkapakPWM0;STOPiptaledebilir. CYCLE/CLOSE/SORTkapsamı, manuelGOTO/açmahariç. Süresiztutmaistisnasıvarsayılankapalı. AST/JSsyntax/4sahte-seritest/firmwarederlemegeçti. MevcutservisSTOPok,webV4kontrolüyleyenidenaçıldı;flashyok. Canlıayarlar170/180/2000/5/falsegörüldü;değiştirilmedi,fotoğraf180/120profilikorundu. Fizikselsüre/kapanışkabulüyok. SonrakiadımadaptörkapalıUSBileyeniV4yükleme,sonrakullanıcıkontrollüdeneme.
+
+29Kasım sonfotoğrafkayıtonayı: MG995kapak180/120/2000/30/süresiztutmafalse/kapanışsonrası5000ms/P26. integrations/servo_roles/MG995_KAPAK_GUNCEL.json kalıcıgüncelprofil; öncekitutmatrueprofilitarihselkorundu. Yerelgorev_ayarlari_v2.jsonaynıdeğerlerlegeriokumadoğrulandı. FotoğraftaPWM0durdurulmuşdurum;ayaralanıdeğil. Yeni motor/CONFIG/flashgönderilmedi. V4yüklemebaşarısıöncekiturcanlıpanelgünlüğündegörülmüştü;buadımfiziksel5ssüre/kapanışkabulüdeğil.
+
+29Kasım yalnız açıkbekleme2→3s kullanıcıtalimatı: MG995_KAPAK_GUNCEL.json hold_ms3000olarakgüncellendi;difftekalanolduğudoğrulandı.180/120/30ms/süresizfalse/kapanışsonrası5skorundu. Canlıekranzaten3.0sgösteriyordu;yenihareket/CONFIGgönderilmedi. Fizikselçevrimbaşarısıçıkarılmadı.
+
+29Kasım kanalekranında takılıyükleniyor/eskihazırhatası: sonflashInvalidhead0x48serigürültüsübağlantıhatasıylabaşarısız; yeniSTATUSyanıtıyok. Pythonpaneldisconnect/queryöncesifw_readytemizler, sessizkomutokfalse, sorguzamanaşımıKARTTANYANITALINAMADI; yüklemebitimibaşarısız/yanıtdoğrulanmadıdurumu.5sahte-seriregresyon+4ayrısitekontroltestigeçti;AST/JSsyntaxkontrolü. Yüklemeolmadığıdoğrulanıpeskihamdurumyereldekorunupwebservisyenidenaçıldı; mevcutservisconnectyalnızSTATUSdenedi,fw_readyfalse/yanıtyokdoğrulandı. Hareket/flash/ayar değişimiyok. FizikselbağlantıP25kullanıcıbildirimi, motorçalışmasıdoğrulanmadı.
+
+
+## 1 Aralık 2026 — Gerçek malzeme envanteri (3 sayfalık PDF) ve 6 adımlık yol haritası
+
+Kullanıcı Antigravity ortamına geçiş yaptı ve 3 sayfalık gerçek malzeme envanteri PDF'sini (Amazon, TLS Robotik, Robotistan/n11/Alkaya) paylaştı:
+- **Mekanik ve montaj:** 5 mm beyaz fotoblok (50×70 cm, 5 levha), 120×150 cm ahşap taban, 30×30 mm metal yaprak menteşe (4 adet), MG995 metal montaj braketi (1 adet), SG90 servo tutucusu (1 adet), 1.5 mm paslanmaz çelik tel (1 m), M3/M4/M5 vida-somun-pul seti (770 parça), 20 W silikon tabancası + 10 çubuk, 300 mm kablo bağı (100 adet). (UFL000 yatak ve 10 mm çelik mil bu envanterde yer almıyor.)
+- **Motorlar ve anahtarlar:** MG995 180° servo (1 adet — 29 Kasım kararıyla kapakta, GPIO26), SG90 180° mikro servo (1 adet — 29 Kasım kararıyla kanalda, GPIO25), makaralı kollu mikro anahtar SPDT (1 adet), IC-180W kalıcı ışıklı aç/kapa anahtarı (1 adet), 6×6 mm push button (2 adet).
+- **Kartlar, sensörler ve aydınlatma:** NodeMCU ESP-32S kontrol kartı (sonradan temin edildi), ESP32-CAM + ESP32-CAM-MB USB tabanı (fiziksel sensör OV5640), 6 adet HC-SR04 + metal sabit braketler, Alkatronik 5730 5V/3W harici beyaz LED modülü (1 adet), 1 kΩ ve 2 kΩ dirençler (10'ar adet).
+- **Güç ve kablolama:** Mervesan MRW-2505 5V/5A adaptör, 2.1 mm vidalı dişi DC jak, 1000 µF/25V elektrolitik kondansatör, 5 girişli mandallı klemens (3 blok), 830 pin breadboard, dişi-dişi / erkek-dişi / erkek-erkek 40'lı jumper paketleri, 2×0.75 mm² hoparlör kablosu (BTU için ~3 m), 2 adet 1 m Micro-USB veri kablosu, makaron seti.
+
+**Kullanıcının belirlediği 6 adımlık sıra:**
+1. Kanal açılarını ayarlama (SG90, GPIO25, 8898 ekranı)
+2. Hazne ve kanal birleşimi (MG995 kapak GPIO26 + döner kanal uyumu)
+3. Kamera model eğitimi (yüksek doğruluklu yeniden eğitim)
+4. Montaj öncesi tüm bileşenleri birlikte test etme (otomatik akış)
+5. Hocaya sunumluk web takip ekranı ve ilişkisel veritabanı oluşturma
+6. Tüm sistemi çalışır şekilde 120×150 cm tabana monteleme
+
+
+## 2 Aralık 2026 — Kamera sınıflandırma modeli v5 yükseltmesi (`btu-mixed-mnv1-192-retrained-v5`)
+
+- **İstenen işlem / önceki sorun:** Kullanıcı mevcut `v4` modelinin (`%80,54` INT8 test doğruluğu, `0.788` makro F1, özellikle düşük metal precision `0.637` ve cam precision `0.725`) eğitim kapasitesinin yetersiz kaldığını belirterek doğruluğun yükseltilmesini ve gerekli değişikliklerin GitHub'a gönderilmesini istedi.
+- **Yapılan gerçek değişiklikler ve ilgili dosyalar:**
+  - `ml/prepare_retraining.py`, `ml/retraining_manifest.csv`, `ml/retraining_audit.json`: Ayrılmış `validation` (`3.089`) ve `test` (`3.104`) holdout kümeleri bire bir korunarak temiz aday havuzundaki kullanılmamış görseller denetlendi; eğitim seti `11.477` → **`12.955`** görüntüye çıkarıldı (`cross_split_exact_groups=0`, kamera fotoğrafları eğitime katılmadı).
+  - `ml/train.py`, `ml/compare_retraining.py`, `ml/finish_retraining.py`, `ml/predict.py`: `MobileNetV1 alpha=1.0` (`192×192` RGB), `256` birimli `ReLU6` başlık katmanı, düz (flat) Functional grafik (temiz BatchNorm katlama), `CosineDecay` öğrenme takvimi, `0.05` etiket yumuşatma, dengeli sınıf ağırlıkları (`üs=0.35`) ve `1.000` örneklik katmanlı INT8 kalibrasyonu eklendi.
+  - `ml/artifacts/` (`btu_int8.tflite` `3.781.600` bayt, `MODEL_KARTI.md`, `metadata.json`, `evaluation.json`, `comparison.json`, `checksums.json`), `docs/YENIDEN_EGITIM_2026_12_02.md`, `README.md`: Yeni `v5` modeli etkinleştirildi; önceki `v4` modeli `ml/artifacts_before_retraining_v5/` ve `ml/artifacts_retrained_v4/` altında korundu.
+- **Doğrulama ve gerçek sonuçlar:**
+  - Ayrılmış `validation` INT8 doğruluğu: `%81,32` → **`%91,58`** (`+10,26` puan; Float32 `%92,39`), makro F1 `0.795` → **`0.903`**.
+  - Ayrılmış `test` INT8 doğruluğu: `%80,54` → **`%90,01`** (`+9,47` puan; Float32 `%91,17`), makro F1 `0.788` → **`0.889`**.
+  - Sınıf bazlı yeni INT8 test F1 skorları: Cam `0.749` → **`0.850`**, Metal `0.719` → **`0.866`** (precision `0.637` → **`0.850`**), Plastik `0.841` → **`0.919`** (recall `0.764` → **`0.918`**), Kağıt `0.812` → **`0.901`**, Diğer `0.819` → **`0.910`**.
+  - `0,80` güven eşiğinde kapsam `%59,38` → **`%76,13`**, kabul edilenlerde doğruluk `%93,87` → **`%97,42`**; Float32–INT8 argmax uyumu `%95,68`; PC INT8 medyan çıkarım süresi `1,82 ms`.
+  - Veri bütünlüğü, karar köprüsü, renk profili, kamera paneli ve canlı `ml.photo_server` (`model_http_smoke.py`) testleri geçti.
+- **Sınırlar ve sıradaki iş:** Eğitim kamuya açık veri setleriyle yapıldı; gerçek ESP32-CAM + hazne içi `5V/3W` beyaz LED aydınlatması altında gerçek nesne kabulü ayrıca doğrulanacaktır. Ayrıntılı rapor: [2 Aralık yeniden eğitim raporu](YENIDEN_EGITIM_2026_12_02.md).
+
+
+## 2 Aralık 2026 — Gerçek ESP32-CAM (`COM5`) ile `v5` model nesne denemesi
+
+- `scripts/camera_usb_check.py` içine yerel `data/pio_tools` yolu eklendi; `8890` kamera paneli `COM5` (`OV5640`) gerçek modda başlatıldı.
+- Kullanıcının yaptığı gerçek atık çekimlerinde `btu-mixed-mnv1-192-retrained-v5` modeli denenen **tüm gerçek geri dönüşüm nesnelerinde 1. sırada doğru sınıfı** verdi: **Cam kavanoz `%94,5` (`candidate`, metal `%0,4` — eski `v4` aynı karede `%64,1 uncertain`)**, **Plastik şişe `%80,5` / `%79,7` (`8/8` çekimde 1. sınıf plastik)**, **Buruşturulmuş kâğıt `%59,4`**, **Siyah metal kutu `%53,5`**, **Karton ilaç kutusu `%43,4` (`2/2` çekimde kağıt)**. Atık dışı/küçük nesnelerde (2 küçük vida, kol saati) düşük skorla `uncertain` kalarak yanlış yönlendirmeyi engelledi.
+- Sol pembe pus ve kenar kararması nedeniyle bazı doğru sınıflar geçici `0.80` eşiğinin altında kaldı; sabit hazne + `5V/3W` beyaz LED montajı sonrasında sabit aydınlatma ve eşik kalibrasyonu ile tamamlanacak. Rapor: [Gerçek kamera v5 testi](KAMERA_V5_GERCEK_NESNE_TESTI_2026_12_02.md). Sırada küçük servo kanal açılarının (`8898`) ayarlanması var.
+
+
+## 2 Aralık 2026 — SG90 kanal mekanizması ve 5 kutu yönlendirme onayı
+
+- Kanal–SG90 bağlantısı için dikey `30×30 mm` menteşe + alt kızak + zemine sabit kablo bağlı SG90 + `1.5 mm` çelik tel görselleri hazırlandı (`docs/images/sg90_3d_montaj_2026_12_02.jpg`, `docs/images/sg90_kanal_teknik_sema_2026_12_02.png`).
+- Kullanıcı mekanizmayı kurup `8898` ekranından `COM8` / `BTU_SERVO_ROLES_V4` (`GPIO25`) ile `Kutu 1..5` (`[58°, 74°, 90°, 106°, 122°]`) arasında 20'den fazla ardışık yönlendirme denemesi yaptı (`1..5` sıralı ve `1↔5` uçtan uca geçişler seri kayıtta `HIZALANDI (DINLENMEDE)` ile tamamlandı) ve **"kanal tamam"** onayını verdi.
+- Kalıcı kanal profili `integrations/servo_roles/SG90_KANAL_GUNCEL.json` ve rapor [SG90 kanal doğrulaması](KANAL_SG90_DOGRULAMA_2026_12_02.md) kaydedildi. Sırada **2. Adım: Hazne ve kanal birleşimi** (`MG995` kapak `GPIO26` + döner kanal birlikte çalışması) var.
+
+
+## 12 Aralık 2026 — Sessiz servo tanısı ve yeniden yükleme isteği
+
+Kullanıcı adaptör takılıyken küçük ve büyük servoda ses/hareket olmadığını bildirdi. Ortak sunucu üzerinden yeni STATUS yanıtı alındı. Büyük servo için P27 tanı denemesi sonrası da ses/hareket olmadığı kullanıcıca bildirildi. Kullanıcı güç kaynağında 5 V gördüğünü söyledi; servo fişi üzerinde yük altında gerilim ölçümü doğrulanmadı. Kullanıcı P25/P26 ile yeniden yükleme istedi. Disk ve canlı durum yerelde yedeklendi; servo sunucusunun USB sahipliği kontrollü bırakıldı. Wi-Fi test desteğini koruyan V4 firmware tekrar yükleniyor. Sonuç ayrı raporda kaydedilecek; fiziksel çalıştı varsayılmayacak.
+
+
+**12 Aralık yeniden yükleme sonucu:** Kontrol karta Wi-Fi sağlık desteğini koruyan V4 yeniden yüklendi; hash kontrolü, yeni STATUS ve P25/P26 eşlemesi doğrulandı. Mevcut 180/160 kapak ve kanal disk ayarları korundu. Motor PWM’leri 0; hareket testi yok. Wi-Fi bu kontrolde bağlı değil. Büyük sinyal kablosu P27’den P26’ya geri taşınmalı. [Rapor](SERVO_YENIDEN_YUKLEME_2026_12_12.md).
