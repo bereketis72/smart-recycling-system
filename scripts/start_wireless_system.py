@@ -116,23 +116,51 @@ def main() -> int:
     _free_btu_ports()
     py = sys.executable
     procs = [
-        subprocess.Popen([py, "-m", "scripts.start_presentation", "--host", "0.0.0.0", "--mssql", "--device"], cwd=ROOT),
-        subprocess.Popen([py, "-m", "scripts.start_camera_panel", "--wifi-ip", cam_ip], cwd=ROOT),
-        subprocess.Popen([py, "integrations/kapak_panel/kapak_ekrani.py", "--wifi-ip", ctrl_ip], cwd=ROOT),
-        subprocess.Popen([py, "integrations/kanal_panel/kanal_ekrani.py"], cwd=ROOT),
-        subprocess.Popen([py, "integrations/auto_sort/otomatik_ayirma_sitesi.py", "--host", "0.0.0.0"], cwd=ROOT),
+        subprocess.Popen(
+            [py, "-m", "scripts.start_presentation", "--host", "0.0.0.0", "--mssql", "--device", "--quiet"],
+            cwd=ROOT,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        ),
+        subprocess.Popen(
+            [py, "-m", "scripts.start_camera_panel", "--wifi-ip", cam_ip],
+            cwd=ROOT,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        ),
+        subprocess.Popen(
+            [py, "integrations/kapak_panel/kapak_ekrani.py", "--wifi-ip", ctrl_ip],
+            cwd=ROOT,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        ),
+        subprocess.Popen(
+            [py, "integrations/kanal_panel/kanal_ekrani.py"],
+            cwd=ROOT,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        ),
+        subprocess.Popen(
+            [py, "integrations/auto_sort/otomatik_ayirma_sitesi.py", "--host", "0.0.0.0"],
+            cwd=ROOT,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        ),
     ]
     time.sleep(3.0)
     webbrowser.open("http://127.0.0.1:8899/")
     webbrowser.open("http://127.0.0.1:8870/")
     local_ips = _local_ipv4_addresses()
     pc_ip = str(local_ips[0]) if local_ips else "127.0.0.1"
+    print("", flush=True)
     print("==========================================================", flush=True)
-    print(f"TELEFONDAN ERIŞIM (Safari / Chrome):", flush=True)
-    print(f"  -> Otomatik Ayirma ve Kontrol Paneli: http://{pc_ip}:8899", flush=True)
-    print(f"  -> Sunum Dashboard (SQL Server)     : http://{pc_ip}:8870", flush=True)
+    print("HAZIR — TUM KABLOSUZ SISTEM + SQL SERVER CALISIYOR!", flush=True)
+    print("", flush=True)
+    print("TELEFONDAN GIRILECEK ADRESLER (Safari veya Chrome):", flush=True)
+    print(f"  1) Kontrol & Analiz (8899) : http://{pc_ip}:8899", flush=True)
+    print(f"  2) Sunum Dashboard  (8870) : http://{pc_ip}:8870", flush=True)
     print("==========================================================", flush=True)
-    print("Tüm kablosuz sistem + MSSQL çalışıyor! Durdurmak için Ctrl+C.", flush=True)
+    print("(Bu pencere acik kaldigi surece sistem calisir. Kapatmak icin pencereyi kapatin.)", flush=True)
     try:
         while True:
             time.sleep(1.0)

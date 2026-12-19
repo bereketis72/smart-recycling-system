@@ -51,10 +51,11 @@ def main():
     parser.add_argument('--mssql',action='store_true',help='Use explicitly configured project SQL Server; no SQLite fallback')
     parser.add_argument('--device',action='store_true',help='Accept real hardware events and telemetry from 8899 orchestrator')
     parser.add_argument('--import-sqlite',type=Path,help='Copy presentation samples into MSSQL without deleting the source')
+    parser.add_argument('--quiet',action='store_true',help='Suppress per-request HTTP access logs')
     args=parser.parse_args()
     if args.import_sqlite and not args.mssql:parser.error('--import-sqlite requires --mssql')
     app=create_app(args.database,connection_string=mssql_connection() if args.mssql else None,demo=not args.device)
     if args.import_sqlite:print('Imported presentation records:',import_presentation(args.import_sqlite,app.state.store),flush=True)
-    uvicorn.run(app,host=args.host,port=args.port)
+    uvicorn.run(app,host=args.host,port=args.port,access_log=not args.quiet,log_level='warning' if args.quiet else 'info')
 
 if __name__=='__main__':main()
