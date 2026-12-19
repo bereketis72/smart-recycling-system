@@ -590,7 +590,7 @@ function renderBins(binsInfo, perBinCounts, highlightBin, running, sensorsMap) {
   const entryEl = document.getElementById('entrySensorText');
   if (entryEl) {
     entryEl.textContent = entrySens
-      ? (entrySens.valid ? `Giriş Mesafesi: ${entrySens.distance_cm} cm` : 'Giriş: Yankı yok')
+      ? (entrySens.valid ? `Giriş Mesafesi: ${entrySens.distance_cm} cm` : 'Giriş: Hazne Boş')
       : '';
   }
   const entryCardHtml = (() => {
@@ -615,8 +615,14 @@ function renderBins(binsInfo, perBinCounts, highlightBin, running, sensorsMap) {
         `;
       } else {
         bodyHtml = `
-          <div style="margin-top:7px;padding:6px 8px;border-radius:8px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.4);font-size:0.74rem;color:#fcd34d;">
-            ⚠️ Yankı yok (Kabloyu / hedefi kontrol et)
+          <div style="margin-top:7px;padding:6px 8px;border-radius:8px;background:#090d16;border:1px solid #1e293b;">
+            <div style="display:flex;justify-content:space-between;font-size:0.76rem;font-weight:700;">
+              <span style="color:var(--muted);">📏 Önü Açık</span>
+              <span style="color:#3b82f6;">Hazne Boş (Bekliyor)</span>
+            </div>
+            <div class="bar-track" style="height:7px;margin-top:4px;">
+              <div class="bar-fill" style="width:0%;background:#3b82f6;"></div>
+            </div>
           </div>
         `;
       }
