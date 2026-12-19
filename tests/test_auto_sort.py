@@ -154,7 +154,7 @@ class AutoSortOrchestratorTests(unittest.TestCase):
             fake = FakeHttpClient(category="paper")
             fake.entry_cm = 12.0
             flow = AutoSortOrchestrator(SortRunStore(Path(tmp)), http_client=fake)
-            flow.set_entry_auto(True, threshold_cm=18.0)
+            flow.set_entry_auto(True, threshold_cm=30.0)
 
             r1 = flow.poll_entry_sensor_once(settle_delay_s=0.0, run_sync=True)
             self.assertFalse(r1["triggered"])

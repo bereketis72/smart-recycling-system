@@ -252,7 +252,7 @@ class AutoSortOrchestrator:
         self._warn_streaks: dict[str, tuple[int, int]] = {}  # (low_streak, high_streak)
         # 6. Giriş sensörü (P13/P34) otomatik tetikleme ayarları
         self.entry_auto_enabled = False
-        self.entry_threshold_cm = 18.0
+        self.entry_threshold_cm = 30.0
         self._entry_hit_streak = 0
         self._entry_armed = True
         self._entry_cooldown_until = 0.0
