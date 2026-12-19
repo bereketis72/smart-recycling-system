@@ -168,7 +168,7 @@ class AutoSortOrchestratorTests(unittest.TestCase):
             flow._entry_cooldown_until = 0.0
             r3 = flow.poll_entry_sensor_once(settle_delay_s=0.0, run_sync=True)
             self.assertFalse(r3["triggered"])
-            fake.entry_cm = 25.0
+            fake.entry_cm = 45.0
             flow.poll_entry_sensor_once(settle_delay_s=0.0, run_sync=True)
             self.assertTrue(flow._entry_armed)
 
