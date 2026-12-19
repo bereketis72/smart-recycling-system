@@ -45,6 +45,7 @@ def import_presentation(path,destination):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--host',default='127.0.0.1')
     parser.add_argument('--port',type=int,default=8870)
     parser.add_argument('--database',type=Path,default=ROOT/'data/presentation.sqlite3')
     parser.add_argument('--mssql',action='store_true',help='Use explicitly configured project SQL Server; no SQLite fallback')
@@ -54,6 +55,6 @@ def main():
     if args.import_sqlite and not args.mssql:parser.error('--import-sqlite requires --mssql')
     app=create_app(args.database,connection_string=mssql_connection() if args.mssql else None,demo=not args.device)
     if args.import_sqlite:print('Imported presentation records:',import_presentation(args.import_sqlite,app.state.store),flush=True)
-    uvicorn.run(app,host='127.0.0.1',port=args.port)
+    uvicorn.run(app,host=args.host,port=args.port)
 
 if __name__=='__main__':main()

@@ -738,6 +738,7 @@ async function refreshState() {
     const api = (data.health && data.health.api) || {};
     const apiBadge = document.getElementById('apiBadge');
     if (apiBadge) {
+      apiBadge.href = `${window.location.protocol}//${window.location.hostname}:8870/`;
       if (api.ok) {
         apiBadge.className = 'badge ok';
         apiBadge.innerHTML = `<span class="dot"></span>${api.storage === 'mssql' ? 'MSSQL Hazır' : 'DB Hazır'} (8870 ↗)`;

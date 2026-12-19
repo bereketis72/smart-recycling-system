@@ -14,10 +14,9 @@ import webbrowser
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _local_ipv4_networks() -> list[ipaddress.IPv4Network]:
+def _local_ipv4_addresses() -> list[ipaddress.IPv4Address]:
     out = subprocess.check_output(["ipconfig"], text=True, encoding="utf-8", errors="ignore")
-    nets: list[ipaddress.IPv4Network] = []
-    seen: set[str] = set()
+    ips: list[ipaddress.IPv4Address] = []
     for line in out.splitlines():
         if "IPv4" in line and ":" in line:
             ip_str = line.split(":", 1)[1].strip().split("(")[0].strip()
@@ -27,13 +26,20 @@ def _local_ipv4_networks() -> list[ipaddress.IPv4Network]:
                 continue
             if not ip.is_private or ip.is_loopback or str(ip).startswith("169.254."):
                 continue
-            prefix = 28 if str(ip).startswith("172.20.10.") else 24
-            net = ipaddress.IPv4Network(f"{ip}/{prefix}", strict=False)
-            if str(net) not in seen:
-                seen.add(str(net))
-                nets.append(net)
-    # Prioritize iPhone hotspot (172.20.10.0/28) first if present
-    nets.sort(key=lambda n: 0 if str(n).startswith("172.20.10.") else 1)
+            ips.append(ip)
+    ips.sort(key=lambda a: 0 if str(a).startswith("172.20.10.") else 1)
+    return ips
+
+
+def _local_ipv4_networks() -> list[ipaddress.IPv4Network]:
+    nets: list[ipaddress.IPv4Network] = []
+    seen: set[str] = set()
+    for ip in _local_ipv4_addresses():
+        prefix = 28 if str(ip).startswith("172.20.10.") else 24
+        net = ipaddress.IPv4Network(f"{ip}/{prefix}", strict=False)
+        if str(net) not in seen:
+            seen.add(str(net))
+            nets.append(net)
     return nets
 
 
@@ -110,15 +116,22 @@ def main() -> int:
     _free_btu_ports()
     py = sys.executable
     procs = [
-        subprocess.Popen([py, "-m", "scripts.start_presentation", "--mssql", "--device"], cwd=ROOT),
+        subprocess.Popen([py, "-m", "scripts.start_presentation", "--host", "0.0.0.0", "--mssql", "--device"], cwd=ROOT),
         subprocess.Popen([py, "-m", "scripts.start_camera_panel", "--wifi-ip", cam_ip], cwd=ROOT),
         subprocess.Popen([py, "integrations/kapak_panel/kapak_ekrani.py", "--wifi-ip", ctrl_ip], cwd=ROOT),
         subprocess.Popen([py, "integrations/kanal_panel/kanal_ekrani.py"], cwd=ROOT),
-        subprocess.Popen([py, "integrations/auto_sort/otomatik_ayirma_sitesi.py"], cwd=ROOT),
+        subprocess.Popen([py, "integrations/auto_sort/otomatik_ayirma_sitesi.py", "--host", "0.0.0.0"], cwd=ROOT),
     ]
     time.sleep(3.0)
     webbrowser.open("http://127.0.0.1:8899/")
     webbrowser.open("http://127.0.0.1:8870/")
+    local_ips = _local_ipv4_addresses()
+    pc_ip = str(local_ips[0]) if local_ips else "127.0.0.1"
+    print("==========================================================", flush=True)
+    print(f"TELEFONDAN ERIŞIM (Safari / Chrome):", flush=True)
+    print(f"  -> Otomatik Ayirma ve Kontrol Paneli: http://{pc_ip}:8899", flush=True)
+    print(f"  -> Sunum Dashboard (SQL Server)     : http://{pc_ip}:8870", flush=True)
+    print("==========================================================", flush=True)
     print("Tüm kablosuz sistem + MSSQL çalışıyor! Durdurmak için Ctrl+C.", flush=True)
     try:
         while True:
