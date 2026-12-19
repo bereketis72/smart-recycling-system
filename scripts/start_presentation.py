@@ -48,10 +48,11 @@ def main():
     parser.add_argument('--port',type=int,default=8870)
     parser.add_argument('--database',type=Path,default=ROOT/'data/presentation.sqlite3')
     parser.add_argument('--mssql',action='store_true',help='Use explicitly configured project SQL Server; no SQLite fallback')
+    parser.add_argument('--device',action='store_true',help='Accept real hardware events and telemetry from 8899 orchestrator')
     parser.add_argument('--import-sqlite',type=Path,help='Copy presentation samples into MSSQL without deleting the source')
     args=parser.parse_args()
     if args.import_sqlite and not args.mssql:parser.error('--import-sqlite requires --mssql')
-    app=create_app(args.database,connection_string=mssql_connection() if args.mssql else None)
+    app=create_app(args.database,connection_string=mssql_connection() if args.mssql else None,demo=not args.device)
     if args.import_sqlite:print('Imported presentation records:',import_presentation(args.import_sqlite,app.state.store),flush=True)
     uvicorn.run(app,host='127.0.0.1',port=args.port)
 

@@ -26,8 +26,10 @@ class FakeHttpClient:
         self.stale_status_once = stale_status_once
         self.calls: list[tuple[str, str, dict | None]] = []
 
-    def get_json(self, url: str, timeout: float = 1.5) -> dict:
+    def get_json(self, url: str, timeout: float = 1.5, headers: dict | None = None) -> dict:
         self.calls.append(("GET", url, None))
+        if url.endswith("8870/health"):
+            return {"status": "ok", "storage": "mssql", "mode": "device"}
         if url.endswith("/health"):
             return {"serial_port": "COM5", "test_mode": False}
         if url.endswith("/api/state"):
@@ -48,8 +50,10 @@ class FakeHttpClient:
             }
         raise AssertionError(f"Unexpected GET {url}")
 
-    def post_json(self, url: str, payload: dict, timeout: float = 30.0) -> dict:
+    def post_json(self, url: str, payload: dict, timeout: float = 30.0, headers: dict | None = None) -> dict:
         self.calls.append(("POST", url, payload))
+        if url.endswith("8870/api/v1/events") or url.endswith("8870/api/v1/telemetry"):
+            return {"created": True, "duplicate": False}
         if url.endswith("/capture"):
             return {
                 "id": "11111111-2222-3333-4444-555555555555",
@@ -169,6 +173,36 @@ class AutoSortOrchestratorTests(unittest.TestCase):
             fake.entry_cm = 45.0
             flow.poll_entry_sensor_once(settle_delay_s=0.0, run_sync=True)
             self.assertTrue(flow._entry_armed)
+
+    def test_forwards_hardware_events_and_telemetry_and_blocks_full_bin(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = FakeHttpClient(category="paper")
+            flow = AutoSortOrchestrator(
+                SortRunStore(Path(tmp)),
+                api_url="http://127.0.0.1:8870",
+                http_client=fake,
+            )
+            res = flow.start_run(actuate=True, flash_capture=False, run_sync=True)
+            self.assertEqual(res["phase"], "completed")
+            api_events = [p for m, u, p in fake.calls if m == "POST" and u.endswith("/api/v1/events")]
+            self.assertEqual(len(api_events), 1)
+            self.assertEqual(api_events[0]["source"], "hardware")
+            self.assertEqual(api_events[0]["status"], "sorted")
+            self.assertEqual(api_events[0]["target_bin"], "paper")
+
+            # Simulate 3 consecutive <= 4.0 cm readings on Bin 1 (paper) -> warning=True -> blocked
+            for seq in (1, 2, 3):
+                flow._ingest_firmware_sensors({"1": {"valid": True, "cm": 3.5, "echo_us": 200, "seq": seq}})
+            flow._forward_telemetry_batch(flow.get_state()["sensors"], run_async=False)
+            api_tel = [p for m, u, p in fake.calls if m == "POST" and u.endswith("/api/v1/telemetry")]
+            self.assertEqual(len(api_tel), 1)
+            self.assertEqual(api_tel[0]["category"], "paper")
+
+            res_blocked = flow.start_run(actuate=True, flash_capture=False, run_sync=True)
+            self.assertEqual(res_blocked["phase"], "error")
+            api_events = [p for m, u, p in fake.calls if m == "POST" and u.endswith("/api/v1/events")]
+            self.assertEqual(api_events[-1]["status"], "blocked")
+            self.assertEqual(api_events[-1]["reason"], "bin_full")
 
 
 if __name__ == "__main__":

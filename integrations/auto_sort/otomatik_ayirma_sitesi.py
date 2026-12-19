@@ -38,6 +38,7 @@ BIN_DEFINITIONS: list[dict] = [
 ]
 
 LABELS_TR: dict[str, str] = {b["category"]: b["label"] for b in BIN_DEFINITIONS}
+BIN_TO_CATEGORY: dict[int, str] = {b["bin"]: b["category"] for b in BIN_DEFINITIONS}
 
 
 def _utc_now_iso() -> str:
@@ -47,17 +48,20 @@ def _utc_now_iso() -> str:
 class HttpJsonClient:
     """Small injectable HTTP client for calling local camera and servo services."""
 
-    def get_json(self, url: str, timeout: float = 1.5) -> dict:
-        req = Request(url, method="GET")
+    def get_json(self, url: str, timeout: float = 1.5, headers: dict | None = None) -> dict:
+        req = Request(url, headers=headers or {}, method="GET")
         with urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
-    def post_json(self, url: str, payload: dict, timeout: float = 30.0) -> dict:
+    def post_json(self, url: str, payload: dict, timeout: float = 30.0, headers: dict | None = None) -> dict:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        req_headers = {"Content-Type": "application/json; charset=utf-8"}
+        if headers:
+            req_headers.update(headers)
         req = Request(
             url,
             data=body,
-            headers={"Content-Type": "application/json; charset=utf-8"},
+            headers=req_headers,
             method="POST",
         )
         try:
@@ -235,10 +239,18 @@ class AutoSortOrchestrator:
         self,
         store: SortRunStore,
         camera_url: str = "http://127.0.0.1:8890",
+        servo_url: str = "http://127.0.0.1:8897",
+        api_url: str | None = None,
+        api_device_id: str = "btu-presentation",
+        api_device_key: str = "local-presentation-demo",
         http_client: HttpJsonClient | None = None,
     ):
         self.store = store
         self.camera_url = camera_url.rstrip("/")
+        self.servo_url = servo_url.rstrip("/")
+        self.api_url = api_url.rstrip("/") if api_url else None
+        self.api_device_id = api_device_id
+        self.api_device_key = api_device_key
         self.http = http_client or HttpJsonClient()
 
         self._lock = threading.Lock()
@@ -246,7 +258,9 @@ class AutoSortOrchestrator:
         self._abort_requested = False
         self._cached_servo_state: dict = {}
         self._cached_camera_health: dict = {}
+        self._cached_api_health: dict = {}
         self._last_health_check = 0.0
+        self._last_telemetry_sync: dict[str, float] = {}
         # Sensör durumları (0: Giriş, 1..5: Kutu 1..5) — 24 cm boş referans, <=4 cm 3 ardışık okumada uyarı
         self._sensor_states: dict[str, dict] = {}
         self._warn_streaks: dict[str, tuple[int, int]] = {}  # (low_streak, high_streak)
@@ -284,7 +298,7 @@ class AutoSortOrchestrator:
 
         servo_info: dict = {"ok": False}
         try:
-            sdata = self.http.get_json("http://127.0.0.1:8897/api/state", timeout=1.5)
+            sdata = self.http.get_json(f"{self.servo_url}/api/state", timeout=1.5)
             st = sdata.get("status") or {}
             if st.get("sensors"):
                 self._ingest_firmware_sensors(st["sensors"])
@@ -295,6 +309,7 @@ class AutoSortOrchestrator:
                 "connected": bool(sdata.get("connected")),
                 "fw_ready": bool(sdata.get("fw_ready")),
                 "port": sdata.get("port", "COM8"),
+                "transport": sdata.get("transport", "usb"),
                 "chute_pin": 25,
                 "lid_pin": cfg.get("pin", 26),
                 "lid_closed": cfg.get("closed_angle", 60),
@@ -308,9 +323,23 @@ class AutoSortOrchestrator:
         except Exception as exc:
             servo_info = {"ok": False, "error": str(exc)}
 
+        api_info: dict = {"ok": False}
+        if self.api_url:
+            try:
+                ah = self.http.get_json(f"{self.api_url}/health", timeout=1.2)
+                api_info = {
+                    "ok": ah.get("status") == "ok",
+                    "storage": ah.get("storage", "unknown"),
+                    "mode": ah.get("mode", "unknown"),
+                    "url": self.api_url,
+                }
+            except Exception as exc:
+                api_info = {"ok": False, "error": str(exc), "url": self.api_url}
+
         with self._lock:
             self._cached_camera_health = cam_info
             self._cached_servo_state = servo_info
+            self._cached_api_health = api_info
             self._last_health_check = now
         return self._build_health_snapshot()
 
@@ -318,12 +347,13 @@ class AutoSortOrchestrator:
         with self._lock:
             cam = dict(self._cached_camera_health)
             srv = dict(self._cached_servo_state)
+            api = dict(self._cached_api_health)
         bins_angles = srv.get("bins") or [30, 60, 90, 120, 150]
         enriched_bins = []
         for idx, bdef in enumerate(BIN_DEFINITIONS):
             angle = bins_angles[idx] if idx < len(bins_angles) else 90
             enriched_bins.append({**bdef, "angle": angle})
-        return {"camera": cam, "servo": srv, "bins": enriched_bins}
+        return {"camera": cam, "servo": srv, "api": api, "bins": enriched_bins}
 
     def get_state(self) -> dict:
         snapshot = self.refresh_health(force=False)
@@ -395,6 +425,121 @@ class AutoSortOrchestrator:
                 }
             return json.loads(json.dumps(self._sensor_states))
 
+    def _forward_telemetry_batch(self, sensor_snapshot: dict, run_async: bool = True) -> None:
+        if not self.api_url:
+            return
+        now_mono = time.monotonic()
+        now_iso = _utc_now_iso()
+        payloads: list[dict] = []
+        with self._lock:
+            for b_num, cat in BIN_TO_CATEGORY.items():
+                s = sensor_snapshot.get(str(b_num))
+                if not s:
+                    continue
+                if now_mono - self._last_telemetry_sync.get(cat, 0.0) < 3.2:
+                    continue
+                self._last_telemetry_sync[cat] = now_mono
+                ok = bool(s.get("valid")) and s.get("distance_cm") is not None and s.get("fill_pct") is not None
+                payloads.append(
+                    {
+                        "measurement_id": str(uuid.uuid4()),
+                        "device_id": self.api_device_id,
+                        "schema_version": 1,
+                        "source": "hardware",
+                        "timestamp": now_iso,
+                        "category": cat,
+                        "sensor_ok": ok,
+                        "distance_cm": float(s["distance_cm"]) if ok else None,
+                        "fill_pct": float(s["fill_pct"]) if ok else None,
+                    }
+                )
+        if not payloads:
+            return
+
+        def _send() -> None:
+            hdr = {"X-Device-Key": self.api_device_key}
+            for item in payloads:
+                try:
+                    self.http.post_json(f"{self.api_url}/api/v1/telemetry", item, timeout=2.0, headers=hdr)
+                except Exception:
+                    break
+
+        if run_async:
+            threading.Thread(target=_send, daemon=True).start()
+        else:
+            _send()
+
+    def _forward_event(self, record: dict) -> bool:
+        if not self.api_url or not record.get("actuated"):
+            return False
+        st = record.get("status")
+        cat = record.get("predicted_category")
+        score = record.get("score")
+        model_ver = record.get("model_version") or "btu-v5"
+        if st == "completed" and cat in CATEGORY_TO_BIN and score is not None:
+            payload = {
+                "event_id": str(record["run_id"]),
+                "device_id": self.api_device_id,
+                "schema_version": 1,
+                "source": "hardware",
+                "timestamp": record.get("recorded_at") or _utc_now_iso(),
+                "category": cat,
+                "score": max(0.0, min(1.0, float(score))),
+                "model_version": str(model_ver)[:100],
+                "status": "sorted",
+                "reason": "accepted",
+                "target_bin": cat,
+            }
+        elif st == "blocked":
+            payload = {
+                "event_id": str(record["run_id"]),
+                "device_id": self.api_device_id,
+                "schema_version": 1,
+                "source": "hardware",
+                "timestamp": record.get("recorded_at") or _utc_now_iso(),
+                "category": cat if cat in CATEGORY_TO_BIN else None,
+                "score": max(0.0, min(1.0, float(score))) if score is not None else None,
+                "model_version": str(model_ver)[:100] if model_ver else None,
+                "status": "blocked",
+                "reason": str(record.get("reason") or "bin_full")[:40],
+                "target_bin": None,
+            }
+        elif st == "error":
+            payload = {
+                "event_id": str(record["run_id"]),
+                "device_id": self.api_device_id,
+                "schema_version": 1,
+                "source": "hardware",
+                "timestamp": record.get("recorded_at") or _utc_now_iso(),
+                "category": cat if cat in CATEGORY_TO_BIN else None,
+                "score": max(0.0, min(1.0, float(score))) if score is not None else None,
+                "model_version": str(model_ver)[:100] if model_ver else None,
+                "status": "error",
+                "reason": "hardware_error",
+                "target_bin": None,
+            }
+        else:
+            return False
+        try:
+            self.http.post_json(
+                f"{self.api_url}/api/v1/events",
+                payload,
+                timeout=3.0,
+                headers={"X-Device-Key": self.api_device_key},
+            )
+            return True
+        except Exception:
+            return False
+
+    def sync_history_to_api(self, limit: int = 200) -> int:
+        if not self.api_url:
+            return 0
+        synced = 0
+        for row in reversed(self.store.recent(limit)):
+            if self._forward_event(row):
+                synced += 1
+        return synced
+
     def measure_sensors(self, mask: int) -> dict:
         if mask <= 0 or mask > 63:
             raise ValueError("Geçersiz sensör maskesi (1..63).")
@@ -411,6 +556,7 @@ class AutoSortOrchestrator:
             return {"ok": False, "error": res.get("error") or "Sensör ölçümü alınamadı."}
         raw_sensors = (res.get("status") or {}).get("sensors") or {}
         states = self._ingest_firmware_sensors(raw_sensors)
+        self._forward_telemetry_batch(states, run_async=True)
         return {"ok": True, "sensors": states}
 
     def set_entry_auto(self, enabled: bool, threshold_cm: float | None = None) -> dict:
@@ -629,6 +775,25 @@ class AutoSortOrchestrator:
                 self.store.save(record)
                 return
 
+            # Doluluk kontrolü: Hedef kutuda aktif <= 4 cm (3 ardışık okuma) doluluk uyarısı varsa engelle
+            with self._lock:
+                target_sens = dict(self._sensor_states.get(str(target_bin)) or {})
+            if target_sens.get("warning"):
+                total_ms = round((time.perf_counter() - t_start) * 1000.0, 1)
+                record["status"] = "blocked"
+                record["reason"] = "bin_full"
+                record["error"] = f"Kutu {target_bin} ({target_label}) dolu ({target_sens.get('distance_cm')} cm ≤ 4 cm)."
+                record["total_ms"] = total_ms
+                self._update_active(
+                    phase="error",
+                    message=f"Engellendi: Kutu {target_bin} ({target_label}) dolu! Kanal ve kapak çalıştırılmadı.",
+                    error=record["error"],
+                    total_ms=total_ms,
+                )
+                self.store.save(record)
+                self._forward_event(record)
+                return
+
             # 2. Kanal servosunu ilgili kutuya yönlendir (8897 tek COM8 sahibi üzerinden)
             self._update_active(
                 phase="rotating_chute",
@@ -637,7 +802,7 @@ class AutoSortOrchestrator:
             t_chute0 = time.perf_counter()
             try:
                 chute_res = self.http.post_json(
-                    "http://127.0.0.1:8897/api/command",
+                    f"{self.servo_url}/api/command",
                     {"cmd": f"BIN {target_bin}", "wait_complete": True},
                     timeout=15.0,
                 )
@@ -645,9 +810,9 @@ class AutoSortOrchestrator:
                     raise RuntimeError(chute_res.get("error") or "Kanal servosu yanıt vermedi.")
             except Exception:
                 # Kamera flaşı sonrası COM8 USB tutamacı bayatladıysa 1 kez yeniden bağlanıp tekrar dene
-                self.http.post_json("http://127.0.0.1:8897/api/connect", {"port": "COM8"}, timeout=8.0)
+                self.http.post_json(f"{self.servo_url}/api/connect", {"port": "COM8"}, timeout=8.0)
                 chute_res = self.http.post_json(
-                    "http://127.0.0.1:8897/api/command",
+                    f"{self.servo_url}/api/command",
                     {"cmd": f"BIN {target_bin}", "wait_complete": True},
                     timeout=15.0,
                 )
@@ -667,7 +832,7 @@ class AutoSortOrchestrator:
             )
             t_lid0 = time.perf_counter()
             lid_res = self.http.post_json(
-                "http://127.0.0.1:8897/api/command",
+                f"{self.servo_url}/api/command",
                 {"cmd": "LID1CYCLE", "wait_complete": True},
                 timeout=22.0,
             )
@@ -689,6 +854,7 @@ class AutoSortOrchestrator:
                 total_ms=total_ms,
             )
             self.store.save(record)
+            self._forward_event(record)
             return
 
         except Exception as exc:
@@ -704,6 +870,8 @@ class AutoSortOrchestrator:
                 total_ms=total_ms,
             )
             self.store.save(record)
+            if record["status"] == "error":
+                self._forward_event(record)
         finally:
             with self._lock:
                 self._running = False
@@ -890,6 +1058,10 @@ def main() -> None:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8899)
     parser.add_argument("--camera-url", default="http://127.0.0.1:8890")
+    parser.add_argument("--servo-url", default="http://127.0.0.1:8897")
+    parser.add_argument("--api-url", default="http://127.0.0.1:8870")
+    parser.add_argument("--api-device-id", default="btu-presentation")
+    parser.add_argument("--api-device-key", default="local-presentation-demo")
     parser.add_argument("--store", type=Path, default=DEFAULT_STORE)
     args = parser.parse_args()
 
@@ -897,8 +1069,13 @@ def main() -> None:
     orchestrator = AutoSortOrchestrator(
         store=store,
         camera_url=args.camera_url,
+        servo_url=args.servo_url,
+        api_url=args.api_url or None,
+        api_device_id=args.api_device_id,
+        api_device_key=args.api_device_key,
     )
     orchestrator.refresh_health(force=True)
+    threading.Thread(target=orchestrator.sync_history_to_api, daemon=True, name="api-history-backfill").start()
 
     def _entry_watch() -> None:
         while True:

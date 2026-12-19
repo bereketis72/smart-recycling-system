@@ -336,6 +336,7 @@
     <div class="badges">
       <span id="camBadge" class="badge"><span class="dot"></span>Kamera kontrol ediliyor...</span>
       <span id="servoBadge" class="badge"><span class="dot"></span>Servolar kontrol ediliyor...</span>
+      <a id="apiBadge" class="badge" href="http://127.0.0.1:8870/" target="_blank" style="text-decoration:none;"><span class="dot"></span>MSSQL (8870)</a>
       <button class="mini-btn" onclick="reconnectServo()">COM8 Bağla</button>
       <button class="mini-btn" onclick="forceHealth()">Durumu Yenile</button>
     </div>
@@ -734,6 +735,17 @@ async function refreshState() {
     // Health badges
     const cam = (data.health && data.health.camera) || {};
     const srv = (data.health && data.health.servo) || {};
+    const api = (data.health && data.health.api) || {};
+    const apiBadge = document.getElementById('apiBadge');
+    if (apiBadge) {
+      if (api.ok) {
+        apiBadge.className = 'badge ok';
+        apiBadge.innerHTML = `<span class="dot"></span>${api.storage === 'mssql' ? 'MSSQL Hazır' : 'DB Hazır'} (8870 ↗)`;
+      } else {
+        apiBadge.className = 'badge err';
+        apiBadge.innerHTML = `<span class="dot"></span>MSSQL Yok (8870)`;
+      }
+    }
     const camBadge = document.getElementById('camBadge');
     if (cam.ok) {
       camBadge.className = 'badge ok';
