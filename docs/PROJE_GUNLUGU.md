@@ -1,3 +1,24 @@
+# 18 Aralık - Kamera Wi-Fi yeniden erişim denemesi (tamamlanmadı)
+
+- Kullanıcı USB ile kamera kartını taktığını ve ardından iPhone paylaşımına bağlandığını bildirdi. Windows seri aygıt listesinde yalnız Bluetooth COM portları görüldü. PC'nin IP aralığı önceki Wi-Fi testiyle uyumlu hale geldi; eski kamera adresine anahtarlı salt okunur sağlık sorgusu WinError 10013 erişim kısıtlaması nedeniyle tamamlanamadı. Kartın güncel adresi, firmware'i ve erişilebilirliği doğrulanmadı. Yeni kod, yükleme veya hareket yok. Sırada tarayıcıda `/health` yanıtını kontrol etmek var. Önceki başarılı testin kapsamı: [8 Aralık raporu](WIFI_BAGLANTI_TESTI_2026_12_08.md).
+
+- Kullanıcının tarayıcı ekranında önceki kamera IP adresi için ERR_CONNECTION_TIMED_OUT görüldü. USB tekrar kontrolünde yalnız Bluetooth COM3/COM4 mevcut; ARP sorgusu da sistem hatasıyla sonuçlandı. Kartın elektrik beslemesi ve iPhone ağına katılımı henüz doğrulanmadı; sırada güç göstergesi ve bağlı cihaz sayısını kontrol etmek var. Yeni geliştirme veya fiziksel hareket yok.
+
+- Kullanıcı iPhone paylaşımında iki bağlantı olduğunu bildirdi. İkinci cihazın kamera olduğu henüz kanıtlanmadı; yerel komşu tablosu sorguları adres vermedi. Kamera beslemesi kesildiğinde bağlantı sayısının değişip değişmediği gözlenecek.
+
+- Kullanıcı kamera USB kablosu çıkarılınca iPhone bağlantı sayısının ikiden bire düştüğünü doğruladı (Wi-Fi katılımına ilişkin fiziksel gözlem; HTTP erişimi ve cihazın IP kimliği henüz doğrulanmadı). PC yine aynı paylaşım alt ağında, yalnız Bluetooth COM portları mevcut; yerel komşu tablosu okunamadı. Sırada mevcut özel alt ağda yalnız sağlık uç noktasını kontrol ederek güncel kamera adresini tespit etmek var.
+
+- Kullanıcının kendi PowerShell sağlık taramasında bir LAN adresi HTTP 401, önceki kamera adresi HTTP 000 döndürdü (ekran görüntüsü). Yeni adres adayında HTTP erişimi var; anahtarlı cihaz rolü doğrulaması henüz yapılmadı. Gerçek IP adresi yalnız yerel Wi-Fi kayıtlarında korunacak; firmware veya hareket değişikliği yok.
+
+- Kullanıcı bir önceki gün aynı ağa farklı bir ESP bağladığını bildirdi. HTTP 401 veren adresin fiziksel kamera kartına ait olduğu varsayılmayacak; anahtarlı rol sorgusu ve gerekirse fiziksel güç ile adres eşleştirmesi yapılacak.
+
+# 19 Aralık — 6 sensör + 8870 MSSQL canlı bağlandı; çift modlu (USB + Wi-Fi) tam akış yazılımları yüklendi
+
+- **USB Tam Akış ve 6× HC-SR04 Canlı Doğrulama (`8899`):** Kamera (`COM9`) + 6× `HC-SR04` (`Giriş P13/P34: 23.2 cm`, `Kutu 1..5: 24.4 / 25.0 / 23.9 / 25.1 / 24.3 cm`) + Kanal (`30/60/90/120/150`, `5 ms`) + Kapak (`60°→130°`, `3.0 sn`, sürekli tutma) birlikte canlı doğrulandı. 6. giriş sensörü `5 sn` aralıklı `≤ 18 cm` otomatik tetikleme ve ayrı canlı kart eklendi.
+- **1. Adım Tamamlandı — `8870` Sunum Paneli + MSSQL Canlı Entegrasyonu (`bfa60a6`):** `scripts.start_presentation --mssql --device` başlatıldı; `8899` üzerindeki `45` gerçek donanım ayırma kaydı ve 5 kutunun canlı `HC-SR04` telemetrisi SQL Server (`dbo.BtuApiEvents` ve `dbo.BtuApiTelemetry`) veritabanına aktarıldı ve canlı senkron çalışıyor (`online: true`, `storage: mssql`, `mode: device`), ayrıca dolu kutu (`≤ 4 cm` uyarısı) engellemesi eklendi.
+- **2. Adım Canlı Doğrulandı — Kablosuz (`Wi-Fi`) Tam Akış + Bağımsız `5V` Besleme:** Kontrol ESP32'si bilgisayar USB kablosu (`COM8`) tamamen çıkarılıp harici `5V` klemens hattından beslenerek, Kamera ESP32'siyle birlikte yerel ağ üzerinden doğrulandı. Kablosuz 6 sensör okuması (`56.3 / 25.4 / 25.0 / 24.4 / 26.0 / 24.4 cm`) ve kablosuz tam ayırma çevrimi (`Kağıt %94.5 → Kutu 1 · 30°`, kanal `1.24 sn`, kapak `4.63 sn`, toplam `13.07 sn`, hatasız) başarıyla tamamlanıp SQL Server'a (`8870`, `hardware: 46`, `sorted: 41`) otomatik kaydedildi. DHCP IP keşifli tek tık başlatıcı (`scripts/start_wireless_system.py`, `integrations/auto_sort/BASLAT_KABLOSUZ.cmd`) eklendi. [Rapor](WIFI_TAM_AKIS_VE_MSSQL_2026_12_19.md).
+- **Sıradaki (son) iş:** `120×150 cm` taban üzerinde nihai mekanik sabitleme, kablo düzenleme ve sunum provası.
+
 # 14 Aralık — 5 kutu HC-SR04 doluluk sensörü canlı doğrulandı
 
 - **Canlı doğrulama (`COM8`, `8899`):** `integrations/kanal_panel/firmware/src/main.cpp` ve `8899` paneline 6× `HC-SR04` `MEASURE/MEASURESET` desteği eklendi ve yüklendi. Beş kutu sensörünün tamamı (`Kutu 1..5`: `25.0 / 24.5 / 25.1 / 26.0 / 19.7 cm`, `seq: 654–655`) canlı olarak geçerli ölçüm vermeye başladı.
