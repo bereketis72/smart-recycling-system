@@ -1,4 +1,12 @@
 #include <Arduino.h>
+#if defined(BTU_WIFI_CONNECTIVITY)
+#include <WiFi.h>
+#include <WebServer.h>
+#endif
+#include "wifi_connectivity.h"
+
+void handleCommand(String line);
+static volatile bool wifiStopRequested = false;
 
 static const int CHUTE_CHANNEL = 0;
 static const int LID_CHANNEL = 1;
@@ -133,50 +141,68 @@ void stopChute() {
   stateText = "DURDURULDU (SINYAL KAPALI)";
 }
 
-void sendStatus() {
-  Serial.print("{\"type\":\"status\",\"fw\":\"BTU_KANAL_V1\",\"pin\":");
-  Serial.print(chutePin);
-  Serial.print(",\"armed\":");
-  Serial.print(chuteArmed ? "true" : "false");
-  Serial.print(",\"angle\":");
-  Serial.print(chuteAngle);
-  Serial.print(",\"pulse_us\":");
-  Serial.print(chutePulseUs);
-  Serial.print(",\"active_bin\":");
-  Serial.print(activeBin);
-  Serial.print(",\"bins\":[");
+String buildStatusJson() {
+  String s = "{\"type\":\"status\",\"fw\":\"BTU_KANAL_V1\",\"pin\":";
+  s += String(chutePin);
+  s += ",\"armed\":";
+  s += (chuteArmed ? "true" : "false");
+  s += ",\"angle\":";
+  s += String(chuteAngle);
+  s += ",\"pulse_us\":";
+  s += String(chutePulseUs);
+  s += ",\"active_bin\":";
+  s += String(activeBin);
+  s += ",\"bins\":[";
   for (int i = 0; i < 5; i++) {
-    Serial.print(binAngles[i]);
-    if (i < 4) Serial.print(",");
+    s += String(binAngles[i]);
+    if (i < 4) s += ",";
   }
-  Serial.print("],\"step_ms\":");
-  Serial.print(stepDelayMs);
-  Serial.print(",\"sensors\":{");
+  s += "],\"step_ms\":";
+  s += String(stepDelayMs);
+  s += ",\"sensors\":{";
   bool firstSens = true;
   for (int i = 0; i < 6; ++i) {
     if (!sensorMeasured[i]) continue;
-    if (!firstSens) Serial.print(",");
+    if (!firstSens) s += ",";
     firstSens = false;
-    Serial.print("\"");
-    Serial.print(i);
-    Serial.print("\":{\"valid\":");
-    Serial.print(sensorValid[i] ? "true" : "false");
-    Serial.print(",\"cm\":");
-    if (sensorValid[i]) Serial.print(sensorCm[i], 1);
-    else Serial.print("null");
-    Serial.print(",\"echo_us\":");
-    Serial.print(sensorEchoUs[i]);
-    Serial.print(",\"seq\":");
-    Serial.print(sensorSeq[i]);
-    Serial.print("}");
+    s += "\"";
+    s += String(i);
+    s += "\":{\"valid\":";
+    s += (sensorValid[i] ? "true" : "false");
+    s += ",\"cm\":";
+    if (sensorValid[i]) s += String(sensorCm[i], 1);
+    else s += "null";
+    s += ",\"echo_us\":";
+    s += String(sensorEchoUs[i]);
+    s += ",\"seq\":";
+    s += String(sensorSeq[i]);
+    s += "}";
   }
-  Serial.print("}");
-  Serial.print(",\"state\":\"");
-  Serial.print(stateText);
-  Serial.println("\"}");
+  s += "}";
+#if defined(BTU_WIFI_CONNECTIVITY)
+  s += ",\"wifi_connected\":";
+  s += (WiFi.status() == WL_CONNECTED ? "true" : "false");
+  s += ",\"wifi_ip\":\"";
+  s += WiFi.localIP().toString();
+  s += "\"";
+#endif
+  s += ",\"state\":\"";
+  s += stateText;
+  s += "\"}";
+  return s;
+}
+
+void sendStatus() {
+  Serial.println(buildStatusJson());
 }
 
 bool checkAbort() {
+  if (wifiStopRequested) {
+    wifiStopRequested = false;
+    stopChute();
+    sendStatus();
+    return true;
+  }
   if (Serial.available()) {
     String cmd = Serial.readStringUntil('\n');
     cmd.trim();
@@ -395,11 +421,48 @@ void setup() {
   ledcWrite(CHUTE_CHANNEL, 0);
   ledcWrite(LID_CHANNEL, 0);
   ledcWrite(LID2_CHANNEL, 0);
+  BtuWifi::begin("controller");
+#if defined(BTU_WIFI_CONNECTIVITY) && defined(BTU_WIFI_FULL)
+  BtuWifi::http().on("/state", HTTP_GET, []() {
+    if (!BtuWifi::checkAuth()) return;
+    BtuWifi::http().sendHeader("Cache-Control", "no-store");
+    BtuWifi::http().send(200, "application/json", buildStatusJson());
+  });
+  BtuWifi::http().on("/command", HTTP_POST, []() {
+    if (!BtuWifi::checkAuth()) return;
+    String cmd = BtuWifi::http().arg("cmd");
+    if (cmd.length() == 0) {
+      String body = BtuWifi::http().arg("plain");
+      body.trim();
+      int idx = body.indexOf("\"cmd\"");
+      if (idx >= 0) {
+        int q1 = body.indexOf('"', idx + 5);
+        if (q1 >= 0) q1 = body.indexOf('"', idx + 6);
+        int colon = body.indexOf(':', idx + 5);
+        int s1 = colon >= 0 ? body.indexOf('"', colon + 1) : -1;
+        int s2 = s1 >= 0 ? body.indexOf('"', s1 + 1) : -1;
+        if (s1 >= 0 && s2 > s1) cmd = body.substring(s1 + 1, s2);
+      } else {
+        cmd = body;
+      }
+    }
+    cmd.trim();
+    if (cmd.equalsIgnoreCase("STOP")) {
+      stopChute();
+      sendStatus();
+    } else if (cmd.length() > 0) {
+      handleCommand(cmd);
+    }
+    BtuWifi::http().sendHeader("Cache-Control", "no-store");
+    BtuWifi::http().send(200, "application/json", buildStatusJson());
+  });
+#endif
   delay(200);
   sendStatus();
 }
 
 void loop() {
+  BtuWifi::tick();
   if (Serial.available()) {
     handleCommand(Serial.readStringUntil('\n'));
   }

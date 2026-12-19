@@ -9,6 +9,14 @@ static WebServer server(80);
 static bool serverStarted=false;
 static unsigned long lastAttempt=0;
 static const char* deviceRole="unknown";
+inline WebServer& http() { return server; }
+inline bool checkAuth() {
+  if(server.header("X-BTU-Key")!=BTU_WIFI_TEST_KEY){
+    server.send(401,"application/json","{\"error\":\"unauthorized\"}");
+    return false;
+  }
+  return true;
+}
 inline void begin(const char* role) {
   deviceRole=role;
   WiFi.persistent(false);
@@ -19,14 +27,17 @@ inline void begin(const char* role) {
   const char* headers[]={"X-BTU-Key"};
   server.collectHeaders(headers,1);
   server.on("/health",HTTP_GET,[](){
-    if(server.header("X-BTU-Key")!=BTU_WIFI_TEST_KEY){
-      server.send(401,"application/json","{\"error\":\"unauthorized\"}");return;
-    }
-    String body="{\"role\":\""+String(deviceRole)+"\",\"transport\":\"wifi\",\"connectivity_only\":true,\"uptime_ms\":"+String(millis())+"}";
+    if(!checkAuth()) return;
+#if defined(BTU_WIFI_FULL)
+    const char* connOnly="false";
+#else
+    const char* connOnly="true";
+#endif
+    String body="{\"role\":\""+String(deviceRole)+"\",\"transport\":\"wifi\",\"connectivity_only\":"+String(connOnly)+",\"uptime_ms\":"+String(millis())+"}";
     server.sendHeader("Cache-Control","no-store");
     server.send(200,"application/json",body);
   });
-  server.onNotFound([](){server.send(404,"application/json","{\"error\":\"read_only_connectivity_test\"}");});
+  server.onNotFound([](){server.send(404,"application/json","{\"error\":\"not_found\"}");});
 }
 inline void tick() {
   if(WiFi.status()==WL_CONNECTED){

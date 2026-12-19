@@ -5,6 +5,7 @@ from contextlib import closing
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit,parse_qs
+from urllib.request import Request,urlopen
 from scripts.camera_errors import CameraConnectionError,from_helper
 from scripts.service_identity import identity
 ROOT=Path(__file__).resolve().parents[1]
@@ -31,10 +32,16 @@ class Trials:
         return [dict(id=r[0],recorded_at=r[1],expected=r[2],source=r[3],prediction=json.loads(r[4])) for r in rows]
 
 class PanelServer(ThreadingHTTPServer):
-    def __init__(self,port,serial_port,store,test_image=None,calibration_path=None,wb_mode=1,lenc=0,auto_ch340=False):
+    def __init__(self,port,serial_port,store,test_image=None,calibration_path=None,wb_mode=1,lenc=0,auto_ch340=False,wifi_ip=None,wifi_key=None):
         if type(wb_mode) is not int or wb_mode not in range(5) or type(lenc) is not int or lenc not in (0,1):
             raise ValueError('Invalid camera WB/LENC configuration')
         self.wb_mode=wb_mode;self.lenc=lenc;self.auto_ch340=bool(auto_ch340)
+        self.wifi_ip=wifi_ip.strip() if wifi_ip else None
+        self.wifi_key=wifi_key
+        if self.wifi_ip and not self.wifi_key:
+            prep=ROOT/'data/wifi/preparation.json'
+            if prep.is_file():
+                self.wifi_key=json.loads(prep.read_text(encoding='utf-8')).get('test_key')
         self.serial_port=serial_port;self.trials=Trials(store);self.test_image=test_image
         self.lock=threading.Lock();self.classifier=None
         self.flash_until=0
@@ -60,6 +67,8 @@ class PanelServer(ThreadingHTTPServer):
         return time.monotonic()<self.flash_until
 
     def resolve_serial_port(self):
+        if self.wifi_ip and not self.test_image:
+            return f'Wi-Fi ({self.wifi_ip})'
         if not self.auto_ch340 or self.test_image:
             return self.serial_port
         try:
@@ -78,6 +87,13 @@ class PanelServer(ThreadingHTTPServer):
         return self.serial_port
 
     def set_flash(self,enabled):
+        if self.wifi_ip and not self.test_image:
+            req=Request(f'http://{self.wifi_ip}/flash?enabled={int(enabled)}',data=b'{}',headers={'X-BTU-Key':self.wifi_key or '','Content-Type':'application/json'},method='POST')
+            try:
+                with urlopen(req,timeout=10) as r:r.read()
+            except Exception as exc:raise CameraConnectionError('capture_timeout',self.wifi_ip) from exc
+            self.flash_until=time.monotonic()+15 if enabled else 0
+            return {'enabled':enabled,'timeout_seconds':15 if enabled else 0,'test_mode':False,'transport':'wifi'}
         port_name = self.resolve_serial_port()
         if not self.test_image:
             try:result=subprocess.run([sys.executable,'-m','scripts.camera_usb_check','--port',port_name,'--flash',str(int(enabled)),'--control-only'],cwd=ROOT,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=20)
@@ -95,6 +111,20 @@ class PanelServer(ThreadingHTTPServer):
         if self.test_image:
             shutil.copyfile(self.test_image,dest);source='test_fixture'
             settings={'sensor_pid':'fixture','wb_mode':self.wb_mode,'lenc':self.lenc,'colorbar':0,'orientation':'native','flash':flash}
+        elif self.wifi_ip:
+            url=f'http://{self.wifi_ip}/capture?flash={int(flash_capture or flash)}&wb_mode={self.wb_mode}&lenc={self.lenc}'
+            req=Request(url,headers={'X-BTU-Key':self.wifi_key or ''},method='GET')
+            try:
+                with urlopen(req,timeout=20) as resp:
+                    jpeg_bytes=resp.read()
+                    pid=(resp.headers.get('X-Sensor-Pid') or '0x5640').lower()
+            except Exception as exc:
+                raise CameraConnectionError('capture_timeout',f'Wi-Fi:{self.wifi_ip}') from exc
+            if len(jpeg_bytes)<200 or not jpeg_bytes.startswith(b'\xff\xd8'):
+                raise RuntimeError('Wi-Fi kameradan geçerli JPEG alınamadı.')
+            dest.write_bytes(jpeg_bytes)
+            source='wifi_camera'
+            settings={'sensor_pid':pid,'wb_mode':self.wb_mode,'lenc':self.lenc,'colorbar':0,'orientation':'native','flash':flash}
         else:
             command=[sys.executable,'-m','scripts.camera_usb_check','--port',port_name,'--mode',str(self.wb_mode),'--lenc',str(self.lenc),'--bars','0','--flash',str(flash),'--output',str(dest)]
             if flash_capture:command.append('--flash-capture')
@@ -231,22 +261,24 @@ class Handler(BaseHTTPRequestHandler):
             if mode is not None and mode not in ('raw','calibrated','gray_world'):raise ValueError()
         except (ValueError,AttributeError,TypeError):return self.respond(400,{'error':'Geçerli bir malzeme seç.'})
         if not self.server.lock.acquire(blocking=False):return self.respond(409,{'error':'Başka bir çekim sürüyor.'})
+        resp_code=200;resp_body=None
         try:
             if self.path=='/flash':
-                self.respond(200,self.server.set_flash(body['enabled']))
+                resp_body=self.server.set_flash(body['enabled'])
             elif self.path=='/color-profile/calibrate':
-                self.respond(200,self.server.calibrate_color())
+                resp_body=self.server.calibrate_color()
             else:
                 if mode is None and 'color_filter' not in body:
                     mode='calibrated' if self.server.load_profile() else 'raw'
-                self.respond(200,self.server.capture(expected,color_filter=color_filter,color_filter_strength=strength,color_mode=mode,flash_capture=flash_capture))
-        except CameraConnectionError as e:self.respond(503,{'error':str(e),'error_code':e.code})
-        except subprocess.TimeoutExpired:self.respond(504,{'error':'Çekim zaman aşımına uğradı.'})
-        except CalibrationError as e:self.respond(503,{'error':str(e),'reference_id':e.reference_id})
+                resp_body=self.server.capture(expected,color_filter=color_filter,color_filter_strength=strength,color_mode=mode,flash_capture=flash_capture)
+        except CameraConnectionError as e:resp_code,resp_body=503,{'error':str(e),'error_code':e.code}
+        except subprocess.TimeoutExpired:resp_code,resp_body=504,{'error':'Çekim zaman aşımına uğradı.'}
+        except CalibrationError as e:resp_code,resp_body=503,{'error':str(e),'reference_id':e.reference_id}
         except Exception as e:
             print(repr(e),flush=True)
-            self.respond(503,{'error':str(e) if isinstance(e,RuntimeError) else 'Fotoğraf analizi tamamlanamadı. Sunucu kaydını kontrol et.'})
+            resp_code,resp_body=503,{'error':str(e) if isinstance(e,RuntimeError) else 'Fotoğraf analizi tamamlanamadı. Sunucu kaydını kontrol et.'}
         finally:self.server.lock.release()
+        self.respond(resp_code,resp_body)
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=8890)
@@ -255,8 +287,9 @@ def main():
     parser.add_argument('--wb-mode',type=int,choices=range(5),default=1)
     parser.add_argument('--lenc',type=int,choices=(0,1),default=0)
     parser.add_argument('--auto-ch340',action='store_true')
+    parser.add_argument('--wifi-ip',default=None,help='Use Wi-Fi ESP32-CAM IP instead of USB serial')
     args=parser.parse_args()
-    server=PanelServer(args.port,args.serial,args.store,args.test_image,wb_mode=args.wb_mode,lenc=args.lenc,auto_ch340=args.auto_ch340)
+    server=PanelServer(args.port,args.serial,args.store,args.test_image,wb_mode=args.wb_mode,lenc=args.lenc,auto_ch340=args.auto_ch340,wifi_ip=args.wifi_ip)
     print(f'BTU Kamera: http://127.0.0.1:{server.server_port}',flush=True)
     try:server.serve_forever()
     except KeyboardInterrupt:pass

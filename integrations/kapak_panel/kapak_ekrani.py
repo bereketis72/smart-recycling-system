@@ -1,12 +1,14 @@
 """BTU Kapak Servosu (GPIO26) — Temiz Kontrol Paneli Sunucusu (Port 8897)."""
 from __future__ import annotations
 
+import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import sys
 import threading
 import time
+from urllib.request import Request, urlopen
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BASE_DIR.parents[1]
@@ -38,6 +40,8 @@ class KapakController:
         self.lock = threading.Lock()
         self.ser = None
         self.cfg = self._load_cfg()
+        self.wifi_ip: str | None = None
+        self.wifi_key: str | None = self._load_wifi_key()
         self.port_name = self.cfg.get("port", "COM8")
         self.connected = False
         self.fw_ready = False
@@ -57,6 +61,64 @@ class KapakController:
             "state": "ESP32 USB BAGLANTISI BEKLENIYOR",
         }
         self.logs: list[str] = []
+
+    def _load_wifi_key(self) -> str | None:
+        prep = PROJECT_ROOT / "data" / "wifi" / "preparation.json"
+        if prep.is_file():
+            try:
+                return json.loads(prep.read_text(encoding="utf-8")).get("test_key")
+            except Exception:
+                return None
+        return None
+
+    def _wifi_request(self, method: str, path: str, payload: dict | None = None, timeout: float = 8.0) -> dict:
+        if not self.wifi_ip:
+            raise RuntimeError("Wi-Fi IP tanımlı değil.")
+        body = json.dumps(payload).encode("utf-8") if payload is not None else None
+        headers = {"X-BTU-Key": self.wifi_key or ""}
+        if body is not None:
+            headers["Content-Type"] = "application/json; charset=utf-8"
+        req = Request(f"http://{self.wifi_ip}{path}", data=body, headers=headers, method=method)
+        with urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    def connect_wifi(self, ip_addr: str) -> dict:
+        with self.lock:
+            self.disconnect()
+            self.wifi_ip = ip_addr.strip()
+            if not self.wifi_key:
+                self.wifi_key = self._load_wifi_key()
+            try:
+                data = self._wifi_request("GET", "/state", timeout=5.0)
+                if data.get("type") == "status":
+                    self.status.update(data)
+                self.connected = True
+                self.fw_ready = True
+                self.port_name = f"Wi-Fi ({self.wifi_ip})"
+                self.last_error = ""
+                c = self.cfg
+                hc = 1 if c["hold_close"] else 0
+                bins = c.get("bins") or [30, 60, 90, 120, 150]
+                if len(bins) != 5:
+                    bins = [30, 60, 90, 120, 150]
+                c_step = int(c.get("chute_step_ms", 5))
+                for init_cmd in (
+                    f"LIDCONFIG {c['closed_angle']} {c['open_angle']} {c['hold_ms']} {c['step_ms']} {hc}",
+                    f"LID2CONFIG {c.get('closed_angle_2', 60)} {c.get('open_angle_2', 130)}",
+                    f"SETBINS {bins[0]} {bins[1]} {bins[2]} {bins[3]} {bins[4]}",
+                    f"SETSTEP {c_step}",
+                ):
+                    d2 = self._wifi_request("POST", "/command", {"cmd": init_cmd}, timeout=6.0)
+                    if d2.get("type") == "status":
+                        self.status.update(d2)
+                self.status["bins"] = list(bins)
+                self.add_log(f"Wi-Fi ({self.wifi_ip}) bağlandı | Kapak: {c['closed_angle']}°→{c['open_angle']}°")
+            except Exception as exc:
+                self.connected = False
+                self.fw_ready = False
+                self.last_error = str(exc)
+                self.add_log(f"Wi-Fi bağlantı hatası: {exc}")
+            return self.get_state()
 
     def _load_cfg(self) -> dict:
         data = dict(DEFAULT_CFG)
@@ -101,7 +163,12 @@ class KapakController:
         self.fw_ready = False
 
     def connect(self, port_name: str | None = None) -> dict:
+        if port_name and str(port_name).lower().startswith("wifi:"):
+            return self.connect_wifi(str(port_name)[5:])
+        if self.wifi_ip and (not port_name or str(port_name).startswith("Wi-Fi")):
+            return self.connect_wifi(self.wifi_ip)
         with self.lock:
+            self.wifi_ip = None
             self.disconnect()
             if port_name:
                 self.port_name = port_name
@@ -184,6 +251,47 @@ class KapakController:
             return self.get_state()
 
     def send_command(self, cmd: str, wait_complete: bool = False) -> dict:
+        if self.wifi_ip:
+            with self.lock:
+                try:
+                    self.add_log(f"Wi-Fi Komut: {cmd}")
+                    data = self._wifi_request(
+                        "POST",
+                        "/command",
+                        {"cmd": cmd.strip()},
+                        timeout=25.0 if wait_complete else 6.0,
+                    )
+                    if data.get("type") == "status":
+                        self.status.update(data)
+                    self.connected = True
+                    self.fw_ready = True
+                    up_cmd = cmd.strip().upper()
+                    if up_cmd.startswith("LIDCONFIG "):
+                        parts = cmd.strip().split()
+                        if len(parts) == 6:
+                            self.cfg["closed_angle"] = int(parts[1])
+                            self.cfg["open_angle"] = int(parts[2])
+                            self.cfg["hold_ms"] = int(parts[3])
+                            self.cfg["step_ms"] = int(parts[4])
+                            self.cfg["hold_close"] = bool(int(parts[5]))
+                            self._save_cfg()
+                    elif up_cmd.startswith("SETBINS "):
+                        parts = cmd.strip().split()
+                        if len(parts) == 6:
+                            new_bins = [max(0, min(180, int(x))) for x in parts[1:6]]
+                            self.cfg["bins"] = new_bins
+                            self.status["bins"] = list(new_bins)
+                            self._save_cfg()
+                    elif up_cmd.startswith("SETSTEP "):
+                        parts = cmd.strip().split()
+                        if len(parts) == 2:
+                            self.cfg["chute_step_ms"] = max(1, min(100, int(parts[1])))
+                            self._save_cfg()
+                    return {"ok": True, "status": self.status}
+                except Exception as exc:
+                    self.last_error = str(exc)
+                    self.connected = False
+                    return {"ok": False, "error": str(exc)}
         with self.lock:
             if not self.connected or self.ser is None:
                 self.connect(self.cfg.get("port") or "COM8")
@@ -270,6 +378,8 @@ class KapakController:
             "connected": self.connected,
             "fw_ready": self.fw_ready,
             "port": self.port_name,
+            "transport": "wifi" if self.wifi_ip else "usb",
+            "wifi_ip": self.wifi_ip,
             "ports": self.list_ports(),
             "last_error": self.last_error,
             "cfg": self.cfg,
@@ -348,9 +458,17 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    controller.connect(controller.cfg.get("port") or "COM8")
-    server = ThreadingHTTPServer(("127.0.0.1", 8897), Handler)
-    print("BTU Kapak Servosu Paneli: http://127.0.0.1:8897", flush=True)
+    parser = argparse.ArgumentParser(description="BTU Kapak/Kanal/Sensör Sunucusu (Port 8897)")
+    parser.add_argument("--port", type=int, default=8897)
+    parser.add_argument("--serial", default=None)
+    parser.add_argument("--wifi-ip", default=None, help="Connect to controller ESP32 over Wi-Fi IP instead of USB COM8")
+    args = parser.parse_args()
+    if args.wifi_ip:
+        controller.connect_wifi(args.wifi_ip)
+    else:
+        controller.connect(args.serial or controller.cfg.get("port") or "COM8")
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    print(f"BTU Kapak Servosu Paneli: http://127.0.0.1:{args.port}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

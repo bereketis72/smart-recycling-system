@@ -33,6 +33,68 @@ void setup() {
   c.fb_location=psramFound()?CAMERA_FB_IN_PSRAM:CAMERA_FB_IN_DRAM;
   esp_err_t err=esp_camera_init(&c);ready=err==ESP_OK;
   BtuWifi::begin("camera");
+#if defined(BTU_WIFI_CONNECTIVITY) && defined(BTU_WIFI_FULL)
+  BtuWifi::http().on("/flash",HTTP_POST,[](){
+    if(!BtuWifi::checkAuth()) return;
+    bool en=BtuWifi::http().arg("enabled")=="1" || BtuWifi::http().arg("plain").indexOf("true")>=0 || BtuWifi::http().arg("plain").indexOf("1")>=0;
+    setFlash(en);
+    BtuWifi::http().send(200,"application/json",String("{\"enabled\":")+(en?"true":"false")+"}");
+  });
+  BtuWifi::http().on("/capture",HTTP_GET,[](){
+    if(!BtuWifi::checkAuth()) return;
+    if(!ready){
+      BtuWifi::http().send(503,"application/json","{\"error\":\"camera_not_ready\"}");
+      return;
+    }
+    sensor_t* s=esp_camera_sensor_get();
+    if(s){
+      if(BtuWifi::http().hasArg("wb_mode")){
+        int mode=BtuWifi::http().arg("wb_mode").toInt();
+        if(mode>=0 && mode<=4){
+          s->set_special_effect(s,0);s->set_saturation(s,0);
+          s->set_whitebal(s,1);s->set_awb_gain(s,1);s->set_wb_mode(s,mode);
+        }
+      }
+      if(BtuWifi::http().hasArg("lenc")){
+        int lenc=BtuWifi::http().arg("lenc").toInt();
+        if(lenc==0 || lenc==1) s->set_lenc(s,lenc);
+      }
+      s->set_colorbar(s,0);
+    }
+    bool tempFlash=BtuWifi::http().arg("flash")=="1";
+    bool keepFlash=(flashUntil!=0);
+    if(tempFlash) digitalWrite(4,HIGH);
+    for(int i=0;i<8;i++){
+      camera_fb_t* old=esp_camera_fb_get();
+      if(old) esp_camera_fb_return(old);
+      delay(80);
+    }
+    camera_fb_t* fb=esp_camera_fb_get();
+    if(tempFlash && !keepFlash) digitalWrite(4,LOW);
+    if(!fb){
+      BtuWifi::http().send(503,"application/json","{\"error\":\"capture_failed\"}");
+      return;
+    }
+    char pidBuf[16]="unknown";
+    if(s) snprintf(pidBuf,sizeof(pidBuf),"0x%x",s->id.PID);
+    WiFiClient client=BtuWifi::http().client();
+    client.print("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nCache-Control: no-store\r\nX-Sensor-Pid: ");
+    client.print(pidBuf);
+    client.print("\r\nContent-Length: ");
+    client.print(fb->len);
+    client.print("\r\nConnection: close\r\n\r\n");
+    size_t sent=0;
+    while(sent<fb->len && client.connected()){
+      size_t chunk=fb->len-sent;
+      if(chunk>2048) chunk=2048;
+      size_t w=client.write(fb->buf+sent,chunk);
+      if(w==0) break;
+      sent+=w;
+    }
+    client.stop();
+    esp_camera_fb_return(fb);
+  });
+#endif
   Serial.printf("BTU_CAMERA_INIT ready=%d error=0x%x psram=%d bytes=%u\n",ready,err,psramFound(),ESP.getPsramSize());
 }
 void loop() {
