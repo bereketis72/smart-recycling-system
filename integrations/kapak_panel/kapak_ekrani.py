@@ -107,27 +107,28 @@ class KapakController:
                 self.port_name = port_name
                 self.cfg["port"] = port_name
             try:
-                ser = serial.Serial()
-                ser.port = self.port_name
-                ser.baudrate = 115200
-                ser.timeout = 1.0
-                ser.write_timeout = 2.0
-                ser.dtr = False
-                ser.rts = False
-                ser.open()
+                ser = serial.Serial(
+                    port=self.port_name,
+                    baudrate=115200,
+                    timeout=0.25,
+                    write_timeout=1.5,
+                )
                 self.ser = ser
                 self.connected = True
                 self.last_error = ""
-                time.sleep(0.9)
+                time.sleep(1.2)
                 self.ser.reset_input_buffer()
                 self.ser.write(b"STATUS\n")
                 self.ser.flush()
-                deadline = time.time() + 3.2
+                deadline = time.time() + 4.5
+                retried = False
                 while time.time() < deadline:
                     raw = self.ser.readline()
                     if not raw:
-                        self.ser.write(b"STATUS\n")
-                        self.ser.flush()
+                        if not retried:
+                            retried = True
+                            self.ser.write(b"STATUS\n")
+                            self.ser.flush()
                         continue
                     line = raw.decode("utf-8", errors="ignore").strip()
                     if line.startswith("{") and line.endswith("}"):
@@ -158,7 +159,7 @@ class KapakController:
                     time.sleep(0.05)
                     self.ser.write(f"SETSTEP {c_step}\n".encode("utf-8"))
                     self.ser.flush()
-                    t_drain = time.time() + 0.6
+                    t_drain = time.time() + 0.35
                     while time.time() < t_drain:
                         raw2 = self.ser.readline()
                         if not raw2:
@@ -347,6 +348,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    controller.connect(controller.cfg.get("port") or "COM8")
     server = ThreadingHTTPServer(("127.0.0.1", 8897), Handler)
     print("BTU Kapak Servosu Paneli: http://127.0.0.1:8897", flush=True)
     try:
