@@ -1,4 +1,5 @@
 """Shared payload persistence: local SQLite and explicitly configured SQL Server."""
+from contextlib import closing
 import json, sqlite3, threading
 from datetime import datetime, timezone
 
@@ -10,7 +11,10 @@ class Store:
         self.mssql=connection_string is not None
         if self.mssql:
             import pyodbc
-            self.db=pyodbc.connect(connection_string,autocommit=False,timeout=5)
+            conn_str=connection_string
+            if 'mars_connection=' not in conn_str.lower():
+                conn_str=conn_str.rstrip(';')+';MARS_Connection=yes;'
+            self.db=pyodbc.connect(conn_str,autocommit=False,timeout=5)
             # Schema is installed separately; never apply DDL to an existing server automatically.
         else:
             self.db=sqlite3.connect(str(path),check_same_thread=False)
@@ -37,15 +41,15 @@ class Store:
             try:
                 hint=' WITH (UPDLOCK,HOLDLOCK)' if self.mssql else ''
                 if not self.mssql: self.db.execute('BEGIN IMMEDIATE')
-                cursor=self.db.cursor()
-                row=cursor.execute(f'SELECT payload FROM {table}{hint} WHERE id=?',identity).fetchone() if self.mssql else cursor.execute(f'SELECT payload FROM {table} WHERE id=?',(identity,)).fetchone()
-                if row:
-                    if row[0]!=payload: raise Conflict('same ID with different contents')
-                    self.db.commit();return False
-                received=datetime.now(timezone.utc).isoformat()
-                params=(identity,body['device_id'],received,payload)
-                if self.mssql: cursor.execute(f'INSERT INTO {table} (id,device,received,payload) VALUES (?,?,?,?)',*params)
-                else: cursor.execute(f'INSERT INTO {table} (id,device,received,payload,seq) VALUES (?,?,?,?,(SELECT COALESCE(MAX(seq),0)+1 FROM {table}))',params)
+                with closing(self.db.cursor()) as cursor:
+                    row=cursor.execute(f'SELECT payload FROM {table}{hint} WHERE id=?',identity).fetchone() if self.mssql else cursor.execute(f'SELECT payload FROM {table} WHERE id=?',(identity,)).fetchone()
+                    if row:
+                        if row[0]!=payload: raise Conflict('same ID with different contents')
+                        self.db.commit();return False
+                    received=datetime.now(timezone.utc).isoformat()
+                    params=(identity,body['device_id'],received,payload)
+                    if self.mssql: cursor.execute(f'INSERT INTO {table} (id,device,received,payload) VALUES (?,?,?,?)',*params)
+                    else: cursor.execute(f'INSERT INTO {table} (id,device,received,payload,seq) VALUES (?,?,?,?,(SELECT COALESCE(MAX(seq),0)+1 FROM {table}))',params)
                 self.db.commit();return True
             except Exception:
                 self.db.rollback();raise
@@ -53,11 +57,11 @@ class Store:
     def list(self,kind,device,limit=100,offset=0):
         table=self.table(kind)
         with self.lock:
-            cursor=self.db.cursor()
-            if self.mssql:
-                rows=cursor.execute(f'SELECT payload,received FROM {table} WHERE device=? ORDER BY seq DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY',device,offset,limit).fetchall()
-            else:
-                rows=cursor.execute(f'SELECT payload,received FROM {table} WHERE device=? ORDER BY seq DESC LIMIT ? OFFSET ?',(device,limit,offset)).fetchall()
+            with closing(self.db.cursor()) as cursor:
+                if self.mssql:
+                    rows=cursor.execute(f'SELECT payload,received FROM {table} WHERE device=? ORDER BY seq DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY',device,offset,limit).fetchall()
+                else:
+                    rows=cursor.execute(f'SELECT payload,received FROM {table} WHERE device=? ORDER BY seq DESC LIMIT ? OFFSET ?',(device,limit,offset)).fetchall()
             return [dict(json.loads(row[0]),received_at=row[1]) for row in rows]
 
     def event_filter(self,device,category=None,status=None,source=None):
@@ -76,11 +80,11 @@ class Store:
         where,params=self.event_filter(device,category,status,source)
         table=self.table('events')
         with self.lock:
-            cursor=self.db.cursor()
-            total=cursor.execute(f'SELECT COUNT(*) FROM {table} WHERE {where}',*params).fetchone()[0] if self.mssql else cursor.execute(f'SELECT COUNT(*) FROM {table} WHERE {where}',params).fetchone()[0]
-            query=f'SELECT payload,received FROM {table} WHERE {where} ORDER BY seq DESC'
-            if self.mssql:rows=cursor.execute(query+' OFFSET ? ROWS FETCH NEXT ? ROWS ONLY',*(params+[offset,limit])).fetchall()
-            else:rows=cursor.execute(query+' LIMIT ? OFFSET ?',params+[limit,offset]).fetchall()
+            with closing(self.db.cursor()) as cursor:
+                total=cursor.execute(f'SELECT COUNT(*) FROM {table} WHERE {where}',*params).fetchone()[0] if self.mssql else cursor.execute(f'SELECT COUNT(*) FROM {table} WHERE {where}',params).fetchone()[0]
+                query=f'SELECT payload,received FROM {table} WHERE {where} ORDER BY seq DESC'
+                if self.mssql:rows=cursor.execute(query+' OFFSET ? ROWS FETCH NEXT ? ROWS ONLY',*(params+[offset,limit])).fetchall()
+                else:rows=cursor.execute(query+' LIMIT ? OFFSET ?',params+[limit,offset]).fetchall()
             return [dict(json.loads(row[0]),received_at=row[1]) for row in rows],total
 
     def event_summary(self,device):
@@ -89,8 +93,9 @@ class Store:
         status="JSON_VALUE(payload,'$.status')" if self.mssql else "json_extract(payload,'$.status')"
         source="JSON_VALUE(payload,'$.source')" if self.mssql else "json_extract(payload,'$.source')"
         with self.lock:
-            cursor=self.db.cursor();query=f'SELECT {category},{status},{source},COUNT(*) FROM {table} WHERE device=? GROUP BY {category},{status},{source}'
-            rows=cursor.execute(query,device).fetchall() if self.mssql else cursor.execute(query,(device,)).fetchall()
+            with closing(self.db.cursor()) as cursor:
+                query=f'SELECT {category},{status},{source},COUNT(*) FROM {table} WHERE device=? GROUP BY {category},{status},{source}'
+                rows=cursor.execute(query,device).fetchall() if self.mssql else cursor.execute(query,(device,)).fetchall()
         result={'total':0,'sorted':0,'blocked':0,'error':0,'simulation':0,'hardware':0,'categories':{c:0 for c in ('glass','metal','plastic','paper','other')}}
         for cat,state,origin,count in rows:
             result['total']+=count
@@ -105,8 +110,8 @@ class Store:
         category="JSON_VALUE(payload,'$.category')" if self.mssql else "json_extract(payload,'$.category')"
         query=f'SELECT payload,received FROM (SELECT payload,received,ROW_NUMBER() OVER(PARTITION BY {category} ORDER BY seq DESC) AS rn FROM {table} WHERE device=?) ranked WHERE rn=1'
         with self.lock:
-            cursor=self.db.cursor()
-            rows=cursor.execute(query,device).fetchall() if self.mssql else cursor.execute(query,(device,)).fetchall()
+            with closing(self.db.cursor()) as cursor:
+                rows=cursor.execute(query,device).fetchall() if self.mssql else cursor.execute(query,(device,)).fetchall()
             return [dict(json.loads(row[0]),received_at=row[1]) for row in rows]
 
     def close(self): self.db.close()
