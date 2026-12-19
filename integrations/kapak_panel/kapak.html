@@ -190,13 +190,13 @@
       </p>
 
       <div class="control-group">
-        <label><span>🔒 Kapalı Açı (Kapak Tam Kapalıyken):</span><b id="lblClosed">90°</b></label>
-        <input type="range" id="closedAngle" min="0" max="180" value="90" oninput="updateLabels()" onchange="saveConfig()">
+        <label><span>🔒 Kapalı Açı (Kapak Tam Kapalıyken):</span><b id="lblClosed">60°</b></label>
+        <input type="range" id="closedAngle" min="0" max="180" value="60" oninput="updateLabels()" onchange="saveConfig()">
       </div>
 
       <div class="control-group">
-        <label><span>🔓 Açık Açı (MG995 kapak hedefi):</span><b id="lblOpen">90°</b></label>
-        <input type="range" id="openAngle" min="0" max="180" value="90" oninput="updateLabels()" onchange="saveConfig()">
+        <label><span>🔓 Açık Açı (MG995 kapak hedefi):</span><b id="lblOpen">110°</b></label>
+        <input type="range" id="openAngle" min="0" max="180" value="110" oninput="updateLabels()" onchange="saveConfig()">
       </div>
 
       <div class="preset-bar" style="margin-bottom:14px;">
@@ -212,12 +212,12 @@
       </div>
 
       <div class="control-group">
-        <label><span>🐢 Hareket Yumuşaklığı (Adım Gecikmesi):</span><b id="lblStep">20 ms/derece</b></label>
-        <input type="range" id="stepMs" min="5" max="50" step="1" value="20" oninput="updateLabels()" onchange="saveConfig()">
+        <label><span>🐢 Hareket Yumuşaklığı (Adım Gecikmesi):</span><b id="lblStep">5 ms/derece</b></label>
+        <input type="range" id="stepMs" min="5" max="50" step="1" value="5" oninput="updateLabels()" onchange="saveConfig()">
       </div>
 
       <div class="row" style="margin-top:10px;">
-        <input type="checkbox" id="holdClose" onchange="saveConfig()" style="width:18px; height:18px;">
+        <input type="checkbox" id="holdClose" checked onchange="saveConfig()" style="width:18px; height:18px;">
         <label for="holdClose" style="font-size:13.5px; cursor:pointer;">Kapandıktan sonra süresiz tut (Kapalıysa: 5 saniye tut, sonra sinyali kes)</label>
       </div>
 

@@ -24,11 +24,11 @@ DEFAULT_CFG = {
     "port": "COM8",
     "pin": 26,
     "closed_angle": 60,
-    "open_angle": 130,
+    "open_angle": 110,
     "closed_angle_2": 60,
-    "open_angle_2": 130,
+    "open_angle_2": 110,
     "hold_ms": 3000,
-    "step_ms": 10,
+    "step_ms": 5,
     "hold_close": True,
     "bins": [30, 60, 90, 120, 150],
     "chute_step_ms": 5,
@@ -254,6 +254,20 @@ class KapakController:
         if self.wifi_ip:
             with self.lock:
                 try:
+                    up_cmd = cmd.strip().upper()
+                    if up_cmd in ("LIDCYCLE", "LID1CYCLE", "LID2CYCLE", "LIDOPEN", "LIDCLOSE"):
+                        c = self.cfg
+                        if (
+                            self.status.get("lid_closed") != c["closed_angle"]
+                            or self.status.get("lid_open") != c["open_angle"]
+                            or self.status.get("lid_step_ms") != c["step_ms"]
+                            or self.status.get("lid_hold_ms") != c["hold_ms"]
+                        ):
+                            hc = 1 if c["hold_close"] else 0
+                            sync_cmd = f"LIDCONFIG {c['closed_angle']} {c['open_angle']} {c['hold_ms']} {c['step_ms']} {hc}"
+                            d_sync = self._wifi_request("POST", "/command", {"cmd": sync_cmd}, timeout=6.0)
+                            if d_sync.get("type") == "status":
+                                self.status.update(d_sync)
                     self.add_log(f"Wi-Fi Komut: {cmd}")
                     data = self._wifi_request(
                         "POST",
@@ -265,7 +279,6 @@ class KapakController:
                         self.status.update(data)
                     self.connected = True
                     self.fw_ready = True
-                    up_cmd = cmd.strip().upper()
                     if up_cmd.startswith("LIDCONFIG "):
                         parts = cmd.strip().split()
                         if len(parts) == 6:

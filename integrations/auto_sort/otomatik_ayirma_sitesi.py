@@ -313,7 +313,7 @@ class AutoSortOrchestrator:
                 "chute_pin": 25,
                 "lid_pin": cfg.get("pin", 26),
                 "lid_closed": cfg.get("closed_angle", 60),
-                "lid_open": cfg.get("open_angle", 130),
+                "lid_open": cfg.get("open_angle", 110),
                 "lid_hold_ms": cfg.get("hold_ms", 3000),
                 "bins": bins_live,
                 "active_bin": st.get("active_bin"),

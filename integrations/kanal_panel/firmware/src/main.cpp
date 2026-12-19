@@ -29,13 +29,13 @@ int stepDelayMs = 5;
 bool holdPosition = false;
 
 int lidClosedAngle = 60;
-int lidOpenAngle = 130;
+int lidOpenAngle = 110;
 int lid2ClosedAngle = 60;
-int lid2OpenAngle = 130;
+int lid2OpenAngle = 110;
 int lidHoldMs = 3000;
 int lidAngle = 60;
 int lid2Angle = 60;
-int lidStepMs = 10;
+int lidStepMs = 5;
 bool lidHoldClose = true;
 int lidPulseUs = 0;
 String stateText = "HAZIR (BEKLEMEDE)";

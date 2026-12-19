@@ -21,6 +21,8 @@ USB üzerinden doğrulanan birleşik sistem (Kamera `v5` + 6× `HC-SR04` + Kanal
 - **Kablosuz 6× `HC-SR04` okuması:** `Giriş (0): 56.3 cm`, `Kutu 1..5: 25.4 / 25.0 / 24.4 / 26.0 / 24.4 cm` (`6/6` geçerli yankı).
 - **Kablosuz tam ayırma ve MSSQL kaydı:** Wi-Fi kamera çekimi + `v5` sınıflandırma (`Kağıt %94.5`) → Wi-Fi kanal hizalama (`Kutu 1 · 30°`, `1.24 sn`) → Wi-Fi kapak aç/3 sn bekle/kapat ve kapalı tut (`60° → 130° → 60°`, `4.63 sn`) toplam `13.07 sn` içinde `error: null` ile tamamlandı; SQL Server (`8870`) özetinde `hardware` sayacı `45 → 46`, `sorted` `40 → 41`, `paper` `22 → 23` olarak doğrulandı.
 
+- **Güncel kalıcı kapak servo profili:** Kullanıcı kalibrasyonuyla `Kapalı: 60°`, `Açık: 110°`, `Açık kalma: 3.0 sn (3000 ms)`, `Hız: 5 ms/derece`, `Kapandıktan sonra süresiz tut: true` olarak `integrations/kapak_panel/kapak_ayarlari.json`, `kapak_ekrani.py` ve `main.cpp` varsayılanlarına sabitlendi.
+
 ## Sıradaki iş
 
 `120×150 cm` taban üzerinde nihai sabitleme, kablo düzenleme ve sunum öncesi yeniden başlatma / tekrarlı çalışma provası.

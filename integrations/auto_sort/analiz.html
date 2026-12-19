@@ -348,7 +348,7 @@
     <div class="card">
       <div class="card-title">
         <span>🎯 Otomatik Çekim ve Ayırma Kontrolü</span>
-        <span id="lidProfileText" style="font-size:0.76rem;color:var(--muted);">Kapak: 180°→135°</span>
+        <span id="lidProfileText" style="font-size:0.76rem;color:var(--muted);">Kapak: 60°→110°</span>
       </div>
 
       <button id="btnAutoSort" class="btn-primary" onclick="triggerRun(true)">
@@ -761,13 +761,13 @@ async function refreshState() {
       servoBadge.className = 'badge ok';
       servoBadge.innerHTML = `<span class="dot"></span>Servolar Hazır (${srv.port || 'COM8'} · P${srv.chute_pin || 25}/P${srv.lid_pin || 26})`;
       document.getElementById('lidProfileText').textContent =
-        `Kapak: ${srv.lid_closed ?? 60}° → ${srv.lid_open ?? 130}° (${((srv.lid_hold_ms || 3000)/1000).toFixed(1)} sn)`;
+        `Kapak: ${srv.lid_closed ?? 60}° → ${srv.lid_open ?? 110}° (${((srv.lid_hold_ms || 3000)/1000).toFixed(1)} sn)`;
       document.getElementById('activeChuteText').textContent =
         `Son Kanal Konumu: Kutu ${srv.active_bin || '—'} (${srv.chute_angle ?? '—'}°)`;
     } else {
       servoBadge.className = 'badge err';
       servoBadge.innerHTML = `<span class="dot"></span>Servolar Bağlı Değil (COM8 Bağla'ya basın)`;
-      document.getElementById('lidProfileText').textContent = `Kapak: 60° → 130° (3.0 sn)`;
+      document.getElementById('lidProfileText').textContent = `Kapak: 60° → 110° (3.0 sn)`;
     }
 
     // Banner & Pipeline
