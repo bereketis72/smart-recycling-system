@@ -250,6 +250,12 @@ class AutoSortOrchestrator:
         # Sensör durumları (0: Giriş, 1..5: Kutu 1..5) — 24 cm boş referans, <=4 cm 3 ardışık okumada uyarı
         self._sensor_states: dict[str, dict] = {}
         self._warn_streaks: dict[str, tuple[int, int]] = {}  # (low_streak, high_streak)
+        # 6. Giriş sensörü (P13/P34) otomatik tetikleme ayarları
+        self.entry_auto_enabled = False
+        self.entry_threshold_cm = 18.0
+        self._entry_hit_streak = 0
+        self._entry_armed = True
+        self._entry_cooldown_until = 0.0
         self.active_run: dict = {
             "phase": "idle",
             "message": "Hazır — Çek, Tanı ve Otomatik Ayır komutunu bekliyor.",
@@ -329,6 +335,12 @@ class AutoSortOrchestrator:
             "running": running,
             "health": snapshot,
             "sensors": sensors,
+            "entry_auto": {
+                "enabled": self.entry_auto_enabled,
+                "threshold_cm": self.entry_threshold_cm,
+                "armed": self._entry_armed,
+                "streak": self._entry_hit_streak,
+            },
             "active_run": active,
             "summary": self.store.summary(),
             "recent": self.store.recent(30),
@@ -400,6 +412,47 @@ class AutoSortOrchestrator:
         raw_sensors = (res.get("status") or {}).get("sensors") or {}
         states = self._ingest_firmware_sensors(raw_sensors)
         return {"ok": True, "sensors": states}
+
+    def set_entry_auto(self, enabled: bool, threshold_cm: float | None = None) -> dict:
+        with self._lock:
+            self.entry_auto_enabled = bool(enabled)
+            if threshold_cm is not None:
+                self.entry_threshold_cm = max(3.0, min(60.0, float(threshold_cm)))
+            self._entry_hit_streak = 0
+            self._entry_armed = True
+            return {
+                "ok": True,
+                "enabled": self.entry_auto_enabled,
+                "threshold_cm": self.entry_threshold_cm,
+            }
+
+    def poll_entry_sensor_once(self, settle_delay_s: float = 0.35, run_sync: bool = False) -> dict:
+        if not self.entry_auto_enabled or self.is_running() or time.monotonic() < self._entry_cooldown_until:
+            return {"triggered": False}
+        mres = self.measure_sensors(1)  # bit 0 -> Giriş sensörü (P13/P34)
+        if not mres.get("ok"):
+            return {"triggered": False, "error": mres.get("error")}
+        s0 = (mres.get("sensors") or {}).get("0") or {}
+        valid = bool(s0.get("valid"))
+        cm = s0.get("distance_cm")
+        if valid and cm is not None and float(cm) <= self.entry_threshold_cm:
+            self._entry_hit_streak += 1
+            if self._entry_armed and self._entry_hit_streak >= 2:
+                self._entry_armed = False
+                self._entry_hit_streak = 0
+                self._entry_cooldown_until = time.monotonic() + 3.0
+                if settle_delay_s > 0:
+                    time.sleep(settle_delay_s)
+                self._update_active(
+                    phase="capturing",
+                    message=f"6. Giriş sensörü nesne algıladı ({cm} cm ≤ {self.entry_threshold_cm} cm) → Otomatik ayırma başlıyor...",
+                )
+                self.start_run(actuate=True, flash_capture=True, run_sync=run_sync)
+                return {"triggered": True, "distance_cm": cm}
+            return {"triggered": False, "distance_cm": cm, "streak": self._entry_hit_streak}
+        self._entry_hit_streak = 0
+        self._entry_armed = True
+        return {"triggered": False, "distance_cm": cm}
 
     def stop_all(self) -> dict:
         with self._lock:
@@ -817,6 +870,19 @@ class AutoSortRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(503, {"ok": False, "error": str(exc)})
             return
 
+        if parsed.path == "/api/entry-auto":
+            try:
+                enabled = bool(body.get("enabled", False))
+                th = body.get("threshold_cm")
+                res = self.server.orchestrator.set_entry_auto(
+                    enabled,
+                    float(th) if th is not None else None,
+                )
+                self._send_json(200, res)
+            except Exception as exc:
+                self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+
         self._send_json(404, {"ok": False, "error": "Adres bulunamadı."})
 
 
@@ -834,6 +900,17 @@ def main() -> None:
         camera_url=args.camera_url,
     )
     orchestrator.refresh_health(force=True)
+
+    def _entry_watch() -> None:
+        while True:
+            try:
+                if orchestrator.entry_auto_enabled:
+                    orchestrator.poll_entry_sensor_once()
+            except Exception:
+                pass
+            time.sleep(0.55)
+
+    threading.Thread(target=_entry_watch, daemon=True, name="entry-sensor-watch").start()
     server = AutoSortHttpServer((args.host, args.port), orchestrator)
     print(f"BTU Otomatik Ayirma ve Analiz Paneli: http://{args.host}:{args.port}", flush=True)
     try:

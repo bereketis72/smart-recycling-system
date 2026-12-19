@@ -83,6 +83,15 @@ class FakeHttpClient:
                 return {"ok": True, "status": {"state": "KUTU HIZALANDI"}}
             if cmd in ("LID1CYCLE", "LIDCYCLE", "CYCLE"):
                 return {"ok": True, "status": {"state": "KAPAK CEVRIMI TAMAMLANDI"}}
+            if cmd.startswith("MEASURESET "):
+                cm = getattr(self, "entry_cm", 24.0)
+                return {
+                    "ok": True,
+                    "status": {
+                        "state": "SENSORLER OLCULDU",
+                        "sensors": {"0": {"valid": True, "cm": cm, "echo_us": int(cm * 58), "seq": 1}},
+                    },
+                }
             return {"ok": True, "status": {"state": "HAZIR"}}
         raise AssertionError(f"Unexpected POST {url}")
 
@@ -139,6 +148,29 @@ class AutoSortOrchestratorTests(unittest.TestCase):
             self.assertEqual(result["target_bin"], 4)
             post_urls = [u for m, u, _ in fake.calls if m == "POST"]
             self.assertEqual(post_urls, ["http://127.0.0.1:8890/capture"])
+
+    def test_entry_sensor_auto_triggers_on_two_consecutive_hits_and_rearms_after_clear(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = FakeHttpClient(category="paper")
+            fake.entry_cm = 12.0
+            flow = AutoSortOrchestrator(SortRunStore(Path(tmp)), http_client=fake)
+            flow.set_entry_auto(True, threshold_cm=18.0)
+
+            r1 = flow.poll_entry_sensor_once(settle_delay_s=0.0, run_sync=True)
+            self.assertFalse(r1["triggered"])
+            r2 = flow.poll_entry_sensor_once(settle_delay_s=0.0, run_sync=True)
+            self.assertTrue(r2["triggered"])
+            cmds = [p.get("cmd") for m, u, p in fake.calls if m == "POST" and u.endswith("/api/command") and p]
+            self.assertIn("BIN 1", cmds)
+            self.assertIn("LID1CYCLE", cmds)
+
+            # Still occupied -> cooldown blocks immediate re-trigger; once cleared, rearms cleanly
+            flow._entry_cooldown_until = 0.0
+            r3 = flow.poll_entry_sensor_once(settle_delay_s=0.0, run_sync=True)
+            self.assertFalse(r3["triggered"])
+            fake.entry_cm = 25.0
+            flow.poll_entry_sensor_once(settle_delay_s=0.0, run_sync=True)
+            self.assertTrue(flow._entry_armed)
 
 
 if __name__ == "__main__":
