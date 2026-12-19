@@ -13,7 +13,7 @@ USB üzerinden doğrulanan birleşik sistem (Kamera `v5` + 6× `HC-SR04` + Kanal
    - `camera_wifi_full` (`firmware/src/camera_usb_test.cpp`): `X-BTU-Key` doğrulamalı `GET /capture` (VGA JPEG + flaş + WB/LENC) ve `POST /flash`.
    - `esp32_kanal_wifi` (`integrations/kanal_panel/firmware/src/main.cpp`): `X-BTU-Key` doğrulamalı `GET /state` ve `POST /command` (`BIN 1..5`, `LID1CYCLE`, `MEASURESET 0..63`, `STOP` vb.).
    - `scripts/start_camera_panel.py` (`8890`) ve `integrations/kapak_panel/kapak_ekrani.py` (`8897`) `--wifi-ip` parametresiyle kablosuz moda geçirildi.
-   - `scripts/start_wireless_system.py` ve `integrations/auto_sort/BASLAT_KABLOSUZ.cmd`: Yerel ağdaki iki ESP32'nin DHCP IP adreslerini `X-BTU-Key` ile otomatik keşfedip tüm panelleri (`8870`, `8890`, `8897`, `8898`, `8899`) tek komutla başlatır.
+   - `scripts/start_wireless_system.py` ve `integrations/auto_sort/BASLAT_KABLOSUZ.cmd`: Yerel ağdaki iki ESP32'nin DHCP IP adreslerini `X-BTU-Key` ile otomatik keşfedip tüm panelleri (`8870`, `8890`, `8897`, `8898`, `8899`) tek komutla başlatır; `8899` başlangıçta `6. Sensör (P13/P34) Otomatik Başlat (≤ 18 cm)` mavi tikli (`entry_auto_enabled=True`) açılır.
 
 ## Canlı fiziksel doğrulama sonuçları
 

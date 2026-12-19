@@ -264,8 +264,8 @@ class AutoSortOrchestrator:
         # Sensör durumları (0: Giriş, 1..5: Kutu 1..5) — 24 cm boş referans, <=4 cm 3 ardışık okumada uyarı
         self._sensor_states: dict[str, dict] = {}
         self._warn_streaks: dict[str, tuple[int, int]] = {}  # (low_streak, high_streak)
-        # 6. Giriş sensörü (P13/P34) otomatik tetikleme ayarları
-        self.entry_auto_enabled = False
+        # 6. Giriş sensörü (P13/P34) otomatik tetikleme ayarları (varsayılan açık)
+        self.entry_auto_enabled = True
         self.entry_threshold_cm = 18.0
         self._entry_hit_streak = 0
         self._entry_armed = True
@@ -1063,6 +1063,11 @@ def main() -> None:
     parser.add_argument("--api-device-id", default="btu-presentation")
     parser.add_argument("--api-device-key", default="local-presentation-demo")
     parser.add_argument("--store", type=Path, default=DEFAULT_STORE)
+    parser.add_argument(
+        "--no-entry-auto",
+        action="store_true",
+        help="6. giriş sensörü (P13/P34) otomatik başlatmayı başlangıçta kapalı tut",
+    )
     args = parser.parse_args()
 
     store = SortRunStore(args.store)
@@ -1074,6 +1079,8 @@ def main() -> None:
         api_device_id=args.api_device_id,
         api_device_key=args.api_device_key,
     )
+    if args.no_entry_auto:
+        orchestrator.set_entry_auto(False)
     orchestrator.refresh_health(force=True)
     threading.Thread(target=orchestrator.sync_history_to_api, daemon=True, name="api-history-backfill").start()
 

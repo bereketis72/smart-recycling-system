@@ -370,7 +370,7 @@
           Çekim flaşı kullan
         </label>
         <label title="6. Giriş sensörü (P13/P34) nesne algıladığında çekim, tanıma, kanal ve kapak otomatik başlar">
-          <input type="checkbox" id="chkEntryAuto" onchange="updateEntryAuto()">
+          <input type="checkbox" id="chkEntryAuto" checked onchange="updateEntryAuto()">
           6. Sensör (P13/P34) Otomatik Başlat (≤ <input type="number" id="inpEntryCm" value="18" min="3" max="60" style="width:48px;background:#0b1220;border:1px solid var(--border);color:var(--text);border-radius:6px;padding:2px 4px;" onchange="updateEntryAuto()"> cm)
         </label>
         <div>
@@ -817,20 +817,7 @@ async function refreshState() {
       }
       renderScoreBars(displayPred.scores || {}, displayPred.category);
     } else {
-      async function updateEntryAuto() {
-  const enabled = Boolean(document.getElementById('chkEntryAuto').checked);
-  const threshold_cm = parseFloat(document.getElementById('inpEntryCm').value) || 18.0;
-  try {
-    await fetch('/api/entry-auto', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ enabled, threshold_cm })
-    });
-    refreshState();
-  } catch (e) {}
-}
-
-renderScoreBars({}, null);
+      renderScoreBars({}, null);
     }
 
     // Bins & Summary & History
