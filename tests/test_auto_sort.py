@@ -159,7 +159,7 @@ class AutoSortOrchestratorTests(unittest.TestCase):
             fake.entry_cm = 12.0
             flow = AutoSortOrchestrator(SortRunStore(Path(tmp)), http_client=fake)
             self.assertTrue(flow.entry_auto_enabled)
-            self.assertEqual(flow.entry_threshold_cm, 18.0)
+            self.assertEqual(flow.entry_threshold_cm, 35.0)
 
             r1 = flow.poll_entry_sensor_once(settle_delay_s=0.0, run_sync=True)
             self.assertTrue(r1["triggered"])
