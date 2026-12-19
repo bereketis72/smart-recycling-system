@@ -436,8 +436,7 @@ class AutoSortOrchestrator:
         valid = bool(s0.get("valid"))
         cm = s0.get("distance_cm")
         if valid and cm is not None and float(cm) <= self.entry_threshold_cm:
-            self._entry_hit_streak += 1
-            if self._entry_armed and self._entry_hit_streak >= 2:
+            if self._entry_armed:
                 self._entry_armed = False
                 self._entry_hit_streak = 0
                 self._entry_cooldown_until = time.monotonic() + 3.0
@@ -449,7 +448,7 @@ class AutoSortOrchestrator:
                 )
                 self.start_run(actuate=True, flash_capture=True, run_sync=run_sync)
                 return {"triggered": True, "distance_cm": cm}
-            return {"triggered": False, "distance_cm": cm, "streak": self._entry_hit_streak}
+            return {"triggered": False, "distance_cm": cm}
         self._entry_hit_streak = 0
         self._entry_armed = True
         return {"triggered": False, "distance_cm": cm}
@@ -908,7 +907,7 @@ def main() -> None:
                     orchestrator.poll_entry_sensor_once()
             except Exception:
                 pass
-            time.sleep(0.55)
+            time.sleep(5.0)
 
     threading.Thread(target=_entry_watch, daemon=True, name="entry-sensor-watch").start()
     server = AutoSortHttpServer((args.host, args.port), orchestrator)

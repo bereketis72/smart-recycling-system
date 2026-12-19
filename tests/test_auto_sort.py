@@ -157,9 +157,7 @@ class AutoSortOrchestratorTests(unittest.TestCase):
             flow.set_entry_auto(True, threshold_cm=30.0)
 
             r1 = flow.poll_entry_sensor_once(settle_delay_s=0.0, run_sync=True)
-            self.assertFalse(r1["triggered"])
-            r2 = flow.poll_entry_sensor_once(settle_delay_s=0.0, run_sync=True)
-            self.assertTrue(r2["triggered"])
+            self.assertTrue(r1["triggered"])
             cmds = [p.get("cmd") for m, u, p in fake.calls if m == "POST" and u.endswith("/api/command") and p]
             self.assertIn("BIN 1", cmds)
             self.assertIn("LID1CYCLE", cmds)
