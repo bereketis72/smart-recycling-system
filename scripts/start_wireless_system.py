@@ -62,6 +62,28 @@ def discover_btu_devices(test_key: str, timeout: float = 1.2) -> dict[str, str]:
     return found
 
 
+def _free_btu_ports(ports: tuple[int, ...] = (8870, 8890, 8897, 8898, 8899)) -> None:
+    try:
+        out = subprocess.check_output(["netstat", "-ano"], text=True, encoding="utf-8", errors="ignore")
+    except Exception:
+        return
+    pids: set[str] = set()
+    for line in out.splitlines():
+        if "LISTENING" not in line:
+            continue
+        parts = line.split()
+        if len(parts) < 5:
+            continue
+        local_addr, pid = parts[1], parts[-1]
+        for port in ports:
+            if local_addr.endswith(f":{port}") and pid.isdigit() and pid != "0":
+                pids.add(pid)
+    for pid in pids:
+        subprocess.run(["taskkill", "/F", "/PID", pid], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if pids:
+        time.sleep(1.0)
+
+
 def main() -> int:
     prep = ROOT / "data" / "wifi" / "preparation.json"
     if not prep.is_file():
@@ -85,6 +107,7 @@ def main() -> int:
     ctrl_ip = found["controller"]
     print(f"Bulundu -> Kamera: {cam_ip} | Kontrol/Sensör/Servo: {ctrl_ip}", flush=True)
 
+    _free_btu_ports()
     py = sys.executable
     procs = [
         subprocess.Popen([py, "-m", "scripts.start_presentation", "--mssql", "--device"], cwd=ROOT),
