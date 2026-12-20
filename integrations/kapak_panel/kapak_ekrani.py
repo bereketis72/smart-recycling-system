@@ -251,10 +251,24 @@ class KapakController:
             return self.get_state()
 
     def send_command(self, cmd: str, wait_complete: bool = False) -> dict:
+        up_cmd = cmd.strip().upper()
+        if up_cmd.startswith("SETBINS "):
+            parts = cmd.strip().split()
+            if len(parts) == 6:
+                new_bins = [max(0, min(180, int(x))) for x in parts[1:6]]
+                self.cfg["bins"] = list(new_bins)
+                self.status["bins"] = list(new_bins)
+                self._save_cfg()
+                self.add_log(f"Kutu açıları kaydedildi: {new_bins}")
+        elif up_cmd.startswith("SETSTEP "):
+            parts = cmd.strip().split()
+            if len(parts) == 2:
+                self.cfg["chute_step_ms"] = max(1, min(100, int(parts[1])))
+                self._save_cfg()
+
         if self.wifi_ip:
             with self.lock:
                 try:
-                    up_cmd = cmd.strip().upper()
                     if up_cmd in ("LIDCYCLE", "LID1CYCLE", "LID2CYCLE", "LIDOPEN", "LIDCLOSE"):
                         c = self.cfg
                         if (
@@ -289,26 +303,22 @@ class KapakController:
                             self.cfg["hold_close"] = bool(int(parts[5]))
                             self._save_cfg()
                     elif up_cmd.startswith("SETBINS "):
-                        parts = cmd.strip().split()
-                        if len(parts) == 6:
-                            new_bins = [max(0, min(180, int(x))) for x in parts[1:6]]
-                            self.cfg["bins"] = new_bins
-                            self.status["bins"] = list(new_bins)
-                            self._save_cfg()
-                    elif up_cmd.startswith("SETSTEP "):
-                        parts = cmd.strip().split()
-                        if len(parts) == 2:
-                            self.cfg["chute_step_ms"] = max(1, min(100, int(parts[1])))
-                            self._save_cfg()
+                        self.status["bins"] = list(self.cfg["bins"])
                     return {"ok": True, "status": self.status}
                 except Exception as exc:
                     self.last_error = str(exc)
                     self.connected = False
+                    if up_cmd.startswith("SETBINS "):
+                        self.status["bins"] = list(self.cfg["bins"])
+                        return {"ok": True, "saved_offline": True, "warning": f"Açılar kaydedildi; karta gönderilemedi: {exc}", "status": self.status}
                     return {"ok": False, "error": str(exc)}
         with self.lock:
             if not self.connected or self.ser is None:
                 self.connect(self.cfg.get("port") or "COM8")
             if not self.connected or self.ser is None:
+                if up_cmd.startswith("SETBINS "):
+                    self.status["bins"] = list(self.cfg["bins"])
+                    return {"ok": True, "saved_offline": True, "warning": "Açılar kaydedildi; ESP32 bağlanınca karta otomatik gönderilecek.", "status": self.status}
                 return {"ok": False, "error": "ESP32 bağlı değil."}
             try:
                 self.add_log(f"Komut: {cmd}")

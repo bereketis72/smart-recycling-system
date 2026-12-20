@@ -136,8 +136,24 @@ class KanalController:
             return self.get_state()
 
     def send_command(self, cmd: str, wait_complete: bool = False) -> dict:
+        up_cmd = cmd.strip().upper()
+        if up_cmd.startswith("SETBINS "):
+            parts = cmd.strip().split()
+            if len(parts) == 6:
+                new_bins = [max(0, min(180, int(x))) for x in parts[1:6]]
+                self.bins = list(new_bins)
+                self.status["bins"] = list(new_bins)
+                self._save_bins()
+                self.add_log(f"Kutu açıları kaydedildi: {new_bins}")
         with self.lock:
             if not self.connected or self.ser is None:
+                if up_cmd.startswith("SETBINS "):
+                    return {
+                        "ok": True,
+                        "saved_offline": True,
+                        "warning": "Açılar kaydedildi; ESP32 bağlanınca karta otomatik gönderilecek.",
+                        "status": self.status,
+                    }
                 return {"ok": False, "error": "ESP32 bağlı değil."}
             try:
                 self.add_log(f"Komut: {cmd}")

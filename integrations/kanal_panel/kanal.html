@@ -219,12 +219,13 @@
           ✏️ Veya 5 Kutunun Açısını Elle Girip Kaydedin:
         </div>
         <div class="bin-inputs">
-          <div class="bin-input-box"><label>Kutu 1</label><input type="number" id="inB1" min="0" max="180" value="58"></div>
-          <div class="bin-input-box"><label>Kutu 2</label><input type="number" id="inB2" min="0" max="180" value="74"></div>
-          <div class="bin-input-box"><label>Kutu 3</label><input type="number" id="inB3" min="0" max="180" value="90"></div>
-          <div class="bin-input-box"><label>Kutu 4</label><input type="number" id="inB4" min="0" max="180" value="106"></div>
-          <div class="bin-input-box"><label>Kutu 5</label><input type="number" id="inB5" min="0" max="180" value="122"></div>
+          <div class="bin-input-box"><label>Kutu 1</label><input type="number" id="inB1" min="0" max="180" value="58" oninput="binsDirty=true"></div>
+          <div class="bin-input-box"><label>Kutu 2</label><input type="number" id="inB2" min="0" max="180" value="74" oninput="binsDirty=true"></div>
+          <div class="bin-input-box"><label>Kutu 3</label><input type="number" id="inB3" min="0" max="180" value="90" oninput="binsDirty=true"></div>
+          <div class="bin-input-box"><label>Kutu 4</label><input type="number" id="inB4" min="0" max="180" value="106" oninput="binsDirty=true"></div>
+          <div class="bin-input-box"><label>Kutu 5</label><input type="number" id="inB5" min="0" max="180" value="122" oninput="binsDirty=true"></div>
         </div>
+        <div id="binSaveMsg" style="font-size:12px; margin-top:6px; min-height:16px; color:#4ade80;"></div>
 
         <div class="row" style="margin-top:10px;">
           <button class="btn btn-sm" style="background:#16a34a; flex:1;" onclick="saveAllBinInputs()">💾 5 Kutu Açısını Kaydet</button>
@@ -284,6 +285,7 @@
 
 <script>
 let uiReady = false;
+let binsDirty = false;
 let currentAngle = 90;
 let currentBins = [30, 60, 90, 120, 150];
 let activeBin = 3;
@@ -412,7 +414,22 @@ async function sendCmd(cmd, wait_complete) {
     body: JSON.stringify({cmd, wait_complete})
   });
   const data = await res.json();
-  if (!data.ok && data.error) {
+  const isBinCmd = cmd.startsWith('SETBINS ') || cmd.startsWith('SAVEBIN ');
+  const msgEl = document.getElementById('binSaveMsg');
+  if (isBinCmd && msgEl) {
+    if (data.ok) {
+      binsDirty = false;
+      if (data.status && Array.isArray(data.status.bins) && data.status.bins.length === 5) {
+        currentBins = data.status.bins;
+        currentBins.forEach((v, idx) => { document.getElementById('inB' + (idx + 1)).value = v; });
+      }
+      msgEl.style.color = data.saved_offline ? '#fbbf24' : '#4ade80';
+      msgEl.innerText = data.warning || ('✅ Kaydedildi: ' + currentBins.join('° · ') + '°');
+    } else {
+      msgEl.style.color = '#f87171';
+      msgEl.innerText = '❌ Kaydedilemedi: ' + (data.error || 'Bilinmeyen hata');
+    }
+  } else if (!data.ok && data.error) {
     console.warn(data.error);
   }
   pollState();
@@ -565,7 +582,9 @@ async function pollState() {
       document.getElementById('lidPinSelect').value = String(st.lid_pin ?? 26);
       if (data.fw_ready) uiReady = true;
     } else if (document.activeElement.tagName !== 'INPUT') {
-      currentBins.forEach((v, idx) => { document.getElementById('inB' + (idx + 1)).value = v; });
+      if (!binsDirty) {
+        currentBins.forEach((v, idx) => { document.getElementById('inB' + (idx + 1)).value = v; });
+      }
       document.getElementById('testSlider').value = currentAngle;
       document.getElementById('lblSliderAngle').innerText = currentAngle + '°';
     }
