@@ -40,7 +40,7 @@ class FakeHttpClient:
                 "status": {
                     "pin": 25,
                     "lid_pin": 26,
-                    "bins": [20, 50, 80, 110, 145],
+                    "bins": [20, 55, 85, 115, 145],
                     "active_bin": 3,
                     "angle": 90,
                     "lid_closed": 180,

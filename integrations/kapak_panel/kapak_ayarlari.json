@@ -10,9 +10,9 @@
   "hold_close": true,
   "bins": [
     20,
-    50,
-    80,
-    110,
+    55,
+    85,
+    115,
     145
   ],
   "chute_step_ms": 5

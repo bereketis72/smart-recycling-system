@@ -30,7 +30,7 @@ DEFAULT_CFG = {
     "hold_ms": 3000,
     "step_ms": 5,
     "hold_close": True,
-    "bins": [20, 50, 80, 110, 145],
+    "bins": [20, 55, 85, 115, 145],
     "chute_step_ms": 5,
 }
 
@@ -52,7 +52,7 @@ class KapakController:
             "angle": 90,
             "pulse_us": 0,
             "active_bin": 3,
-            "bins": list(self.cfg.get("bins", [20, 50, 80, 110, 145])),
+            "bins": list(self.cfg.get("bins", [20, 55, 85, 115, 145])),
             "closed_angle": self.cfg["closed_angle"],
             "open_angle": self.cfg["open_angle"],
             "hold_ms": self.cfg["hold_ms"],
@@ -98,9 +98,9 @@ class KapakController:
                 self.last_error = ""
                 c = self.cfg
                 hc = 1 if c["hold_close"] else 0
-                bins = c.get("bins") or [20, 50, 80, 110, 145]
+                bins = c.get("bins") or [20, 55, 85, 115, 145]
                 if len(bins) != 5:
-                    bins = [20, 50, 80, 110, 145]
+                    bins = [20, 55, 85, 115, 145]
                 c_step = int(c.get("chute_step_ms", 5))
                 for init_cmd in (
                     f"LIDCONFIG {c['closed_angle']} {c['open_angle']} {c['hold_ms']} {c['step_ms']} {hc}",
@@ -217,9 +217,9 @@ class KapakController:
                     )
                     self.ser.flush()
                     time.sleep(0.05)
-                    bins = c.get("bins") or [20, 50, 80, 110, 145]
+                    bins = c.get("bins") or [20, 55, 85, 115, 145]
                     if len(bins) != 5:
-                        bins = [20, 50, 80, 110, 145]
+                        bins = [20, 55, 85, 115, 145]
                     c_step = int(c.get("chute_step_ms", 5))
                     self.ser.write(f"SETBINS {bins[0]} {bins[1]} {bins[2]} {bins[3]} {bins[4]}\n".encode("utf-8"))
                     self.ser.flush()
@@ -467,7 +467,7 @@ class Handler(BaseHTTPRequestHandler):
                 if len(parts) == 3:
                     b_idx = int(parts[1]) - 1
                     deg = max(0, min(180, int(parts[2])))
-                    bins = list(controller.cfg.get("bins") or [20, 50, 80, 110, 145])
+                    bins = list(controller.cfg.get("bins") or [20, 55, 85, 115, 145])
                     if 0 <= b_idx < 5:
                         bins[b_idx] = deg
                         raw_cmd = f"SETBINS {bins[0]} {bins[1]} {bins[2]} {bins[3]} {bins[4]}"
