@@ -136,7 +136,7 @@
     <div class="metric"><div class="label">Seçili Hedef</div><div class="val" id="mBin">Kutu 3</div></div>
     <div class="metric"><div class="label">PWM Darbesi</div><div class="val" id="mPulse">0 µs</div></div>
     <div class="metric"><div class="label">SG90 Kanal Sinyal Pini</div><div class="val" id="mPin">GPIO 25</div></div>
-    <div class="metric"><div class="label">Kayıtlı Açılar (1..5)</div><div class="val" id="mBins" style="font-size:14px;">58·74·90·106·122°</div></div>
+    <div class="metric"><div class="label">Kayıtlı Açılar (1..5)</div><div class="val" id="mBins" style="font-size:14px;">20·50·80·110·145°</div></div>
   </div>
 
   <div class="grid-2">
@@ -154,11 +154,11 @@
           🎯 Tek Tıkla Kutuya Yönlendir (Yumuşak Kalkış & Duruş):
         </div>
         <div class="row" style="margin-bottom:12px;">
-          <button class="btn btn-bin" id="btnBin1" onclick="goBin(1)"><b>KUTU 1</b><span class="deg" id="degBin1">58°</span></button>
-          <button class="btn btn-bin" id="btnBin2" onclick="goBin(2)"><b>KUTU 2</b><span class="deg" id="degBin2">74°</span></button>
-          <button class="btn btn-bin active" id="btnBin3" onclick="goBin(3)"><b>KUTU 3 (Merkez)</b><span class="deg" id="degBin3">90°</span></button>
-          <button class="btn btn-bin" id="btnBin4" onclick="goBin(4)"><b>KUTU 4</b><span class="deg" id="degBin4">106°</span></button>
-          <button class="btn btn-bin" id="btnBin5" onclick="goBin(5)"><b>KUTU 5</b><span class="deg" id="degBin5">122°</span></button>
+          <button class="btn btn-bin" id="btnBin1" onclick="goBin(1)"><b>KUTU 1</b><span class="deg" id="degBin1">20°</span></button>
+          <button class="btn btn-bin" id="btnBin2" onclick="goBin(2)"><b>KUTU 2</b><span class="deg" id="degBin2">50°</span></button>
+          <button class="btn btn-bin active" id="btnBin3" onclick="goBin(3)"><b>KUTU 3 (Merkez)</b><span class="deg" id="degBin3">80°</span></button>
+          <button class="btn btn-bin" id="btnBin4" onclick="goBin(4)"><b>KUTU 4</b><span class="deg" id="degBin4">110°</span></button>
+          <button class="btn btn-bin" id="btnBin5" onclick="goBin(5)"><b>KUTU 5</b><span class="deg" id="degBin5">145°</span></button>
         </div>
 
         <div class="row" style="margin-bottom:10px;">
@@ -219,11 +219,11 @@
           ✏️ Veya 5 Kutunun Açısını Elle Girip Kaydedin:
         </div>
         <div class="bin-inputs">
-          <div class="bin-input-box"><label>Kutu 1</label><input type="number" id="inB1" min="0" max="180" value="58" oninput="binsDirty=true"></div>
-          <div class="bin-input-box"><label>Kutu 2</label><input type="number" id="inB2" min="0" max="180" value="74" oninput="binsDirty=true"></div>
-          <div class="bin-input-box"><label>Kutu 3</label><input type="number" id="inB3" min="0" max="180" value="90" oninput="binsDirty=true"></div>
-          <div class="bin-input-box"><label>Kutu 4</label><input type="number" id="inB4" min="0" max="180" value="106" oninput="binsDirty=true"></div>
-          <div class="bin-input-box"><label>Kutu 5</label><input type="number" id="inB5" min="0" max="180" value="122" oninput="binsDirty=true"></div>
+          <div class="bin-input-box"><label>Kutu 1</label><input type="number" id="inB1" min="0" max="180" value="20" oninput="binsDirty=true"></div>
+          <div class="bin-input-box"><label>Kutu 2</label><input type="number" id="inB2" min="0" max="180" value="50" oninput="binsDirty=true"></div>
+          <div class="bin-input-box"><label>Kutu 3</label><input type="number" id="inB3" min="0" max="180" value="80" oninput="binsDirty=true"></div>
+          <div class="bin-input-box"><label>Kutu 4</label><input type="number" id="inB4" min="0" max="180" value="110" oninput="binsDirty=true"></div>
+          <div class="bin-input-box"><label>Kutu 5</label><input type="number" id="inB5" min="0" max="180" value="145" oninput="binsDirty=true"></div>
         </div>
         <div id="binSaveMsg" style="font-size:12px; margin-top:6px; min-height:16px; color:#4ade80;"></div>
 
@@ -287,7 +287,7 @@
 let uiReady = false;
 let binsDirty = false;
 let currentAngle = 90;
-let currentBins = [30, 60, 90, 120, 150];
+let currentBins = [20, 50, 80, 110, 145];
 let activeBin = 3;
 let boxHitAreas = [];
 
