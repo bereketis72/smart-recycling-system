@@ -303,7 +303,7 @@ class AutoSortOrchestrator:
             if st.get("sensors"):
                 self._ingest_firmware_sensors(st["sensors"])
             cfg = sdata.get("cfg") or {}
-            bins_live = st.get("bins") or cfg.get("bins") or [20, 55, 85, 115, 145]
+            bins_live = st.get("bins") or cfg.get("bins") or [25, 50, 80, 120, 150]
             servo_info = {
                 "ok": True,
                 "connected": bool(sdata.get("connected")),
@@ -348,7 +348,7 @@ class AutoSortOrchestrator:
             cam = dict(self._cached_camera_health)
             srv = dict(self._cached_servo_state)
             api = dict(self._cached_api_health)
-        bins_angles = srv.get("bins") or [20, 55, 85, 115, 145]
+        bins_angles = srv.get("bins") or [25, 50, 80, 120, 150]
         enriched_bins = []
         for idx, bdef in enumerate(BIN_DEFINITIONS):
             angle = bins_angles[idx] if idx < len(bins_angles) else 90
@@ -696,7 +696,7 @@ class AutoSortOrchestrator:
         }
         try:
             snap = self.refresh_health(force=False)
-            bins_angles = (snap.get("servo") or {}).get("bins") or [20, 55, 85, 115, 145]
+            bins_angles = (snap.get("servo") or {}).get("bins") or [25, 50, 80, 120, 150]
             # 1. Kamera çekimi + v5 model analizi
             t_cam0 = time.perf_counter()
             cam_payload: dict = {
