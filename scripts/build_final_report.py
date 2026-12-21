@@ -347,14 +347,18 @@ def _w_table(headers: list[str], rows: list[tuple[str, ...]], widths_cm: list[fl
     )
 
 
+def _tr_upper(s: str) -> str:
+    return s.replace("i", "İ").replace("ı", "I").upper()
+
+
 def generate_docx(dest: Path, meta: dict[str, str], sections: list[dict]) -> None:
     if not TEMPLATE_DOCX.is_file():
         raise FileNotFoundError(f"Template DOCX missing: {TEMPLATE_DOCX}")
 
     body_parts: list[str] = []
     # Cover / Header block
-    body_parts.append(_w_p("T.C. BURSA TEKNİK ÜNİVERSİTESİ", bold=True, align="center", size_pt=14))
-    body_parts.append(_w_p(f"MÜHENDİSLİK VE DOĞA BİLİMLERİ FAKÜLTESİ — {meta['department'].upper()} BÖLÜMÜ", bold=True, align="center", size_pt=11))
+    body_parts.append(_w_p(_tr_upper(meta["university"]), bold=True, align="center", size_pt=14))
+    body_parts.append(_w_p(f"{_tr_upper(meta['faculty'])} — {_tr_upper(meta['department'])} BÖLÜMÜ", bold=True, align="center", size_pt=11))
     body_parts.append(_w_p(f"Ders: {meta['course']}", align="center", size_pt=11))
     body_parts.append(_w_p(""))
     body_parts.append(_w_p("Yapay Zekâ ve IoT Destekli Otonom Akıllı Geri Dönüşüm ve Atık Ayrıştırma Sistemi", style="Title", align="center"))
@@ -423,7 +427,7 @@ def generate_docx(dest: Path, meta: dict[str, str], sections: list[dict]) -> Non
         'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
         '<w:p><w:pPr><w:pStyle w:val="Footer"/><w:jc w:val="right"/></w:pPr>'
         '<w:r><w:rPr><w:sz w:val="18"/></w:rPr>'
-        '<w:t xml:space="preserve">BTÜ Akıllı Geri Dönüşüm Sistemi — Proje Final Raporu   |   Sayfa </w:t></w:r>'
+        '<w:t xml:space="preserve">Kayseri Üniversitesi — Akıllı Geri Dönüşüm Sistemi Proje Final Raporu   |   Sayfa </w:t></w:r>'
         '<w:fldSimple w:instr="PAGE"/></w:p></w:ftr>'
     )
 
@@ -442,7 +446,7 @@ def generate_markdown(meta: dict[str, str] | None, sections: list[dict]) -> str:
     lines = ["# Yapay Zekâ ve IoT Destekli Otonom Akıllı Geri Dönüşüm ve Atık Ayrıştırma Sistemi", ""]
     if meta:
         lines.extend([
-            "**T.C. Bursa Teknik Üniversitesi — Mühendislik ve Doğa Bilimleri Fakültesi**  ",
+            f"**{meta['university']} — {meta['faculty']}**  ",
             f"- **Bölüm:** {meta['department']}  ",
             f"- **Ders:** {meta['course']}  ",
             f"- **Hazırlayan:** {meta['student_name']} ({meta['student_id']})  ",
@@ -488,7 +492,7 @@ def generate_markdown(meta: dict[str, str] | None, sections: list[dict]) -> str:
 def generate_html(meta: dict[str, str], sections: list[dict]) -> str:
     parts = [
         "<!DOCTYPE html><html lang='tr'><head><meta charset='UTF-8'>",
-        "<title>BTÜ Akıllı Geri Dönüşüm Sistemi — Proje Final Raporu</title>",
+        "<title>Kayseri Üniversitesi — Akıllı Geri Dönüşüm Sistemi Proje Final Raporu</title>",
         "<style>",
         "@page { size: A4; margin: 18mm 18mm 18mm 18mm; }",
         "body { font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; color: #0f172a; line-height: 1.48; font-size: 11pt; max-width: 210mm; margin: 0 auto; padding: 12px; }",
@@ -508,8 +512,8 @@ def generate_html(meta: dict[str, str], sections: list[dict]) -> str:
         "tr:nth-child(even) td { background: #f8fafc; }",
         "</style></head><body>",
         "<div class='cover-box'>",
-        "<div class='uni'>T.C. BURSA TEKNİK ÜNİVERSİTESİ</div>",
-        f"<div class='fac'>MÜHENDİSLİK VE DOĞA BİLİMLERİ FAKÜLTESİ — {escape(meta['department'].upper())} BÖLÜMÜ</div>",
+        f"<div class='uni'>{escape(_tr_upper(meta['university']))}</div>",
+        f"<div class='fac'>{escape(_tr_upper(meta['faculty']))} — {escape(_tr_upper(meta['department']))} BÖLÜMÜ</div>",
         "<h1>Yapay Zekâ ve IoT Destekli Otonom Akıllı Geri Dönüşüm ve Atık Ayrıştırma Sistemi</h1>",
         f"<div class='sub'>{escape(meta['course'])} — Proje Final Raporu</div>",
         "<table><tbody>",
@@ -548,6 +552,8 @@ def generate_html(meta: dict[str, str], sections: list[dict]) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate BTU Final Project Report")
+    parser.add_argument("--university", default="T.C. Kayseri Üniversitesi")
+    parser.add_argument("--faculty", default="Mühendislik, Mimarlık ve Tasarım Fakültesi")
     parser.add_argument("--student-name", default="Öğrenci Adı Soyadı")
     parser.add_argument("--student-id", default="Öğrenci No")
     parser.add_argument("--department", default="Bilgisayar Mühendisliği")
@@ -558,6 +564,8 @@ def main() -> None:
     args = parser.parse_args()
 
     meta = {
+        "university": args.university,
+        "faculty": args.faculty,
         "student_name": args.student_name,
         "student_id": args.student_id,
         "department": args.department,
