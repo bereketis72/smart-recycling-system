@@ -1,4 +1,4 @@
-"""Place approved category artwork on five A4 sheets at exactly 120 x 150 mm."""
+"""Place approved category artwork on A4 sheets at an exact physical size."""
 from pathlib import Path
 import argparse
 import fitz
@@ -24,7 +24,11 @@ def centered(page, text, y, size, font, color=(0.25, 0.3, 0.35)):
                      fontsize=size, fontname="label_font", color=color)
 
 
-def build(source, target, preview_dir):
+def build(source, target, preview_dir, width_mm=160, height_mm=200):
+    if not (0 < width_mm <= 190 and 0 < height_mm <= 210):
+        raise ValueError("Label must fit A4 with room for print instructions.")
+    main_mm = height_mm * 122 / 150
+    footer_mm = height_mm - main_mm
     # Use PDF clipping, rather than resizing or editing the approved raster artwork.
     with fitz.open(source) as img:
         artwork = fitz.open("pdf", img.convert_to_pdf())
@@ -36,9 +40,9 @@ def build(source, target, preview_dir):
         page = doc.new_page(width=210 * MM, height=297 * MM)
         page.insert_font(fontname="label_font", fontbuffer=regular.buffer)
         page.insert_font(fontname="label_bold", fontbuffer=bold.buffer)
-        x, y = 45 * MM, 73.5 * MM
-        rect = fitz.Rect(x, y, x + 120 * MM, y + 150 * MM)
-        main = fitz.Rect(x, y, rect.x1, y + 122 * MM)
+        x, y = (210 - width_mm) / 2 * MM, (297 - height_mm) / 2 * MM
+        rect = fitz.Rect(x, y, x + width_mm * MM, y + height_mm * MM)
+        main = fitz.Rect(x, y, rect.x1, y + main_mm * MM)
         page.draw_rect(main, color=None, fill=rgb(dark))
         # Fit the symbols without stretching. Solid side margins extend the panel
         # to the requested label width, retaining the reference's visual hierarchy.
@@ -56,23 +60,23 @@ def build(source, target, preview_dir):
                                clip=fitz.Rect(*(v * source_scale for v in crop)), keep_proportion=False)
         footer = fitz.Rect(x, main.y1, rect.x1, rect.y1)
         page.draw_rect(footer, color=None, fill=rgb(light))
-        size = 34
+        size = 34 * width_mm / 120
         width = bold.text_length(title, fontsize=size)
-        page.insert_text((x + (120 * MM - width) / 2, footer.y0 + 19 * MM),
+        page.insert_text((x + (width_mm * MM - width) / 2, footer.y0 + 19 * height_mm / 150 * MM),
                          title, fontname="label_bold", fontsize=size, color=rgb(foreground))
-        # Registration marks are outside the finished 120 x 150 mm label.
+        # Registration marks are outside the finished label.
         for cx, cy, sx, sy in [(rect.x0, rect.y0, -1, -1), (rect.x1, rect.y0, 1, -1),
                                (rect.x0, rect.y1, -1, 1), (rect.x1, rect.y1, 1, 1)]:
             page.draw_line((cx + sx * MM, cy), (cx + sx * 4 * MM, cy), color=(0.5,)*3, width=0.4)
             page.draw_line((cx, cy + sy * MM), (cx, cy + sy * 4 * MM), color=(0.5,)*3, width=0.4)
-        centered(page, "Etiket: 12 × 15 cm", 259 * MM, 9, regular)
+        centered(page, f"Etiket: {width_mm / 10:g} × {height_mm / 10:g} cm", 259 * MM, 9, regular)
         centered(page, "A4 · Gerçek boyut / %100 · Sayfaya sığdırmayı kapatın.", 266 * MM, 9, regular)
         page.draw_line((80 * MM, 276 * MM), (130 * MM, 276 * MM), color=(0.35,)*3, width=0.5)
         for mark in (80, 130):
             page.draw_line((mark * MM, 275 * MM), (mark * MM, 277 * MM), color=(0.35,)*3, width=0.5)
         centered(page, "Kontrol çizgisi: 5 cm", 282 * MM, 8, regular)
     target.parent.mkdir(parents=True, exist_ok=True)
-    doc.set_metadata({"title": "BTU - A4 Kutu Etiketleri - 12 x 15 cm", "subject": "Kağıt, Plastik, Cam, Metal, Diğer"})
+    doc.set_metadata({"title": f"BTU - A4 Kutu Etiketleri - {width_mm/10:g} x {height_mm/10:g} cm", "subject": "Kağıt, Plastik, Cam, Metal, Diğer"})
     doc.save(target, garbage=4, deflate=True)
     doc.close()
     artwork.close()
@@ -84,15 +88,17 @@ def build(source, target, preview_dir):
             assert abs(page.rect.height / MM - 297) < 0.01
             assert LABELS[i][0] in page.get_text()
             rectangles = [d["rect"] for d in page.get_drawings() if d["type"] == "f"]
-            assert any(abs(r.width / MM - 120) < 0.01 and abs(r.height / MM - 122) < 0.01 for r in rectangles)
-            assert any(abs(r.width / MM - 120) < 0.01 and abs(r.height / MM - 28) < 0.01 for r in rectangles)
+            assert any(abs(r.width / MM - width_mm) < 0.01 and abs(r.height / MM - main_mm) < 0.01 for r in rectangles)
+            assert any(abs(r.width / MM - width_mm) < 0.01 and abs(r.height / MM - footer_mm) < 0.01 for r in rectangles)
             page.get_pixmap(matrix=fitz.Matrix(1.25, 1.25)).save(preview_dir / f"etiket-{i+1}.png")
-    print("Verified: 5 A4 pages, each label 120 x 150 mm, control line 50 mm.")
+    print(f"Verified: 5 A4 pages, each label {width_mm:g} x {height_mm:g} mm, control line 50 mm.")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
-    parser.add_argument("--output", type=Path, default=ROOT / "output/pdf/BTU_Kutu_Etiketleri_A4_12x15cm.pdf")
+    parser.add_argument("--output", type=Path, default=ROOT / "output/pdf/BTU_Kutu_Etiketleri_A4_16x20cm.pdf")
+    parser.add_argument("--width-mm", type=float, default=160)
+    parser.add_argument("--height-mm", type=float, default=200)
     args = parser.parse_args()
-    build(args.source, args.output, ROOT / "tmp/pdfs/kutu_etiketleri")
+    build(args.source, args.output, ROOT / "tmp/pdfs/kutu_etiketleri_16x20", args.width_mm, args.height_mm)
