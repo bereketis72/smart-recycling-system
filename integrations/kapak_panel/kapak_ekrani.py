@@ -269,8 +269,14 @@ class KapakController:
         if self.wifi_ip:
             with self.lock:
                 try:
+                    c = self.cfg
+                    want_bins = c.get("bins") or [25, 50, 80, 120, 150]
+                    if up_cmd.startswith("BIN ") and self.status.get("bins") != want_bins and len(want_bins) == 5:
+                        b_sync = f"SETBINS {want_bins[0]} {want_bins[1]} {want_bins[2]} {want_bins[3]} {want_bins[4]}"
+                        d_bsync = self._wifi_request("POST", "/command", {"cmd": b_sync}, timeout=6.0)
+                        if d_bsync.get("type") == "status":
+                            self.status.update(d_bsync)
                     if up_cmd in ("LIDCYCLE", "LID1CYCLE", "LID2CYCLE", "LIDOPEN", "LIDCLOSE"):
-                        c = self.cfg
                         if (
                             self.status.get("lid_closed") != c["closed_angle"]
                             or self.status.get("lid_open") != c["open_angle"]
