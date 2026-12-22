@@ -371,7 +371,7 @@
         </label>
         <label title="6. Giriş sensörü (P13/P34) nesne algıladığında çekim, tanıma, kanal ve kapak otomatik başlar">
           <input type="checkbox" id="chkEntryAuto" checked onchange="updateEntryAuto()">
-          6. Sensör (P13/P34) Otomatik Başlat (≤ <input type="number" id="inpEntryCm" value="35" min="3" max="60" style="width:48px;background:#0b1220;border:1px solid var(--border);color:var(--text);border-radius:6px;padding:2px 4px;" onchange="updateEntryAuto()"> cm)
+          6. Sensör (P13/P34) Otomatik Başlat (≤ <input type="number" id="inpEntryCm" value="40" min="3" max="60" style="width:48px;background:#0b1220;border:1px solid var(--border);color:var(--text);border-radius:6px;padding:2px 4px;" onchange="updateEntryAuto()"> cm)
         </label>
         <div>
           <span style="margin-right:4px;">Gerçek etiket (opsiyonel):</span>
@@ -594,7 +594,7 @@ function renderBins(binsInfo, perBinCounts, highlightBin, running, sensorsMap) {
       : '';
   }
   const entryCardHtml = (() => {
-    const th = parseFloat((document.getElementById('inpEntryCm') || {}).value) || 35;
+    const th = parseFloat((document.getElementById('inpEntryCm') || {}).value) || 40;
     const isHit = entrySens && entrySens.valid && entrySens.distance_cm != null && entrySens.distance_cm <= th;
     let bodyHtml = '<div style="margin-top:7px;font-size:0.75rem;color:var(--muted);">Sensör: Henüz ölçülmedi</div>';
     if (entrySens) {
@@ -972,7 +972,7 @@ function toggleLiveSensor() {
 
 async function updateEntryAuto() {
   const enabled = Boolean(document.getElementById('chkEntryAuto').checked);
-  const threshold_cm = parseFloat(document.getElementById('inpEntryCm').value) || 35.0;
+  const threshold_cm = parseFloat(document.getElementById('inpEntryCm').value) || 40.0;
   try {
     await fetch('/api/entry-auto', {
       method: 'POST',
