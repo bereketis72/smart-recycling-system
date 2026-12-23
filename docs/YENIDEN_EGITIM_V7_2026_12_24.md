@@ -1,5 +1,20 @@
 # Genişletilmiş veri ile yeni model adayı — 24 Aralık 2026
 
+## Sonuç — eğitim tamamlandı, aday aktif edilmedi
+
+| Ölçüm | v5 INT8 | v7 INT8 | v7 Float32 |
+|---|---:|---:|---:|
+| Genel test doğruluğu | %90,01 | %88,92 | %90,56 |
+| Test makro F1 | 0,889 | 0,877 | 0,895 |
+| Mevcut hazne tanı kareleri | 10/12 | 8/12 | 9/12 |
+| Dört boş haznede yüksek güvenli yanlış malzeme kabulü | 4/4 | 4/4 | 4/4 |
+
+Hazne sonucu iki fiziksel nesnenin karelerine aittir, beş sınıflı bağımsız saha doğruluğu değildir. Yeni Float32 genel testte biraz daha iyi olsa da hazne sonucunda iyileşme yok. Bu nedenle ne INT8 ne Float32 aday aktif sisteme geçirildi. Yeni model yerelde ve teknik sonuçlar [model kartında](../ml/artifacts_retrained_v7/MODEL_KARTI.md) korunur. Başarı gibi sunulmayan bu başarısız deneme, daha çok genel veri eklemenin tek başına hazne alan farkını çözmediğini gösterir. Sıradaki gerekli iş farklı fiziksel nesnelerle doğru etiketli hazne eğitim verisi ve ayrı, yeni nesnelerle kabul testidir. Canlı çekim yapılabilirliği için kullanıcı yanıtı bekleniyor.
+
+Aşağıdaki bölümler geliştirme sırasında tutulan yöntem ve ara durum kayıtlarıdır. Başlangıçtaki “eğitim sürüyor” ifadeleri sonucun yerine geçmez.
+
+Çalışma sırasında `ml/artifacts` altında v6 dosyalarının tekrar oluştuğu görüldü. Bu görev onları geri yüklemedi veya silmedi. v7 karşılaştırmaları açık aday yolu kullanılarak yapıldı; varsayılan dizin veya çalışma alanındaki ayrı deneysel hazne motoru karşılaştırmaya dahil edilmedi. Canlı hizmetin hangi modeli tuttuğu bu dosya okumasıyla doğrulanmış sayılmaz.
+
 ## Kullanıcı isteği ve kapsam
 
 Mevcut model yedeklenip aktif dağıtım kaldırıldıktan sonra kullanıcı daha çok veriyle modeli yeniden eğitmemizi istedi. Kullanıcı kırmızı kapaklı su şişesinin plastik, ezilmiş içecek kutusunun metal olduğunu doğruladı. Yeni eğitim ayrı `ml/artifacts_retrained_v7` dizininde yürütülür; motor komutu veya kamera kartı yüklemesi yoktur.
