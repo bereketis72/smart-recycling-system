@@ -1,7 +1,0 @@
-{
-  "baseline.keras": "fd6e19964f1f4690f884240fa736c76f3eab1d8bc08a0e499b07ec0e64b6d7d7",
-  "best.keras": "6b5ec2387ccef183468fda5ed2899dd8188af7a2dab8f25ddff74a07103d814d",
-  "btu_float32.tflite": "e45a8d03225ce68e2ef4e359cc508d7039f77ce77adfcb41d74432d892b9b06f",
-  "btu_int8.tflite": "fd5abf274cf5d00bb6012413bc37f8d3b3469583057b4a0d4bbc92f780654d5e",
-  "btu_model.h": "5a5104320a8cd195a42c012d83402eae3caef646c181e15d42e4aab750c7e668"
-}
