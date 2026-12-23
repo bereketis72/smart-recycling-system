@@ -32,7 +32,7 @@ class Trials:
         return [dict(id=r[0],recorded_at=r[1],expected=r[2],source=r[3],prediction=json.loads(r[4])) for r in rows]
 
 class PanelServer(ThreadingHTTPServer):
-    def __init__(self,port,serial_port,store,test_image=None,calibration_path=None,wb_mode=1,lenc=0,auto_ch340=False,wifi_ip=None,wifi_key=None):
+    def __init__(self,port,serial_port,store,test_image=None,calibration_path=None,wb_mode=1,lenc=0,auto_ch340=False,wifi_ip=None,wifi_key=None,artifacts=None):
         if type(wb_mode) is not int or wb_mode not in range(5) or type(lenc) is not int or lenc not in (0,1):
             raise ValueError('Invalid camera WB/LENC configuration')
         self.wb_mode=wb_mode;self.lenc=lenc;self.auto_ch340=bool(auto_ch340)
@@ -44,6 +44,9 @@ class PanelServer(ThreadingHTTPServer):
                 self.wifi_key=json.loads(prep.read_text(encoding='utf-8')).get('test_key')
         self.serial_port=serial_port;self.trials=Trials(store);self.test_image=test_image
         self.lock=threading.Lock();self.classifier=None
+        self.artifacts=Path(artifacts).resolve() if artifacts is not None else None
+        if self.artifacts is not None and not self.artifacts.is_relative_to(ROOT):
+            raise ValueError('Candidate model must stay in workspace')
         self.flash_until=0
         self.calibration_path=Path(calibration_path) if calibration_path is not None else ROOT/'data/camera_calibration/active_profile.json'
         if not self.calibration_path.resolve().is_relative_to(ROOT):raise ValueError('Calibration must stay in workspace')
@@ -189,7 +192,7 @@ class PanelServer(ThreadingHTTPServer):
         else:dest,source,settings=self.capture_raw(identifier)
         if self.classifier is None:
             from ml.predict import Classifier
-            self.classifier=Classifier()
+            self.classifier=Classifier(artifacts=self.artifacts) if self.artifacts is not None else Classifier()
         prediction=self.classifier.predict(dest)
         prediction['capture_flash']=bool(settings.get('flash',0))
         if mode!='raw':
@@ -284,12 +287,13 @@ def main():
     parser=argparse.ArgumentParser();parser.add_argument('--port',type=int,default=8890)
     parser.add_argument('--serial',default='COM5');parser.add_argument('--store',type=Path,default=ROOT/'data/camera_trials')
     parser.add_argument('--test-image',type=Path)
+    parser.add_argument('--artifacts',type=Path,help='Explicit candidate model folder; does not replace active artifacts')
     parser.add_argument('--wb-mode',type=int,choices=range(5),default=1)
     parser.add_argument('--lenc',type=int,choices=(0,1),default=0)
     parser.add_argument('--auto-ch340',action='store_true')
     parser.add_argument('--wifi-ip',default=None,help='Use Wi-Fi ESP32-CAM IP instead of USB serial')
     args=parser.parse_args()
-    server=PanelServer(args.port,args.serial,args.store,args.test_image,wb_mode=args.wb_mode,lenc=args.lenc,auto_ch340=args.auto_ch340,wifi_ip=args.wifi_ip)
+    server=PanelServer(args.port,args.serial,args.store,args.test_image,wb_mode=args.wb_mode,lenc=args.lenc,auto_ch340=args.auto_ch340,wifi_ip=args.wifi_ip,artifacts=args.artifacts)
     print(f'BTU Kamera: http://127.0.0.1:{server.server_port}',flush=True)
     try:server.serve_forever()
     except KeyboardInterrupt:pass

@@ -29,6 +29,22 @@ python -m scripts.evaluate_hopper_candidate --candidate ml/artifacts_retrained_v
 
 ## Doğrulama ve mevcut durum
 
+### İlk ince ayar denemesinde gerileme ve devam kontrol noktası
+
+İlk 24 dönem başlık eğitiminde doğrulama doğruluğu `%91,97`, kayıp `0,4937` oldu. İlk ince ayar ayarı (`65` katman, öğrenme hızı `1,5e-4`, dönüş faktörü `0.5`) ilk iki dönemde `%76,08 / %77,31` doğrulama doğruluğuna geriledi (`0,8912 / 0,7915` kayıp). Bu deneme durduruldu; kaydı silinmedi. Başarısız denemenin kaydı `data/training_v7/train_initial_fine_stopped.log`, değişmemiş iyi başlık kontrol noktası `data/training_v7/initial_head.keras` olarak korundu.
+
+Test grubuna bakmadan, doğrulamadaki bu gerileme nedeniyle aynı yeni deneyin kendi kontrol noktasından daha düşük öğrenme hızıyla devam edildi. Eski v5/v6 ağırlıkları yüklenmedi:
+
+```powershell
+python -m ml.train --manifest data/training_v7/manifest.csv --output ml/artifacts_retrained_v7 --model-version btu-mixed-mnv1-192-expanded-v7 --resume-head data/training_v7/initial_head.keras --camera-augmentation --fine-epochs 4 --fine-layers 35 --fine-learning-rate 0.00003 --weight-power 0.7 --rotation-factor 0.15 --translation-factor 0.04
+```
+
+Devam koşusunun `training_seconds` değeri ilk başlık koşusunun süresini içermez. `resume_head` kullanıldığında başlık eğitimi atlanır; çıktıdaki boş başlık geçmişi bunun göstergesidir. Sonuçlar tamamlandıktan sonra raporlanacaktır.
+
+### Ayrı kamera deneme ekranı
+
+Kamera hizmetine `--artifacts` seçeneği eklendi; aday model varsayılan aktif modele kopyalanmadan ayrı bir portta seçilebilir. Örneğin `python -m scripts.start_camera_panel --port 8893 --artifacts ml/artifacts_retrained_v7 ...` yalnız kamera/tanıma hizmetini açar; tüm akış portu `8899` bu portu kullanacak şekilde değiştirilmedi. Bu görevde gerçek kamera denemesi için hizmet başlatılmadı. Açık model seçimi testi ve mevcut kamera regresyonları dahil 23/23 test geçti. Gerçek Wi-Fi adresi veya anahtar örnek komuta yazılmaz.
+
 Veri ayırma/regresyon testleri 6/6 geçti. Eğitim gerçek işlem olarak başlatıldı; bu kayıt yazılırken tamamlanmamıştı. Başarı oranı, hazne sorunlarının çözüldüğü veya modelin aktif edildiği iddia edilmez. Sonuçlar eğitim çıktısındaki `evaluation.json`, yerel `data/training_v7/train.log` ve tanı karşılaştırmasıyla kontrol edilecek. Genel test artışı tek başına hazne başarısının kanıtı değildir. Modelin beş malzeme sınıfı olduğu için boş hazne problemi ayrıca ölçülmelidir.
 
 Önceki `finetune_hopper_v6.py` aynı hazne örneklerini eğitim ve doğrulamada tekrarladığı için onun hazne başarısı bağımsız doğrulama olarak kullanılmaz. Bu eski dosya bu görevde çalıştırılmadı ve değiştirilmedi.

@@ -11,6 +11,7 @@ import csv
 import json
 import time
 import platform
+from types import SimpleNamespace
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image, ImageOps
@@ -88,6 +89,7 @@ def main():
     parser.add_argument('--weight-power', type=float, default=0.35)
     parser.add_argument('--feature-passes', type=int, default=3)
     parser.add_argument('--head-epochs', type=int, default=35)
+    parser.add_argument('--resume-head', default=None, help='Continue this experiment from its saved head checkpoint')
     parser.add_argument('--rotation-factor', type=float, default=0.08)
     parser.add_argument('--translation-factor', type=float, default=0.0)
     args = parser.parse_args()
@@ -181,58 +183,68 @@ def main():
             ds = ds.shuffle(len(feats), seed=42, reshuffle_each_iteration=True)
         return ds.batch(args.batch_size).prefetch(2)
 
-    # Stage 1: Feature caching for fast head warmup.
-    feature_sets = []
-    for index in range(args.feature_passes):
-        t_pass = time.perf_counter()
-        feature_sets.append(base.predict(u8_ds(x_u8, augment=(index > 0)), verbose=0))
-        print('FEATURE PASS', index + 1, f'sec={time.perf_counter()-t_pass:.1f}', flush=True)
-    features = np.concatenate(feature_sets)
-    feature_y_oh = np.tile(y_oh, (args.feature_passes, 1))
-    validation_features = base.predict(u8_ds(xv_u8), verbose=0)
-
     counts = np.bincount(y, minlength=5)
     weights = {i: float((len(y) / (5.0 * counts[i])) ** args.weight_power) for i in range(5)}
     loss_fn = tf.keras.losses.CategoricalCrossentropy(label_smoothing=args.label_smoothing)
 
-    head_layers = [tf.keras.Input((base.output_shape[-1],)), tf.keras.layers.Dropout(0.30, name='head_drop1')]
-    if args.head_units > 0:
-        head_layers += [
-            tf.keras.layers.Dense(args.head_units, kernel_regularizer=tf.keras.regularizers.l2(1e-4), name='head_dense'),
-            tf.keras.layers.ReLU(max_value=6.0, name='head_relu6'),
-            tf.keras.layers.Dropout(0.20, name='head_drop2'),
-        ]
-    head_layers.append(tf.keras.layers.Dense(5, activation='softmax', name='waste_probs'))
-    head_warmup = tf.keras.Sequential(head_layers, name='waste_head')
+    if args.resume_head is None:
+        # Stage 1: Feature caching for fast head warmup.
+        feature_sets = []
+        for index in range(args.feature_passes):
+            t_pass = time.perf_counter()
+            feature_sets.append(base.predict(u8_ds(x_u8, augment=(index > 0)), verbose=0))
+            print('FEATURE PASS', index + 1, f'sec={time.perf_counter()-t_pass:.1f}', flush=True)
+        features = np.concatenate(feature_sets)
+        feature_y_oh = np.tile(y_oh, (args.feature_passes, 1))
+        validation_features = base.predict(u8_ds(xv_u8), verbose=0)
 
-    head_steps = max(1, int(np.ceil(len(features) / args.batch_size)) * args.head_epochs)
-    head_lr = tf.keras.optimizers.schedules.CosineDecay(initial_learning_rate=1e-3, decay_steps=head_steps, alpha=0.05)
-    head_warmup.compile(optimizer=tf.keras.optimizers.Adam(head_lr), loss=loss_fn, metrics=['accuracy'])
-    callbacks = [tf.keras.callbacks.EarlyStopping(monitor='val_loss', patience=7, restore_best_weights=True)]
-    history = head_warmup.fit(
-        feat_ds(features, feature_y_oh, training=True),
-        validation_data=feat_ds(validation_features, yv_oh),
-        epochs=args.head_epochs,
-        class_weight=weights,
-        callbacks=callbacks,
-        verbose=2,
-    )
-    del features, feature_sets, validation_features
+        head_layers = [tf.keras.Input((base.output_shape[-1],)), tf.keras.layers.Dropout(0.30, name='head_drop1')]
+        if args.head_units > 0:
+            head_layers += [
+                tf.keras.layers.Dense(args.head_units, kernel_regularizer=tf.keras.regularizers.l2(1e-4), name='head_dense'),
+                tf.keras.layers.ReLU(max_value=6.0, name='head_relu6'),
+                tf.keras.layers.Dropout(0.20, name='head_drop2'),
+            ]
+        head_layers.append(tf.keras.layers.Dense(5, activation='softmax', name='waste_probs'))
+        head_warmup = tf.keras.Sequential(head_layers, name='waste_head')
 
-    # Build a flat Functional graph so BatchNormalization folds cleanly into Conv/DepthwiseConv for INT8 TFLite.
-    z = tf.keras.layers.Dropout(0.30, name='head_drop1')(base.output)
-    if args.head_units > 0:
-        flat_dense = tf.keras.layers.Dense(args.head_units, kernel_regularizer=tf.keras.regularizers.l2(1e-4), name='head_dense')
-        z = flat_dense(z)
-        z = tf.keras.layers.ReLU(max_value=6.0, name='head_relu6')(z)
-        z = tf.keras.layers.Dropout(0.20, name='head_drop2')(z)
-        flat_dense.set_weights(head_warmup.get_layer('head_dense').get_weights())
-    flat_out = tf.keras.layers.Dense(5, activation='softmax', name='waste_probs')
-    output = flat_out(z)
-    flat_out.set_weights(head_warmup.get_layer('waste_probs').get_weights())
+        head_steps = max(1, int(np.ceil(len(features) / args.batch_size)) * args.head_epochs)
+        head_lr = tf.keras.optimizers.schedules.CosineDecay(initial_learning_rate=1e-3, decay_steps=head_steps, alpha=0.05)
+        head_warmup.compile(optimizer=tf.keras.optimizers.Adam(head_lr), loss=loss_fn, metrics=['accuracy'])
+        callbacks = [tf.keras.callbacks.EarlyStopping(monitor='val_loss', patience=7, restore_best_weights=True)]
+        history = head_warmup.fit(
+            feat_ds(features, feature_y_oh, training=True),
+            validation_data=feat_ds(validation_features, yv_oh),
+            epochs=args.head_epochs,
+            class_weight=weights,
+            callbacks=callbacks,
+            verbose=2,
+        )
+        del features, feature_sets, validation_features
 
-    model = tf.keras.Model(inputs=base.input, outputs=output, name='btu_waste_' + args.architecture)
-    model.save(OUT / 'baseline.keras')
+        # Build a flat Functional graph so BatchNormalization folds cleanly into Conv/DepthwiseConv for INT8 TFLite.
+        z = tf.keras.layers.Dropout(0.30, name='head_drop1')(base.output)
+        if args.head_units > 0:
+            flat_dense = tf.keras.layers.Dense(args.head_units, kernel_regularizer=tf.keras.regularizers.l2(1e-4), name='head_dense')
+            z = flat_dense(z)
+            z = tf.keras.layers.ReLU(max_value=6.0, name='head_relu6')(z)
+            z = tf.keras.layers.Dropout(0.20, name='head_drop2')(z)
+            flat_dense.set_weights(head_warmup.get_layer('head_dense').get_weights())
+        flat_out = tf.keras.layers.Dense(5, activation='softmax', name='waste_probs')
+        output = flat_out(z)
+        flat_out.set_weights(head_warmup.get_layer('waste_probs').get_weights())
+
+        model = tf.keras.Model(inputs=base.input, outputs=output, name='btu_waste_' + args.architecture)
+        model.save(OUT / 'baseline.keras')
+    else:
+        resume_path=(ROOT / args.resume_head).resolve()
+        if not resume_path.is_relative_to(ROOT):
+            raise ValueError('Resume checkpoint must stay in workspace')
+        model=tf.keras.models.load_model(resume_path)
+        if tuple(model.input_shape[1:])!=(SIZE,SIZE,3) or model.output_shape[-1]!=5:
+            raise ValueError('Resume checkpoint shape does not match training task')
+        history=SimpleNamespace(history={})
+        model.save(OUT / 'baseline.keras')
     model.compile(optimizer=tf.keras.optimizers.Adam(1e-5), loss=loss_fn, metrics=['accuracy'])
     baseline_eval = model.evaluate(u8_ds(xv_u8, yv_oh), verbose=0)
     baseline_loss = float(baseline_eval[0])
