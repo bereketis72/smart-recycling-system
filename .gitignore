@@ -42,6 +42,7 @@ ml/data_pool/*.png
 ml/retraining_label_audit_*.jpg
 ml/artifacts*/saved_model/
 ml/artifacts*/btu_float32.tflite
+ml/artifacts*/btu_backbone_float32.tflite
 ml/artifacts*/btu_int8.tflite
 !ml/artifacts/btu_int8.tflite
 ml/artifacts*/*.npz

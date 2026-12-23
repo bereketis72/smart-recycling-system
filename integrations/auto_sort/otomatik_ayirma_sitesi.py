@@ -8,6 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import sqlite3
+import sys
 import threading
 import time
 from urllib.error import HTTPError, URLError
@@ -17,6 +18,8 @@ import uuid
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BASE_DIR.parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 DEFAULT_STORE = PROJECT_ROOT / "data" / "auto_sort_runs"
 
 # Kullanıcının kesin kutu eşlemesi:
@@ -266,7 +269,7 @@ class AutoSortOrchestrator:
         self._warn_streaks: dict[str, tuple[int, int]] = {}  # (low_streak, high_streak)
         # 6. Giriş sensörü (P13/P34) otomatik tetikleme ayarları (varsayılan açık)
         self.entry_auto_enabled = True
-        self.entry_threshold_cm = 40.0
+        self.entry_threshold_cm = 23.0
         self._entry_hit_streak = 0
         self._entry_armed = True
         self._entry_cooldown_until = 0.0
@@ -361,10 +364,16 @@ class AutoSortOrchestrator:
             active = json.loads(json.dumps(self.active_run))
             running = self._running
             sensors = json.loads(json.dumps(self._sensor_states))
+        try:
+            from ml.hopper_engine import get_hopper_status
+            hopper_info = get_hopper_status()
+        except Exception:
+            hopper_info = {"ready": False, "empty_ref_ready": False}
         return {
             "running": running,
             "health": snapshot,
             "sensors": sensors,
+            "hopper": hopper_info,
             "entry_auto": {
                 "enabled": self.entry_auto_enabled,
                 "threshold_cm": self.entry_threshold_cm,
@@ -378,7 +387,7 @@ class AutoSortOrchestrator:
 
     def _ingest_firmware_sensors(self, raw_sensors: dict) -> dict:
         EMPTY_CM = 24.0
-        WARN_CM = 4.0
+        WARN_CM = 8.0
         now_iso = _utc_now_iso()
         with self._lock:
             for key, item in (raw_sensors or {}).items():
@@ -633,9 +642,9 @@ class AutoSortOrchestrator:
                 "flash_capture": bool(flash_capture),
                 "expected": expected_clean,
                 "phase": "capturing",
-                "message": "Adım 1/3: ESP32-CAM fotoğraf çekiyor ve v5 modeli analiz ediyor..."
+                "message": "Adım 1/3: ESP32-CAM fotoğraf çekiyor ve hazne modeli analiz ediyor..."
                 if actuate
-                else "ESP32-CAM fotoğraf çekiyor ve v5 modeli analiz ediyor (motorsuz kip)...",
+                else "ESP32-CAM fotoğraf çekiyor ve hazne modeli analiz ediyor (motorsuz kip)...",
                 "capture_id": None,
                 "prediction": None,
                 "target_bin": None,
@@ -712,6 +721,67 @@ class AutoSortOrchestrator:
 
             capture_id = cap.get("id")
             pred = cap.get("prediction") or {}
+            if not pred.get("hopper_engine") and capture_id:
+                local_jpg = PROJECT_ROOT / "data" / "camera_trials" / f"{capture_id}.jpg"
+                if local_jpg.is_file():
+                    try:
+                        from ml.hopper_engine import get_global_hopper_engine
+                        h_pred = get_global_hopper_engine().predict(local_jpg)
+                        if h_pred is not None:
+                            pred = h_pred
+                    except Exception:
+                        pass
+
+            if pred.get("hopper_empty"):
+                inference_ms = round(float(pred.get("inference_ms_pc", 0.0)), 1)
+                total_ms = round((time.perf_counter() - t_start) * 1000.0, 1)
+                record.update(
+                    {
+                        "capture_id": capture_id,
+                        "predicted_category": None,
+                        "predicted_label": "Hazne Boş",
+                        "score": 0.0,
+                        "decision": "empty",
+                        "model_version": pred.get("model_version", ""),
+                        "scores": pred.get("scores") or {},
+                        "target_bin": None,
+                        "target_angle": None,
+                        "inference_ms": inference_ms,
+                        "camera_ms": camera_ms,
+                        "total_ms": total_ms,
+                    }
+                )
+                self._update_active(
+                    capture_id=capture_id,
+                    prediction=pred,
+                    target_bin=None,
+                    target_label="Hazne Boş",
+                    target_angle=None,
+                    camera_ms=camera_ms,
+                    inference_ms=inference_ms,
+                )
+                with self._lock:
+                    self._entry_armed = True
+                if not actuate:
+                    record["status"] = "analyze_only"
+                    self._update_active(
+                        phase="completed",
+                        message="Analiz tamamlandı (motorsuz): Hazne Boş — nesne algılanmadı.",
+                        total_ms=total_ms,
+                    )
+                else:
+                    record["status"] = "blocked"
+                    record["reason"] = "empty_hopper"
+                    record["error"] = "Hazne boş algılandı."
+                    self._update_active(
+                        phase="error",
+                        message="Durduruldu: Hazne boş algılandı — kanal ve kapak çalıştırılmadı.",
+                        error=record["error"],
+                        total_ms=total_ms,
+                    )
+                self.store.save(record)
+                return
+
             category = pred.get("category")
             if category not in CATEGORY_TO_BIN:
                 raise RuntimeError(f"Model geçersiz bir sınıf döndürdü: {category!r}")
@@ -775,6 +845,27 @@ class AutoSortOrchestrator:
                 self.store.save(record)
                 return
 
+            if pred.get("hopper_uncertain"):
+                total_ms = round((time.perf_counter() - t_start) * 1000.0, 1)
+                record["status"] = "blocked"
+                record["reason"] = "low_confidence"
+                record["error"] = f"Belirsiz tahmin: {target_label} (%{score * 100:.1f})."
+                record["total_ms"] = total_ms
+                with self._lock:
+                    self._entry_armed = True
+                self._update_active(
+                    phase="error",
+                    message=(
+                        f"Durduruldu: Belirsiz tahmin ({target_label} %{score * 100:.1f}) — "
+                        "yanlış kutuya atmamak için yeniden çekim bekleniyor."
+                    ),
+                    error=record["error"],
+                    total_ms=total_ms,
+                )
+                self.store.save(record)
+                self._forward_event(record)
+                return
+
             # Doluluk kontrolü: Hedef kutuda aktif <= 4 cm (3 ardışık okuma) doluluk uyarısı varsa engelle
             with self._lock:
                 target_sens = dict(self._sensor_states.get(str(target_bin)) or {})
@@ -782,7 +873,7 @@ class AutoSortOrchestrator:
                 total_ms = round((time.perf_counter() - t_start) * 1000.0, 1)
                 record["status"] = "blocked"
                 record["reason"] = "bin_full"
-                record["error"] = f"Kutu {target_bin} ({target_label}) dolu ({target_sens.get('distance_cm')} cm ≤ 4 cm)."
+                record["error"] = f"Kutu {target_bin} ({target_label}) dolu ({target_sens.get('distance_cm')} cm ≤ 8 cm)."
                 record["total_ms"] = total_ms
                 self._update_active(
                     phase="error",
@@ -881,6 +972,35 @@ class AutoSortOrchestrator:
         self.refresh_health(force=True)
         return res
 
+    def capture_empty_reference(self, flash_capture: bool = True) -> dict:
+        if self.is_running():
+            raise RuntimeError("Devam eden bir işlem varken boş hazne referansı alınamaz.")
+        from io import BytesIO
+        from PIL import Image
+        from ml.hopper_engine import save_empty_reference, get_hopper_status
+
+        cap = self.http.post_json(
+            f"{self.camera_url}/capture",
+            {"flash_capture": bool(flash_capture), "color_filter": False, "color_mode": "raw"},
+            timeout=25.0,
+        )
+        capture_id = cap.get("id")
+        local_jpg = PROJECT_ROOT / "data" / "camera_trials" / f"{capture_id}.jpg"
+        if local_jpg.is_file():
+            meta = save_empty_reference(local_jpg)
+        else:
+            img_bytes, _ = self.http.get_bytes(f"{self.camera_url}/image?id={capture_id}&filtered=0")
+            meta = save_empty_reference(Image.open(BytesIO(img_bytes)))
+        return {"ok": True, "capture_id": capture_id, "empty_meta": meta, "hopper": get_hopper_status()}
+
+    def train_hopper(self, since_date: str = "2026-12-13") -> dict:
+        if self.is_running():
+            raise RuntimeError("Devam eden bir çekim varken eğitim başlatılamaz.")
+        from ml.hopper_engine import train_hopper_model, get_hopper_status
+
+        meta = train_hopper_model(since_date=since_date)
+        return {"ok": True, "meta": meta, "hopper": get_hopper_status()}
+
     def manual_bin_move(self, bin_num: int, cycle_lid: bool = False) -> dict:
         res = self.http.post_json(
             "http://127.0.0.1:8897/api/command",
@@ -895,6 +1015,35 @@ class AutoSortOrchestrator:
             )
         self.refresh_health(force=True)
         return res
+
+    def capture_empty_reference(self, flash_capture: bool = True) -> dict:
+        if self.is_running():
+            raise RuntimeError("Devam eden bir işlem varken boş hazne referansı alınamaz.")
+        from io import BytesIO
+        from PIL import Image
+        from ml.hopper_engine import save_empty_reference, get_hopper_status
+
+        cap = self.http.post_json(
+            f"{self.camera_url}/capture",
+            {"flash_capture": bool(flash_capture), "color_filter": False, "color_mode": "raw"},
+            timeout=25.0,
+        )
+        capture_id = cap.get("id")
+        local_jpg = PROJECT_ROOT / "data" / "camera_trials" / f"{capture_id}.jpg"
+        if local_jpg.is_file():
+            meta = save_empty_reference(local_jpg)
+        else:
+            img_bytes, _ = self.http.get_bytes(f"{self.camera_url}/image?id={capture_id}&filtered=0")
+            meta = save_empty_reference(Image.open(BytesIO(img_bytes)))
+        return {"ok": True, "capture_id": capture_id, "empty_meta": meta, "hopper": get_hopper_status()}
+
+    def train_hopper(self, since_date: str = "2026-12-13") -> dict:
+        if self.is_running():
+            raise RuntimeError("Devam eden bir çekim varken eğitim başlatılamaz.")
+        from ml.hopper_engine import train_hopper_model, get_hopper_status
+
+        meta = train_hopper_model(since_date=since_date)
+        return {"ok": True, "meta": meta, "hopper": get_hopper_status()}
 
 
 class AutoSortHttpServer(ThreadingHTTPServer):
@@ -1048,6 +1197,29 @@ class AutoSortRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(200, res)
             except Exception as exc:
                 self._send_json(400, {"ok": False, "error": str(exc)})
+            return
+
+        if parsed.path == "/api/hopper/capture-empty":
+            try:
+                res = self.server.orchestrator.capture_empty_reference(
+                    flash_capture=bool(body.get("flash_capture", True))
+                )
+                self._send_json(200, res)
+            except RuntimeError as exc:
+                self._send_json(409, {"ok": False, "error": str(exc)})
+            except Exception as exc:
+                self._send_json(503, {"ok": False, "error": str(exc)})
+            return
+
+        if parsed.path == "/api/hopper/train":
+            try:
+                since = str(body.get("since_date") or "2026-12-13")
+                res = self.server.orchestrator.train_hopper(since_date=since)
+                self._send_json(200, res)
+            except RuntimeError as exc:
+                self._send_json(409, {"ok": False, "error": str(exc)})
+            except Exception as exc:
+                self._send_json(503, {"ok": False, "error": str(exc)})
             return
 
         self._send_json(404, {"ok": False, "error": "Adres bulunamadı."})

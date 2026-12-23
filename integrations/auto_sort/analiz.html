@@ -371,7 +371,7 @@
         </label>
         <label title="6. Giriş sensörü (P13/P34) nesne algıladığında çekim, tanıma, kanal ve kapak otomatik başlar">
           <input type="checkbox" id="chkEntryAuto" checked onchange="updateEntryAuto()">
-          6. Sensör (P13/P34) Otomatik Başlat (≤ <input type="number" id="inpEntryCm" value="40" min="3" max="60" style="width:48px;background:#0b1220;border:1px solid var(--border);color:var(--text);border-radius:6px;padding:2px 4px;" onchange="updateEntryAuto()"> cm)
+          6. Sensör (P13/P34) Otomatik Başlat (≤ <input type="number" id="inpEntryCm" value="23" min="3" max="60" style="width:48px;background:#0b1220;border:1px solid var(--border);color:var(--text);border-radius:6px;padding:2px 4px;" onchange="updateEntryAuto()"> cm)
         </label>
         <div>
           <span style="margin-right:4px;">Gerçek etiket (opsiyonel):</span>
@@ -390,10 +390,23 @@
         Hazır — Çek, Tanı ve Otomatik Ayır komutunu bekliyor.
       </div>
 
+      <div style="margin-bottom:10px;padding:9px 11px;border-radius:10px;background:#090d16;border:1px solid var(--border);">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+          <strong style="font-size:0.79rem;color:var(--cyan);">🎯 Hazne Kilidi, Nesne Odaklama (ROI) & 15 Sn Eğitim</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="btnEmptyRef" class="mini-btn" onclick="captureEmptyRef()">📷 Boş Hazne Referansı Al</button>
+            <button id="btnHopperTrain" class="mini-btn" style="border-color:var(--green);color:#6ee7b7;font-weight:700;" onclick="trainHopperNow()">⚡ Hazne Modelini Eğit (15 sn)</button>
+          </div>
+        </div>
+        <div id="hopperStatusText" style="font-size:0.74rem;color:var(--muted);margin-top:6px;">
+          Hazne profili yükleniyor...
+        </div>
+      </div>
+
       <div class="pipeline">
         <div id="step1" class="step-box">
           <span class="st-num">ADIM 1</span>
-          <span class="st-name">Kamera & v5 Model</span>
+          <span class="st-name">Kamera & Hazne AI</span>
           <span id="step1Time" class="st-time">Bekliyor</span>
         </div>
         <div id="step2" class="step-box">
@@ -594,11 +607,11 @@ function renderBins(binsInfo, perBinCounts, highlightBin, running, sensorsMap) {
       : '';
   }
   const entryCardHtml = (() => {
-    const th = parseFloat((document.getElementById('inpEntryCm') || {}).value) || 40;
+    const th = parseFloat((document.getElementById('inpEntryCm') || {}).value) || 23;
     const isHit = entrySens && entrySens.valid && entrySens.distance_cm != null && entrySens.distance_cm <= th;
     let bodyHtml = '<div style="margin-top:7px;font-size:0.75rem;color:var(--muted);">Sensör: Henüz ölçülmedi</div>';
     if (entrySens) {
-      if (entrySens.valid) {
+      if (entrySens.valid && entrySens.distance_cm != null && entrySens.distance_cm <= 40) {
         const cmVal = entrySens.distance_cm;
         const barCol = isHit ? '#10b981' : '#3b82f6';
         const pctBar = Math.max(0, Math.min(100, (50 - cmVal) / 50 * 100));
@@ -650,9 +663,10 @@ function renderBins(binsInfo, perBinCounts, highlightBin, running, sensorsMap) {
     if (sens) {
       if (sens.valid) {
         const pct = sens.fill_pct ?? 0;
-        const barCol = sens.warning ? '#ef4444' : (pct > 65 ? '#f59e0b' : '#10b981');
+        const isFull = Boolean(sens.warning) || (sens.distance_cm != null && sens.distance_cm <= 8.0);
+        const barCol = isFull ? '#ef4444' : (pct > 50 ? '#f59e0b' : '#10b981');
         sensHtml = `
-          <div style="margin-top:7px;padding:6px 8px;border-radius:8px;background:#090d16;border:1px solid ${sens.warning ? '#ef4444' : '#1e293b'};">
+          <div style="margin-top:7px;padding:6px 8px;border-radius:8px;background:#090d16;border:1px solid ${isFull ? '#ef4444' : '#1e293b'};">
             <div style="display:flex;justify-content:space-between;font-size:0.76rem;font-weight:700;">
               <span>📏 ${sens.distance_cm} cm</span>
               <span style="color:${barCol};">%${pct.toFixed(1)} Dolu</span>
@@ -660,7 +674,7 @@ function renderBins(binsInfo, perBinCounts, highlightBin, running, sensorsMap) {
             <div class="bar-track" style="height:7px;margin-top:4px;">
               <div class="bar-fill" style="width:${pct}%;background:${barCol};"></div>
             </div>
-            ${sens.warning ? '<div style="color:#fca5a5;font-size:0.71rem;font-weight:800;margin-top:3px;">⚠️ Kutu Dolmak Üzere (≤4 cm)</div>' : ''}
+            ${isFull ? '<div style="color:#fca5a5;font-size:0.71rem;font-weight:800;margin-top:3px;">⛔ Kutu Dolu — Boşaltın</div>' : ''}
           </div>
         `;
       } else {
@@ -698,6 +712,7 @@ function renderHistory(rows) {
   const statusLabels = {
     completed: 'Ayrıldı',
     analyze_only: 'Yalnız Analiz',
+    blocked: 'Engellendi',
     aborted: 'Durduruldu',
     error: 'Hata'
   };
@@ -815,16 +830,32 @@ async function refreshState() {
     }
 
     if (displayPred) {
-      document.getElementById('predMain').textContent =
-        `${displayPred.label} (${fmtPct(displayPred.score)}) → Kutu ${displayBin} (${displayAngle ?? '—'}°)`;
+      if (displayPred.hopper_empty || displayPred.label === 'Hazne Boş') {
+        document.getElementById('predMain').textContent = '📭 Hazne Boş (Nesne Algılanmadı)';
+      } else {
+        document.getElementById('predMain').textContent =
+          `${displayPred.label} (${fmtPct(displayPred.score)}) → Kutu ${displayBin ?? '—'} (${displayAngle ?? '—'}°)`;
+      }
+      const roiTag = displayPred.hopper_roi_box ? ' · ROI Odaklı' : '';
       document.getElementById('predMeta').textContent =
-        `Model: ${(displayPred.inference_ms_pc || 0).toFixed(1)} ms` + (displayTotalMs ? ` · Toplam: ${fmtSec(displayTotalMs)}` : '');
+        `Model: ${(displayPred.inference_ms_pc || 0).toFixed(1)} ms${roiTag}` + (displayTotalMs ? ` · Toplam: ${fmtSec(displayTotalMs)}` : '');
       if (displayPred.model_version) {
         document.getElementById('modelVerText').textContent = displayPred.model_version;
       }
-      renderScoreBars(displayPred.scores || {}, displayPred.category);
+      renderScoreBars(displayPred.scores || {}, displayPred.hopper_empty ? null : displayPred.category);
     } else {
       renderScoreBars({}, null);
+    }
+
+    if (data.hopper) {
+      const h = data.hopper;
+      const c = h.available_hopper_counts || {};
+      const refTxt = h.empty_ref_ready ? '✅ Boş Ref Hazır' : '⚠️ Boş Ref Yok';
+      const mdlTxt = h.ready ? '✅ Hibrit v7 Aktif' : '⏳ Eğitim Bekliyor';
+      const hEl = document.getElementById('hopperStatusText');
+      if (hEl) {
+        hEl.textContent = `${refTxt} · ${mdlTxt} · Hazne Fotoğrafları (${h.available_hopper_total || 0}): Kağıt:${c.paper||0} · Plastik:${c.plastic||0} · Cam:${c.glass||0} · Metal:${c.metal||0} · Diğer:${c.other||0}`;
+      }
     }
 
     // Bins & Summary & History
@@ -972,7 +1003,7 @@ function toggleLiveSensor() {
 
 async function updateEntryAuto() {
   const enabled = Boolean(document.getElementById('chkEntryAuto').checked);
-  const threshold_cm = parseFloat(document.getElementById('inpEntryCm').value) || 40.0;
+  const threshold_cm = parseFloat(document.getElementById('inpEntryCm').value) || 23.0;
   try {
     await fetch('/api/entry-auto', {
       method: 'POST',
@@ -981,6 +1012,59 @@ async function updateEntryAuto() {
     });
     refreshState();
   } catch (e) {}
+}
+
+async function captureEmptyRef() {
+  const btn = document.getElementById('btnEmptyRef');
+  const flash_capture = document.getElementById('chkFlash').checked;
+  if (!confirm('Haznenin içi tamamen BOŞ mu? Şimdi boş hazne referans fotoğrafı çekilip kaydedilecek.')) return;
+  btn.disabled = true;
+  btn.textContent = '📷 Çekiliyor...';
+  try {
+    const res = await fetch('/api/hopper/capture-empty', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ flash_capture })
+    });
+    const out = await res.json();
+    if (!res.ok || !out.ok) {
+      alert(out.error || 'Boş referans alınamadı.');
+    } else {
+      alert('Boş hazne referansı kaydedildi! Artık boşken yanlışlıkla ayırma yapmayacak ve nesneye odaklanacak.');
+    }
+    refreshState();
+  } catch (e) {
+    alert('Hata: ' + e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '📷 Boş Hazne Referansı Al';
+  }
+}
+
+async function trainHopperNow() {
+  const btn = document.getElementById('btnHopperTrain');
+  btn.disabled = true;
+  btn.textContent = '⚡ Eğitiliyor (~15 sn)...';
+  try {
+    const res = await fetch('/api/hopper/train', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}'
+    });
+    const out = await res.json();
+    if (!res.ok || !out.ok) {
+      alert(out.error || 'Eğitim başarısız.');
+    } else {
+      const m = out.meta || {};
+      alert(`Hazne modeli (${m.model_version}) ${m.training_seconds} saniyede güncellendi ve anında devreye alındı! (Toplam hazne fotoğrafı: ${m.total_hopper_photos})`);
+    }
+    refreshState();
+  } catch (e) {
+    alert('Hata: ' + e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⚡ Hazne Modelini Eğit (15 sn)';
+  }
 }
 
 renderScoreBars({}, null);

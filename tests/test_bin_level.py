@@ -8,14 +8,14 @@ class BinLevelTests(unittest.TestCase):
         level.update(24.7, 0)
         self.assertEqual(level.snapshot(24.7, 0)['fill_pct'], 0)
         for t in (1, 2, 3):
-            level.update(4.1, t)
-        self.assertFalse(level.snapshot(4.1, 3)['warning'])
+            level.update(8.1, t)
+        self.assertFalse(level.snapshot(8.1, 3)['warning'])
         for t in (4, 5):
-            level.update(4, t)
-            self.assertFalse(level.snapshot(4, t)['warning'])
-        level.update(4, 6)
-        self.assertTrue(level.snapshot(4, 6)['warning'])
-        self.assertEqual(level.snapshot(4, 6)['fill_pct'], 83.3)
+            level.update(8, t)
+            self.assertFalse(level.snapshot(8, t)['warning'])
+        level.update(8, 6)
+        self.assertTrue(level.snapshot(8, 6)['warning'])
+        self.assertEqual(level.snapshot(8, 6)['fill_pct'], 66.7)
 
     def test_loss_and_stale_are_unknown_and_break_confirmation(self):
         for bad in (None, float('nan'), float('inf'), 0, 1.9, 401):
@@ -37,7 +37,7 @@ class BinLevelTests(unittest.TestCase):
             for i, level in enumerate(bins):
                 level.update(3.4 if i == 3 else 24, t)
         self.assertEqual([b.warning for b in bins], [False, False, False, True, False])
-        bins[3].update(4.3, 3)
+        bins[3].update(8.3, 3)
         self.assertTrue(bins[3].warning)
         bins[3].update(3.4, 4)
         for t in (5, 6, 7):

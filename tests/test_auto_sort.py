@@ -159,7 +159,7 @@ class AutoSortOrchestratorTests(unittest.TestCase):
             fake.entry_cm = 12.0
             flow = AutoSortOrchestrator(SortRunStore(Path(tmp)), http_client=fake)
             self.assertTrue(flow.entry_auto_enabled)
-            self.assertEqual(flow.entry_threshold_cm, 40.0)
+            self.assertEqual(flow.entry_threshold_cm, 23.0)
 
             r1 = flow.poll_entry_sensor_once(settle_delay_s=0.0, run_sync=True)
             self.assertTrue(r1["triggered"])
@@ -204,6 +204,44 @@ class AutoSortOrchestratorTests(unittest.TestCase):
             api_events = [p for m, u, p in fake.calls if m == "POST" and u.endswith("/api/v1/events")]
             self.assertEqual(api_events[-1]["status"], "blocked")
             self.assertEqual(api_events[-1]["reason"], "bin_full")
+
+    def test_empty_hopper_and_uncertain_predictions_block_servos(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fake = FakeHttpClient(category="paper", score=0.95)
+            orig_post = fake.post_json
+
+            def empty_post(url: str, payload: dict, timeout: float = 30.0, headers: dict | None = None) -> dict:
+                res = orig_post(url, payload, timeout=timeout, headers=headers)
+                if url.endswith("/capture"):
+                    res["prediction"]["hopper_engine"] = True
+                    res["prediction"]["hopper_empty"] = True
+                return res
+
+            fake.post_json = empty_post  # type: ignore[method-assign]
+            flow = AutoSortOrchestrator(SortRunStore(Path(tmp)), http_client=fake)
+            res_empty = flow.start_run(actuate=True, flash_capture=False, run_sync=True)
+            self.assertEqual(res_empty["phase"], "error")
+            self.assertIn("Hazne boş", res_empty["message"])
+            cmds = [p.get("cmd") for m, u, p in fake.calls if m == "POST" and u.endswith("/api/command") and p]
+            self.assertEqual(cmds, [])
+
+            fake2 = FakeHttpClient(category="paper", score=0.38)
+            orig_post2 = fake2.post_json
+
+            def uncertain_post(url: str, payload: dict, timeout: float = 30.0, headers: dict | None = None) -> dict:
+                res = orig_post2(url, payload, timeout=timeout, headers=headers)
+                if url.endswith("/capture"):
+                    res["prediction"]["hopper_engine"] = True
+                    res["prediction"]["hopper_uncertain"] = True
+                return res
+
+            fake2.post_json = uncertain_post  # type: ignore[method-assign]
+            flow2 = AutoSortOrchestrator(SortRunStore(Path(tmp)), http_client=fake2)
+            res_unc = flow2.start_run(actuate=True, flash_capture=False, run_sync=True)
+            self.assertEqual(res_unc["phase"], "error")
+            self.assertIn("Belirsiz tahmin", res_unc["message"])
+            cmds2 = [p.get("cmd") for m, u, p in fake2.calls if m == "POST" and u.endswith("/api/command") and p]
+            self.assertEqual(cmds2, [])
 
 
 if __name__ == "__main__":

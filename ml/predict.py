@@ -16,8 +16,9 @@ LABELS_TR={'glass':'Cam','metal':'Metal','plastic':'Plastik','paper':'Kağıt','
 
 
 class Classifier:
-    def __init__(self, artifacts=None, variant=None):
+    def __init__(self, artifacts=None, variant=None, use_hopper=None):
         folder=Path(artifacts) if artifacts is not None else OUT
+        self._use_hopper=(folder.resolve()==OUT.resolve() and variant is None) if use_hopper is None else bool(use_hopper)
         self.metadata=json.loads((folder/'metadata.json').read_text(encoding='utf-8'))
         self.variant=variant or self.metadata.get('desktop_variant','int8')
         if self.variant not in ('int8','float32'):
@@ -31,6 +32,14 @@ class Classifier:
             raise ValueError('Model input/output dtype does not match variant')
 
     def predict(self,path_or_file):
+        if self._use_hopper:
+            try:
+                from ml.hopper_engine import get_global_hopper_engine
+                hopper_res=get_global_hopper_engine().predict(path_or_file)
+                if hopper_res is not None:
+                    return hopper_res
+            except Exception:
+                pass
         with Image.open(path_or_file) as image:
             image=ImageOps.exif_transpose(image).convert('RGB')
             size=self.metadata['input_shape'][1]
