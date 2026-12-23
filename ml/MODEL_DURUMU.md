@@ -1,5 +1,9 @@
 # Aktif model yok — kullanıcı isteğiyle sıfırlama
 
+## Yeni eğitim isteği
+
+Kullanıcı daha çok veriyle yeniden eğitim istedi. ImageNet'ten başlayan v7 adayı ayrı `ml/artifacts_retrained_v7` dizinine eğitiliyor. Eğitim başladığında 15.458 eğitim, değişmeyen 3.089 doğrulama ve 3.104 test görüntüsü vardı. Eğitim tamamlanması veya aktif dağıtım kabulü henüz işaretlenmedi. [Yöntem ve gerçek durum](../docs/YENIDEN_EGITIM_V7_2026_12_24.md).
+
 24 Aralık 2026: mevcut model ve eğitim çıktıları doğrulanmış yerel yedeğe alındıktan sonra yalnız `ml/artifacts/` aktif dağıtım klasörü kaldırıldı. Kamera tanıma hizmeti durduruldu. Varsayılan `Classifier()` için şu anda kullanılabilir model yoktur; yeni model kurulmadan kamera sınıflandırması çalıştırılmamalıdır.
 
 - `ml/` klasörünün tamamı, `data/camera_trials`, `data/camera_review` ve mevcut kullanıcı örnekleri yedek kapsamına alındı. Toplam 638 dosyanın arşivden okunan içerik özetleri kaynaklarla eşleşti.

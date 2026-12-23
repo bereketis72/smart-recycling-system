@@ -87,7 +87,12 @@ def main():
     parser.add_argument('--label-smoothing', type=float, default=0.05)
     parser.add_argument('--weight-power', type=float, default=0.35)
     parser.add_argument('--feature-passes', type=int, default=3)
+    parser.add_argument('--head-epochs', type=int, default=35)
+    parser.add_argument('--rotation-factor', type=float, default=0.08)
+    parser.add_argument('--translation-factor', type=float, default=0.0)
     args = parser.parse_args()
+    if not (1 <= args.head_epochs <= 100 and 0 <= args.rotation_factor <= 0.5 and 0 <= args.translation_factor <= 0.3):
+        parser.error('Invalid epoch count or augmentation factor')
     SIZE = args.size
     OUT = (ROOT / args.output).resolve()
     if not OUT.is_relative_to(ROOT):
@@ -130,7 +135,8 @@ def main():
 
     augmentation = tf.keras.Sequential([
         tf.keras.layers.RandomFlip('horizontal'),
-        tf.keras.layers.RandomRotation(0.08, fill_mode='reflect'),
+        tf.keras.layers.RandomRotation(args.rotation_factor, fill_mode='reflect'),
+        tf.keras.layers.RandomTranslation(args.translation_factor,args.translation_factor,fill_mode='reflect'),
         tf.keras.layers.RandomZoom(0.16 if args.camera_augmentation else 0.10, fill_mode='reflect'),
     ])
 
@@ -199,14 +205,14 @@ def main():
     head_layers.append(tf.keras.layers.Dense(5, activation='softmax', name='waste_probs'))
     head_warmup = tf.keras.Sequential(head_layers, name='waste_head')
 
-    head_steps = max(1, int(np.ceil(len(features) / args.batch_size)) * 35)
+    head_steps = max(1, int(np.ceil(len(features) / args.batch_size)) * args.head_epochs)
     head_lr = tf.keras.optimizers.schedules.CosineDecay(initial_learning_rate=1e-3, decay_steps=head_steps, alpha=0.05)
     head_warmup.compile(optimizer=tf.keras.optimizers.Adam(head_lr), loss=loss_fn, metrics=['accuracy'])
     callbacks = [tf.keras.callbacks.EarlyStopping(monitor='val_loss', patience=7, restore_best_weights=True)]
     history = head_warmup.fit(
         feat_ds(features, feature_y_oh, training=True),
         validation_data=feat_ds(validation_features, yv_oh),
-        epochs=35,
+        epochs=args.head_epochs,
         class_weight=weights,
         callbacks=callbacks,
         verbose=2,
