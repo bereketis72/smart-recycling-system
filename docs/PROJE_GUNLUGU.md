@@ -5,7 +5,7 @@ Kullanıcı tüm sistemin tam istediği gibi çalıştığını onayladı ve gü
 - **Donanım & Wi-Fi (Canlı Doğrulandı):**
   - **ESP32-CAM (Wi-Fi LAN, port `8890`):** Yedek ESP32-CAM kartının tam 4 MB flash yedeği yerelde (`data/backups/`) korundu *(sunum bitince `esptool` ile geri yüklenecek)*; BTU Wi-Fi kamera yazılımı yüklendi ve canlı doğrulandı.
   - **Kontrolcü ESP32 (Wi-Fi LAN, port `8897` / `8898`):**
-    - **Kanal Servosu (`SG90`, `GPIO25`):** `[25°, 50°, 80°, 120°, 150°]` (`1: Kağıt, 2: Plastik, 3: Cam, 4: Metal, 5: Diğer`), `step_ms: 5` ([kanal_ayarlari.json](file:///c:/Users/berek/Desktop/btu%20projesi/integrations/kanal_panel/kanal_ayarlari.json)).
+    - **Kanal Servosu (`SG90`, `GPIO25`):** `[25°, 60°, 85°, 120°, 150°]` (`1: Kağıt, 2: Plastik, 3: Cam, 4: Metal, 5: Diğer`), `step_ms: 5` ([kanal_ayarlari.json](file:///c:/Users/berek/Desktop/btu%20projesi/integrations/kanal_panel/kanal_ayarlari.json)).
     - **Kapak Servosu (`MG995`, `GPIO26`):** `60° → 110°`, `hold_ms: 3000`, `step_ms: 5`, `hold_close: true` ([kapak_ayarlari.json](file:///c:/Users/berek/Desktop/btu%20projesi/integrations/kapak_panel/kapak_ayarlari.json)).
   - **6× `HC-SR04` Sensörleri:**
     - **Kutu 1..5 Doluluk Kilidi:** `≤ 8.0 cm` (`≥ %66.7 Dolu`, 3 ardışık okuma) → kırmızı bar, `⛔ Kutu Dolu — Boşaltın` uyarısı ve motor kilitleme (`otomatik_ayirma_sitesi.py`, `analiz.html`, `scripts/bin_level.py`).
@@ -656,3 +656,6 @@ Kullanıcı yeni model eğitimi istedi. Eğitim 12.955'ten 15.458 görüntüye �
 ## 24 Aralık — v7 eğitimi tamamlandı, yeni aday aktif edilmedi
 23 regresyon testi geçti. Genişletilmiş 15.458 görüntüyle yeni eğitim ve devam denemesi tamamlandı. İlk agresif ince ayar gerilediği için kaydı korunarak durduruldu; yavaş devam da başlık kontrol noktasını geçemedi. v7 test INT8 %88,92, Float32 %90,56; v5 INT8 %90,01. İki kullanıcı doğrulamalı nesnenin 12 hazne karesinde v5 10, v7 INT8 8, Float32 9 doğru verdi. Boş dört karede yüksek güvenli yanlış malzeme kabulü her sürümde sürdü. v7 aktif edilmedi; yeni etiketli, farklı fiziksel nesnelerle hazne verisi ve bağımsız kabul testi gerekiyor. Çalışma sürerken v6 dosyaları aktif dizinde yeniden görüldü; bu v7 görevi onları geri yüklemedi veya değiştirmedi, canlı kullanım doğrulanmadı. [Sonuç ve sınırlar](YENIDEN_EGITIM_V7_2026_12_24.md).
 
+
+## Sunum soru-cevap PDF hazırlığı
+Kullanıcı isteğiyle 34 soruluk güncel çalışma notu ve yeniden üretilebilir PDF hazırlayıcısı oluşturuldu. Genel v5 test sonucu ile hibrit hazne uyarlaması, normalizasyon sınırları ve fiziksel doğrulama kapsamı ayrı anlatıldı. Altı sayfalık PDF'de 34 başlık ve Türkçe metin kontrol edildi; örnek sayfalar görsel incelendi. Masaüstüne aynı PDF kopyalandı. Donanım, model ve çalışma ayarları değiştirilmedi. Kaynak: docs/sunum/BTU_GUNCEL_SORU_CEVAP.md; üretici: scripts/build_btu_qa_pdf.py. Sıradaki iş sunum provasıdır.

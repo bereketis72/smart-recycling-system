@@ -427,7 +427,7 @@ def train_hopper_model(since_date: str = "2026-12-13", anchors_per_class: int = 
     y = np.array(y_list, dtype=np.int32)
     sample_w = np.array(w_list, dtype=np.float32)
 
-    clf = LogisticRegression(C=3.5, max_iter=500, random_state=42)
+    clf = LogisticRegression(C=4.5, max_iter=500, class_weight="balanced", random_state=42)
     clf.fit(X, y, sample_weight=sample_w)
 
     proto_X_arr = np.stack(proto_X).astype(np.float32) if proto_X else np.zeros((0, X.shape[1]), dtype=np.float32)

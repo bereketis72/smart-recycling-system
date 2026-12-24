@@ -21,7 +21,7 @@ import serial
 import serial.tools.list_ports
 
 SETTINGS_FILE = BASE_DIR / "kanal_ayarlari.json"
-DEFAULT_BINS = [25, 50, 80, 120, 150]
+DEFAULT_BINS = [25, 60, 85, 120, 150]
 
 
 class KanalController:
