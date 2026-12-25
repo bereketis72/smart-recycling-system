@@ -1,6 +1,0 @@
-{
-  "btu_float32.tflite": "bcb324a6a9bf69ba69ba8a70d5017a7781dbf5be41592d1df735bc401e176ca4",
-  "btu_int8.tflite": "a43c41c72d783f7a2e6e5cbd58348fc910367d65ef4eae506da1f033d308f202",
-  "best.keras": "356c302d37638525232fe955af7117b52bb931c7ca9f8450d531724ad48f0c11",
-  "baseline.keras": "e211e04afd9f78b9d51f58161d5915415fe680d16e2a043a9450ee1fdffcab38"
-}
